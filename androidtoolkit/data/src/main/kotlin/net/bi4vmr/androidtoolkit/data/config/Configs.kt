@@ -16,10 +16,6 @@ object Configs {
 
     val COMMON_NODE_NAME = stringPreferencesKey("common_node_name")
 
-    val COMMON_WINDOW_WIDTH = intPreferencesKey("common_window_width")
-
-    val COMMON_WINDOW_HEIGHT = intPreferencesKey("common_window_height")
-
     val ADB_EXEC_MODE = intPreferencesKey("adb_exec_mode")
 
     val ADB_EXEC_PATH_USER = stringPreferencesKey("adb_exec_path_user")
@@ -31,4 +27,30 @@ object Configs {
     val PROXY_PORT = intPreferencesKey("proxy_port")
 
     val PROXY_TLS = booleanPreferencesKey("proxy_tls")
+
+
+    /**
+     * 窗口宽度（单位：`dp`）。
+     */
+    val INTERNAL_WINDOW_WIDTH = intPreferencesKey("internal_window_width")
+
+    /**
+     * 窗口高度（单位：`dp`）。
+     */
+    val INTERNAL_WINDOW_HEIGHT = intPreferencesKey("internal_window_height")
+
+    /**
+     * 窗口位置（X 坐标）。
+     */
+    val INTERNAL_WINDOW_POSITION_X = intPreferencesKey("internal_window_position_x")
+
+    /**
+     * 窗口位置（Y 坐标）。
+     */
+    val INTERNAL_WINDOW_POSITION_Y = intPreferencesKey("internal_window_position_y")
+
+    /**
+     * 窗口是否最大化。
+     */
+    val INTERNAL_WINDOW_MAXIMIZED = booleanPreferencesKey("internal_window_maximized")
 }

@@ -64,16 +64,6 @@ class ConfigManager(
             it[Configs.COMMON_NODE_NAME] ?: ""
         }
 
-    val windowWidthFlow: Flow<Int> =
-        dataStore.data.map {
-            it[Configs.COMMON_WINDOW_WIDTH] ?: ConfigDefaults.COMMON_WINDOW_WIDTH
-        }
-
-    val windowHeightFlow: Flow<Int> =
-        dataStore.data.map {
-            it[Configs.COMMON_WINDOW_HEIGHT] ?: ConfigDefaults.COMMON_WINDOW_HEIGHT
-        }
-
     val adbExecFileModeFlow: Flow<ADBExecFileMode> =
         dataStore.data.map {
             val code = it[Configs.ADB_EXEC_MODE] ?: ConfigDefaults.ADB_EXEC_MODE
@@ -107,6 +97,32 @@ class ConfigManager(
         }
 
 
+    val windowWidthFlow: Flow<Int> =
+        dataStore.data.map {
+            it[Configs.INTERNAL_WINDOW_WIDTH] ?: ConfigDefaults.INTERNAL_WINDOW_WIDTH
+        }
+
+    val windowHeightFlow: Flow<Int> =
+        dataStore.data.map {
+            it[Configs.INTERNAL_WINDOW_HEIGHT] ?: ConfigDefaults.INTERNAL_WINDOW_HEIGHT
+        }
+
+    val windowPositionXFlow: Flow<Int> =
+        dataStore.data.map {
+            it[Configs.INTERNAL_WINDOW_POSITION_X] ?: -1
+        }
+
+    val windowPositionYFlow: Flow<Int> =
+        dataStore.data.map {
+            it[Configs.INTERNAL_WINDOW_POSITION_Y] ?: -1
+        }
+
+    val windowMaximizedFlow: Flow<Boolean> =
+        dataStore.data.map {
+            it[Configs.INTERNAL_WINDOW_MAXIMIZED] ?: ConfigDefaults.INTERNAL_WINDOW_MAXIMIZED
+        }
+
+
     init {
         taskScope.launch {
             // 如果节点名称为空，则使用主机名。
@@ -128,17 +144,6 @@ class ConfigManager(
 
     suspend fun setNodeName(name: String) {
         dataStore.edit { it[Configs.COMMON_NODE_NAME] = name }
-    }
-
-    suspend fun getWindowWidth(): Int = windowWidthFlow.first()
-
-    suspend fun getWindowHeight(): Int = windowHeightFlow.first()
-
-    suspend fun setWindowSize(width: Int, height: Int) {
-        dataStore.edit {
-            it[Configs.COMMON_WINDOW_WIDTH] = width
-            it[Configs.COMMON_WINDOW_HEIGHT] = height
-        }
     }
 
     suspend fun getADBExecFileMode(): ADBExecFileMode =
@@ -178,4 +183,33 @@ class ConfigManager(
     }
 
     suspend fun getProxyTLS(): Boolean = proxyTLSFlow.first()
+
+
+    suspend fun getWindowWidth(): Int = windowWidthFlow.first()
+
+    suspend fun getWindowHeight(): Int = windowHeightFlow.first()
+
+    suspend fun setWindowSize(width: Int, height: Int) {
+        dataStore.edit {
+            it[Configs.INTERNAL_WINDOW_WIDTH] = width
+            it[Configs.INTERNAL_WINDOW_HEIGHT] = height
+        }
+    }
+
+    suspend fun getWindowPositionX(): Int = windowPositionXFlow.first()
+
+    suspend fun getWindowPositionY(): Int = windowPositionYFlow.first()
+
+    suspend fun setWindowPosition(x: Int, y: Int) {
+        dataStore.edit {
+            it[Configs.INTERNAL_WINDOW_POSITION_X] = x
+            it[Configs.INTERNAL_WINDOW_POSITION_Y] = y
+        }
+    }
+
+    suspend fun getWindowMaximized(): Boolean = windowMaximizedFlow.first()
+
+    suspend fun setWindowMaximized(maximized: Boolean) {
+        dataStore.edit { it[Configs.INTERNAL_WINDOW_MAXIMIZED] = maximized }
+    }
 }

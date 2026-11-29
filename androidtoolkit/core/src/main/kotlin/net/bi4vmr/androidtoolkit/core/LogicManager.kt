@@ -2,24 +2,9 @@
 
 package net.bi4vmr.androidtoolkit.core
 
-import io.ktor.network.tls.certificates.generateCertificate
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import io.ktor.network.tls.certificates.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 import net.bi4vmr.androidtoolkit.base.enums.ADBExecFileMode
 import net.bi4vmr.androidtoolkit.base.enums.DarkMode
 import net.bi4vmr.androidtoolkit.base.model.DeviceRecord
@@ -301,6 +286,12 @@ object LogicManager {
 
     val windowHeightFlow: Flow<Int> = configManager.windowHeightFlow
 
+    val windowPositionXFlow: Flow<Int> = configManager.windowPositionXFlow
+
+    val windowPositionYFlow: Flow<Int> = configManager.windowPositionYFlow
+
+    val windowMaximizedFlow: Flow<Boolean> = configManager.windowMaximizedFlow
+
     val adbExecFileModeFlow: Flow<ADBExecFileMode> = configManager.adbExecFileModeFlow
 
     val proxyStartOnInitFlow: Flow<Boolean> = configManager.proxyStartOnInitFlow
@@ -581,22 +572,6 @@ object LogicManager {
         }
     }
 
-    /**
-     * 异步保存窗口尺寸。
-     */
-    fun setWindowSize(width: Int, height: Int) {
-        taskScope.launch {
-            configManager.setWindowSize(width, height)
-        }
-    }
-
-    /**
-     * 同步保存窗口尺寸，用于程序退出前确保数据落盘。
-     */
-    suspend fun saveWindowSizeNow(width: Int, height: Int) {
-        configManager.setWindowSize(width, height)
-    }
-
     fun setADBExecMode(mode: ADBExecFileMode) {
         taskScope.launch {
             configManager.setADBExecMode(mode)
@@ -633,6 +608,39 @@ object LogicManager {
         taskScope.launch {
             configManager.setProxyTLS(enable)
         }
+    }
+
+
+    fun getSavedWindowSizeSync(): Pair<Int, Int> = runBlocking {
+        val width = configManager.getWindowWidth()
+        val height = configManager.getWindowHeight()
+        width to height
+    }
+
+    /**
+     * 异步保存窗口尺寸。
+     */
+    fun setWindowSize(width: Int, height: Int) {
+        taskScope.launch {
+            configManager.setWindowSize(width, height)
+        }
+    }
+
+    /**
+     * 同步保存窗口尺寸，用于程序退出前确保数据落盘。
+     */
+    suspend fun saveWindowSizeNow(width: Int, height: Int) {
+        configManager.setWindowSize(width, height)
+    }
+
+    fun getSavedWindowPositionSync(): Pair<Int, Int> = runBlocking {
+        val positionX = configManager.getWindowPositionX()
+        val positionY = configManager.getWindowPositionY()
+        positionX to positionY
+    }
+
+    fun getSavedWindowMaximizedSync(): Boolean = runBlocking {
+        configManager.getWindowMaximized()
     }
 
 

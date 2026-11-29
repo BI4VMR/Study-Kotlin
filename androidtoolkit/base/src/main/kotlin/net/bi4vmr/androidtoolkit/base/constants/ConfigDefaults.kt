@@ -13,10 +13,6 @@ object ConfigDefaults {
 
     const val COMMON_NODE_NAME: String = "AndroidToolkit"
 
-    const val COMMON_WINDOW_WIDTH: Int = 800
-
-    const val COMMON_WINDOW_HEIGHT: Int = 600
-
     val ADB_EXEC_MODE: Int = ADBExecFileMode.INTERNAL.code
 
     const val PROXY_START_ON_INIT: Boolean = true
@@ -26,4 +22,20 @@ object ConfigDefaults {
     const val PROXY_PORT: Int = Constants.PORT_SERVER_DEFAULT
 
     const val PROXY_TLS: Boolean = true
+
+
+    /**
+     * 窗口宽度（默认值与最小值）。
+     */
+    const val INTERNAL_WINDOW_WIDTH: Int = 680
+
+    /**
+     * 窗口高度（默认值与最小值）。
+     */
+    const val INTERNAL_WINDOW_HEIGHT: Int = 520
+
+    /**
+     * 窗口是否最大化。
+     */
+    const val INTERNAL_WINDOW_MAXIMIZED: Boolean = true
 }
