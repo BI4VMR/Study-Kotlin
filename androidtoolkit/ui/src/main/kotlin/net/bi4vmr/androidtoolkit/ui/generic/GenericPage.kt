@@ -1,10 +1,31 @@
 package net.bi4vmr.androidtoolkit.ui.generic
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -16,7 +37,13 @@ import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
-import net.bi4vmr.androidtoolkit.ui.component.*
+import net.bi4vmr.androidtoolkit.ui.component.DeviceSelectPanel
+import net.bi4vmr.androidtoolkit.ui.component.InfoRow
+import net.bi4vmr.androidtoolkit.ui.component.MultiLineInfoRow
+import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
+import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
+import net.bi4vmr.androidtoolkit.ui.component.ToastManager
+import net.bi4vmr.androidtoolkit.ui.component.XOutlinedButton
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
@@ -232,79 +259,118 @@ private fun ControlPanel(
 
     val device = selectedDevice ?: return
 
-    Text("快捷操作")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        XOutlinedButton(
-            onClick = {
-                // TODO
-            }
-        ) { Text("远程控制") }
 
-        XOutlinedButton(
-            onClick = {
-                // TODO
-            }
-        ) { Text("截屏") }
-
-        XOutlinedButton(
-            onClick = {
-                logicManager.selectedExecutorFlow.value.openShell(device.getSN())
-            }
-        ) { Text("打开 Shell") }
-
-        XOutlinedButton(
-            onClick = {
-                if (device is LocalDevice) {
-                    val state = device.startRemoteControl()
-                    globalStateManager.toastManager.show("启动远程调试 -> $state")
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Dimens.Layout.SpaceSmall),
+    ) {
+        Text("快捷操作")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            XOutlinedButton(
+                onClick = {
+                    viewModel.startCast()
                 }
-            }
-        ) { Text("开启远程调试") }
-    }
+            ) { Text("远程控制") }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        XOutlinedButton(
-            onClick = {
-                runBlocking {
-                    val r = viewModel.getSelectedExecutor().root(device.getSN())
-                    globalStateManager.toastManager.show("Root -> $r")
+            XOutlinedButton(
+                onClick = {
+                    // TODO
                 }
-            }
-        ) { Text("Root") }
+            ) { Text("截屏") }
 
-        XOutlinedButton(
-            onClick = {
-                runBlocking {
-                    val r = viewModel.getSelectedExecutor().remount(device.getSN())
-                    globalStateManager.toastManager.show("Remount -> $r")
+            XOutlinedButton(
+                onClick = {
+                    logicManager.selectedExecutorFlow.value.openShell(device.getSN())
                 }
-            }
-        ) { Text("Remount") }
-    }
+            ) { Text("打开 Shell") }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        XOutlinedButton(
-            onClick = {
-                runBlocking {
-                    viewModel.getSelectedExecutor().reboot(device.getSN())
+            XOutlinedButton(
+                onClick = {
+                    if (device is LocalDevice) {
+                        val state = device.startRemoteControl()
+                        globalStateManager.toastManager.show("启动远程调试 -> $state")
+                    }
                 }
-            }
-        ) { Text("重启") }
+            ) { Text("开启远程调试") }
+        }
 
-        XOutlinedButton(
-            onClick = {
-                runBlocking {
-                    viewModel.getSelectedExecutor().reboot(device.getSN(), "recovery")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            XOutlinedButton(
+                onClick = {
+                    runBlocking {
+                        runCatching {
+                            viewModel.getSelectedExecutor().root(device.getSN())
+                            globalStateManager.toastManager.show("Root -> ${"成功"}")
+                        }.onFailure {
+                            globalStateManager.toastManager.show("Root -> ${it.message}")
+                        }
+                    }
                 }
-            }
-        ) { Text("重启至 Recovery") }
+            ) { Text("Root") }
 
-        XOutlinedButton(
-            onClick = {
-                runBlocking {
-                    viewModel.getSelectedExecutor().reboot(device.getSN(), "bootloader")
+            XOutlinedButton(
+                onClick = {
+                    runBlocking {
+                        runCatching {
+                            viewModel.getSelectedExecutor().remount(device.getSN())
+                            globalStateManager.toastManager.show("Remount -> ${"成功"}")
+                        }.onFailure {
+                            globalStateManager.toastManager.show("Remount -> ${it.message}")
+                        }
+                    }
                 }
-            }
-        ) { Text("重启至 Bootloader") }
+            ) { Text("Remount") }
+
+            XOutlinedButton(
+                onClick = {
+                    runBlocking {
+                        runCatching {
+                            viewModel.getSelectedExecutor().openSettings(device.getSN())
+                            globalStateManager.toastManager.show("打开系统设置 -> 成功")
+                        }.onFailure {
+                            globalStateManager.toastManager.show("打开系统设置 -> ${it.message}")
+                        }
+                    }
+                }
+            ) { Text("系统设置") }
+
+            XOutlinedButton(
+                onClick = {
+                    runBlocking {
+                        runCatching {
+                            viewModel.getSelectedExecutor().openDevelopmentSettings(device.getSN())
+                            globalStateManager.toastManager.show("打开开发者模式 -> 成功")
+                        }.onFailure {
+                            globalStateManager.toastManager.show("打开开发者模式 -> ${it.message}")
+                        }
+                    }
+                }
+            ) { Text("开发者模式") }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            XOutlinedButton(
+                onClick = {
+                    runBlocking {
+                        viewModel.getSelectedExecutor().reboot(device.getSN())
+                    }
+                }
+            ) { Text("重启") }
+
+            XOutlinedButton(
+                onClick = {
+                    runBlocking {
+                        viewModel.getSelectedExecutor().reboot(device.getSN(), "recovery")
+                    }
+                }
+            ) { Text("重启至 Recovery") }
+
+            XOutlinedButton(
+                onClick = {
+                    runBlocking {
+                        viewModel.getSelectedExecutor().reboot(device.getSN(), "bootloader")
+                    }
+                }
+            ) { Text("重启至 Bootloader") }
+        }
     }
 }

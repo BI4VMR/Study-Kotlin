@@ -6,9 +6,16 @@ import net.bi4vmr.tool.java.common.base.io.IOUtil
 import net.bi4vmr.tool.java.common.base.system.CLIUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.constants.Intents
 import net.bi4vmr.tool.kotlin.external.adb.common.constants.Propertys
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.ADBErrors
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper.getExecutableName
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.TerminalUtil
@@ -160,18 +167,34 @@ object ADBCLIUtil {
      * 切换为 Root 权限。
      *
      * @param[sn] 设备序列号。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @exception[ADBException] 操作失败。
      */
     @JvmStatic
-    fun root(sn: String): Int =
-        // TODO adb root失败也会返回成功，需要根据返回值判断
-        CLIUtil.runForStatus("adb", "-s", sn, "root")
+    @Throws(ADBException::class)
+    fun root(sn: String) {
+        // 该命令状态码始终为成功，因此需要通过输出文本判断是否成功。
+        val output = CLIUtil.runForText(
+            arrayOf(getExecutableName(), "-s", sn, "root"),
+            true,
+            Charsets.UTF_8.name()
+        )
+        if (output == null) throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
+
+        val message = output.trim()
+        if (message.contains("restarting adbd as root", ignoreCase = true) ||
+            message.contains("already running as root", ignoreCase = true)
+        ) {
+            return
+        } else {
+            throw ADBException(ADBErrors.UNKNOWN.code, message.ifEmpty { ADBErrors.UNKNOWN.message })
+        }
+    }
 
     /**
      * 重启。
      *
      * @param[sn] 设备序列号。
-     * @param[option] 附加命令，可以携带 `recovery`、`fastboot`、`bootloader` 等选项，默认为空。
+     * @param[option] 附加命令，可以携带 `recovery`、`bootloader` 等选项，默认为空。
      * @return 状态码。若出现异常则返回 `-1`。
      */
     @JvmStatic
@@ -545,14 +568,15 @@ object ADBCLIUtil {
     @JvmOverloads
     fun screenshot(sn: String, displayID: String? = null): ByteArray? {
         try {
-            val cmd = if (displayID == null) {
-                String.format("${getExecutableName()} -s %s exec-out screencap -p", sn)
-            } else {
-                val physicalID = getDisplayUniqueIndex(sn, displayID)
-                String.format("${getExecutableName()} -s %s exec-out screencap -d %s -p", sn, physicalID)
-            }
+            val cmdArray = arrayOf(
+                "adb", "exec-out",
+                "screencap",
+                if (displayID != null) "-d ${getDisplayUniqueIndex(sn, displayID)}" else "",
+                "-p"
+            )
+            val cmd = cmdArray.joinToString(" ")
 
-            val process = CLIUtil.run(cmd, false)
+            val process = run(sn, cmd, false)
             // 丢弃错误输出，防止阻塞其他线程。
             BaseIOUtil.readAndDrop(process.errorStream)
             return BaseIOUtil.readAsBytes(
@@ -631,6 +655,42 @@ object ADBCLIUtil {
         }
     }
 
+    /**
+     * 打开 AOSP 系统设置界面。
+     *
+     * @param[sn] 设备序列号。
+     * @throws[ADBException] 操作失败。
+     */
+    fun openSettings(sn: String) {
+        val cmd = "am start -a android.settings.SETTINGS"
+
+        val output = runForText(sn, cmd, true)
+        // 返回空值表示进程启动失败
+            ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
+        // 返回非空文本表示出现错误
+        if (output.contains("unable to resolve")) {
+            throw ADBException(ADBErrors.UNKNOWN.code, output)
+        }
+    }
+
+    /**
+     * 打开开发者模式界面。
+     *
+     * @param[sn] 设备序列号。
+     * @throws[ADBException] 操作失败。
+     */
+    fun openDevelopmentSettings(sn: String) {
+        val cmd = "am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+
+        val output = runForText(sn, cmd, true)
+        // 返回空值表示进程启动失败
+            ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
+        // 返回非空文本表示出现错误
+        if (output.contains("unable to resolve")) {
+            throw ADBException(ADBErrors.UNKNOWN.code, output)
+        }
+    }
+
 
     /*
      * ----- 文件系统 -----
@@ -648,8 +708,14 @@ object ADBCLIUtil {
      */
     @JvmStatic
     fun pushFile(sn: String, local: File, remote: String): Boolean {
-        val cmd = String.format("${getExecutableName()} -s %s push '%s' '%s'", sn, local.absolutePath, remote)
-        val status = CLIUtil.runForStatus(cmd)
+        val cmdArray = arrayOf(
+            getExecutableName(),
+            "-s", sn,
+            "push",
+            local.absolutePath, remote
+        )
+
+        val status = CLIUtil.runForStatus(*cmdArray)
         return CLIUtil.isSuccess(status)
     }
 
@@ -665,8 +731,14 @@ object ADBCLIUtil {
      */
     @JvmStatic
     fun pullFile(sn: String, remote: String, local: File): Boolean {
-        val cmd = String.format("${getExecutableName()} -s %s pull '%s' '%s'", sn, remote, local.absolutePath)
-        val status = CLIUtil.runForStatus(cmd)
+        val cmdArray = arrayOf(
+            getExecutableName(),
+            "-s", sn,
+            "pull",
+            remote, local.absolutePath
+        )
+
+        val status = CLIUtil.runForStatus(*cmdArray)
         return CLIUtil.isSuccess(status)
     }
 
@@ -683,15 +755,28 @@ object ADBCLIUtil {
     }
 
     /**
-     * 重新挂载文件系统。
+     * 将系统分区挂载为可写。
      *
      * @param[sn] 设备序列号。
-     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[ADBException] 操作失败。
      */
     @JvmStatic
-    fun remount(sn: String): Boolean {
-        val status = CLIUtil.runForStatus("adb", "-s", sn, "remount")
-        return CLIUtil.isSuccess(status)
+    @Throws(ADBException::class)
+    fun remount(sn: String) {
+        // 该命令状态码始终为成功，因此需要通过输出文本判断是否成功。
+        val output = CLIUtil.runForText(
+            arrayOf(getExecutableName(), "-s", sn, "remount"),
+            true,
+            Charsets.UTF_8.name()
+        )
+        if (output == null) throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
+
+        val message = output.trim()
+        if (message.contains("remount succeeded", ignoreCase = true)) {
+            return
+        } else {
+            throw ADBException(ADBErrors.UNKNOWN.code, message.ifEmpty { ADBErrors.UNKNOWN.message })
+        }
     }
 
     /**
@@ -721,9 +806,14 @@ object ADBCLIUtil {
      * @return 状态码。若出现异常则返回 `-1`。
      */
     @JvmStatic
-    fun startRemoteControl(sn: String): Boolean {
-        val cmd = String.format("${getExecutableName()} -s %s tcpip 5555", sn)
-        val status = CLIUtil.runForStatus(cmd)
+    fun startRemoteControl(sn: String, port: Int = 5555): Boolean {
+        val cmdArray = arrayOf(
+            getExecutableName(),
+            "-s", sn,
+            "tcpip", port.toString()
+        )
+
+        val status = CLIUtil.runForStatus(*cmdArray)
         return CLIUtil.isSuccess(status)
     }
 
@@ -735,8 +825,13 @@ object ADBCLIUtil {
      */
     @JvmStatic
     fun stopRemoteControl(sn: String): Boolean {
-        val cmd = String.format("${getExecutableName()} -s %s usb", sn)
-        val status = CLIUtil.runForStatus(cmd)
+        val cmdArray = arrayOf(
+            getExecutableName(),
+            "-s", sn,
+            "usb"
+        )
+
+        val status = CLIUtil.runForStatus(*cmdArray)
         return CLIUtil.isSuccess(status)
     }
 
@@ -750,8 +845,15 @@ object ADBCLIUtil {
      */
     @JvmStatic
     fun startForward(sn: String, pcPort: Int, devicePort: Int): Boolean {
-        val cmd = String.format("${getExecutableName()} -s %s forward tcp:%d tcp:%d", sn, pcPort, devicePort)
-        val status = CLIUtil.runForStatus(cmd)
+        val cmdArray = arrayOf(
+            getExecutableName(),
+            "-s", sn,
+            "forward",
+            "tcp:$pcPort",
+            "tcp:$devicePort"
+        )
+
+        val status = CLIUtil.runForStatus(*cmdArray)
         return CLIUtil.isSuccess(status)
     }
 
@@ -764,8 +866,15 @@ object ADBCLIUtil {
      */
     @JvmStatic
     fun stopForward(sn: String, pcPort: Int): Boolean {
-        val cmd = String.format("${getExecutableName()} -s %s forward --remove tcp:%d", sn, pcPort)
-        val status = CLIUtil.runForStatus(cmd)
+        val cmdArray = arrayOf(
+            getExecutableName(),
+            "-s", sn,
+            "forward",
+            "--remove",
+            "tcp:$pcPort"
+        )
+
+        val status = CLIUtil.runForStatus(*cmdArray)
         return CLIUtil.isSuccess(status)
     }
 
@@ -779,8 +888,14 @@ object ADBCLIUtil {
      */
     @JvmStatic
     fun startForward(sn: String, pcEndPoint: String, deviceEndPoint: String): Boolean {
-        val cmd = String.format("${getExecutableName()} -s %s forward %s %s", sn, pcEndPoint, deviceEndPoint)
-        val status = CLIUtil.runForStatus(cmd)
+        val cmdArray = arrayOf(
+            getExecutableName(),
+            "-s", sn,
+            "forward",
+            pcEndPoint, deviceEndPoint
+        )
+
+        val status = CLIUtil.runForStatus(*cmdArray)
         return CLIUtil.isSuccess(status)
     }
 
@@ -793,8 +908,14 @@ object ADBCLIUtil {
      */
     @JvmStatic
     fun stopForward(sn: String, pcEndPoint: String): Boolean {
-        val cmd = String.format("${getExecutableName()} -s %s forward --remove %s", sn, pcEndPoint)
-        val status = CLIUtil.runForStatus(cmd)
+        val cmdArray = arrayOf(
+            getExecutableName(),
+            "-s", sn,
+            "forward",
+            "--remove", pcEndPoint
+        )
+
+        val status = CLIUtil.runForStatus(*cmdArray)
         return CLIUtil.isSuccess(status)
     }
 
@@ -806,8 +927,13 @@ object ADBCLIUtil {
      */
     @JvmStatic
     fun cleanForward(sn: String): Boolean {
-        val cmd = String.format("${getExecutableName()} -s %s forward --remove-all", sn)
-        val status = CLIUtil.runForStatus(cmd)
+        val cmdArray = arrayOf(
+            getExecutableName(),
+            "-s", sn,
+            "forward", "--remove-all"
+        )
+
+        val status = CLIUtil.runForStatus(*cmdArray)
         return CLIUtil.isSuccess(status)
     }
 
@@ -834,18 +960,23 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @param[file] APK 文件。
-     * @throws[Exception] 安装失败。消息为 ADB 命令输出的错误信息。
+     * @throws[ADBException] 操作失败。
      */
     fun installPackage(sn: String, file: File) {
-        val cmd = String.format("${getExecutableName()} -s %s install -r -t \"%s\"", sn, file.canonicalPath)
-        val process = CLIUtil.run(cmd, false)
-        BaseIOUtil.readAndDrop(process.inputStream)
-        val errorInfo = BaseIOUtil.readAsText(process.errorStream)
-        if (errorInfo.isNotBlank()) {
-            throw Exception(errorInfo.removePrefix("adb: "))
-        }
+        val cmdArray = arrayOf(
+            getExecutableName(),
+            "-s", sn,
+            "install", "-r", "-t",
+            file.absolutePath
+        )
 
-        CLIUtil.stopProcess(process)
+        val error = CLIUtil.runForError(*cmdArray)
+        // 返回空值表示进程启动失败
+            ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
+        // 返回非空文本表示出现错误
+        if (error.isNotBlank()) {
+            throw ADBException(ADBErrors.UNKNOWN.code, error.removePrefix("adb: "))
+        }
     }
 
     /**
@@ -855,25 +986,26 @@ object ADBCLIUtil {
      * @param[packageName] 包名。
      * @param[userID] 用户 ID。对于预装应用等组件无法直接卸载，可以尝试在特定用户空间将其标记为伪卸载。默认为空值，表示全局卸载。
      * @param[keepData] 是否保留数据。默认不保留数据。
-     * @throws[Exception] 卸载失败。消息为 ADB 命令输出的错误信息。
+     * @throws[ADBException] 操作失败。
      */
     @JvmStatic
     @JvmOverloads
     fun uninstallPackage(sn: String, packageName: String, userID: String? = null, keepData: Boolean = false) {
-        val builder = StringBuilder(getExecutableName())
-            .append(" -s $sn")
-            .append(" uninstall")
-        if (keepData) {
-            builder.append(" -k")
-        }
-        if (userID != null) {
-            builder.append(" --user $userID")
-        }
-        builder.append(" \'$packageName\'")
+        val cmdArray = arrayOf(
+            "pm", "uninstall",
+            if (keepData) "-k" else "",
+            if (userID != null) "--user" else "",
+            userID ?: "",
+            "'$packageName'"
+        )
+        val cmd = cmdArray.joinToString(" ")
 
-        val error = runForError(sn, builder.toString()) ?: ""
+        val error = runForError(sn, cmd)
+        // 返回空值表示进程启动失败
+            ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
+        // 返回非空文本表示出现错误
         if (error.isNotBlank()) {
-            throw Exception(error)
+            throw ADBException(ADBErrors.UNKNOWN.code, error)
         }
     }
 
@@ -883,20 +1015,25 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[packageName] 包名。
      * @param[userID] 用户 ID。默认为空值，表示不指定用户。
-     * @throws[Exception] 启用失败。消息为 `pm` 命令输出的错误信息。
+     * @throws[ADBException] 操作失败。
      */
     @JvmStatic
     @JvmOverloads
     fun enablePackage(sn: String, packageName: String, userID: String? = null) {
-        val builder = StringBuilder("pm enable")
-        if (userID != null) {
-            builder.append(" --user $userID")
-        }
-        builder.append(" \'$packageName\'")
+        val cmdArray = arrayOf(
+            "pm", "enable",
+            if (userID != null) "--user" else "",
+            userID ?: "",
+            "'$packageName'"
+        )
+        val cmd = cmdArray.joinToString(" ")
 
-        val error = runForError(sn, builder.toString()) ?: ""
+        val error = runForError(sn, cmd)
+        // 返回空值表示进程启动失败
+            ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
+        // 返回非空文本表示出现错误
         if (error.isNotBlank()) {
-            throw Exception(error)
+            throw ADBException(ADBErrors.UNKNOWN.code, error)
         }
     }
 
@@ -908,33 +1045,43 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[packageName] 包名。
      * @param[userID] 用户 ID。默认为空值，表示不指定用户。
-     * @throws[Exception] 禁用失败。消息为 `pm` 命令输出的错误信息。
+     * @throws[ADBException] 操作失败。
      */
     @JvmStatic
     @JvmOverloads
     fun disablePackage(sn: String, packageName: String, userID: String? = null) {
         try {
-            val builder = StringBuilder("pm disable")
-            if (userID != null) {
-                builder.append(" --user $userID")
-            }
-            builder.append(" \'$packageName\'")
+            val cmdArray = arrayOf(
+                "pm", "disable",
+                if (userID != null) "--user" else "",
+                userID ?: "",
+                "'$packageName'"
+            )
+            val cmd = cmdArray.joinToString(" ")
 
-            val error = runForError(sn, builder.toString()) ?: ""
+            val error = runForError(sn, cmd)
+            // 返回空值表示进程启动失败
+                ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
+            // 返回非空文本表示出现错误
             if (error.isNotBlank()) {
-                throw Exception(error)
+                throw ADBException(ADBErrors.UNKNOWN.code, error)
             }
         } catch (_: Exception) {
             // `disable-user` 是较新版本提供的命令，对于多用户系统如果 `disable` 命令执行失败，则尝试使用该命令。
-            val builder = StringBuilder("pm disable-user")
-            if (userID != null) {
-                builder.append(" --user $userID")
-            }
-            builder.append(" \'$packageName\'")
+            val cmdArray = arrayOf(
+                "pm", "disable-user",
+                if (userID != null) "--user" else "",
+                userID ?: "",
+                "'$packageName'"
+            )
+            val cmd = cmdArray.joinToString(" ")
 
-            val error = runForError(sn, builder.toString()) ?: ""
+            val error = runForError(sn, cmd)
+            // 返回空值表示进程启动失败
+                ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
+            // 返回非空文本表示出现错误
             if (error.isNotBlank()) {
-                throw Exception(error)
+                throw ADBException(ADBErrors.UNKNOWN.code, error)
             }
         }
     }

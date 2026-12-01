@@ -68,6 +68,13 @@ object APIs {
     const val ADB_EXEC_TEXT: String = "/adb/exec/text"
 
     /**
+     * 切换为 Root 权限。
+     *
+     * 请求方式为 HTTP POST ，请求体为 [ADBDeviceRequest] ；返回 [BaseResponse] 指明操作结果，无数据。
+     */
+    const val ADB_ROOT: String = "/adb/root"
+
+    /**
      * 查询设备屏幕信息。
      *
      * 请求方式为 HTTP POST ，请求体为 [net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBDeviceRequest] ；返回纯文本，内容为命令的输出文本。
@@ -115,6 +122,13 @@ object APIs {
      * 协议为 WebSocket，客户端连接后发送首个文本帧表示请求参数，类型为 [ADBFileTransferRequest]。
      */
     const val ADB_FILES_PULL_FILE: String = "/adb/files/pull-file"
+
+    /**
+     * 将系统分区挂载为可写。
+     *
+     * 请求方式为 HTTP POST ，请求体为 [ADBDeviceRequest] ；返回 [BaseResponse] 指明操作结果，无数据。
+     */
+    const val ADB_REMOUNT: String = "/adb/remount"
 
 
     /* ----- 屏幕投射 ----- */

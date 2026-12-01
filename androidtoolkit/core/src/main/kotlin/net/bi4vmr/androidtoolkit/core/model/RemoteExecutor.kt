@@ -2,11 +2,18 @@ package net.bi4vmr.androidtoolkit.core.model
 
 import kotlinx.coroutines.flow.StateFlow
 import net.bi4vmr.androidtoolkit.core.common.ExecutorType
+import net.bi4vmr.androidtoolkit.data.file.FileManager
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ServiceState
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import net.bi4vmr.tool.kotlin.external.adb.proxy.client.ADBProxyClient
 import java.io.File
 
@@ -44,6 +51,7 @@ class RemoteExecutor(
 
     override fun init() {
         client.init()
+        client.shellBridgeProgram = FileManager.getInternalShellTransferFile()
     }
 
     override fun release() {
@@ -67,17 +75,23 @@ class RemoteExecutor(
      * ----- 常用命令 -----
      */
 
-    override suspend fun runForText(sn: String, command: String): String? = client.runForText(sn, command)
+    override suspend fun runForText(sn: String, command: String): String? =
+        client.runForText(sn, command)
 
-    override fun openShell(sn: String) {
+    override fun openShell(sn: String) =
         client.openShell(sn)
-    }
 
-    override suspend fun root(sn: String): Int =
+    override suspend fun root(sn: String) =
         client.root(sn)
 
     override suspend fun reboot(sn: String, option: String): Int =
         client.reboot(sn, option)
+
+    override suspend fun openSettings(sn: String) =
+        client.openSettings(sn)
+
+    override suspend fun openDevelopmentSettings(sn: String) =
+        client.openDevelopmentSettings(sn)
 
 
     /*
@@ -163,8 +177,8 @@ class RemoteExecutor(
         client.pushFile(sn, local, remote, refreshMediaDB = refreshMediaDB, listener = listener)
     }
 
-    override suspend fun remount(sn: String): Boolean {
-        TODO("Not yet implemented")
+    override suspend fun remount(sn: String) {
+        client.remount(sn)
     }
 
 

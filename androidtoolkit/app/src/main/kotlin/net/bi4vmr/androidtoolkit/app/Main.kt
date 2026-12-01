@@ -2,15 +2,25 @@
 
 package net.bi4vmr.androidtoolkit.app
 
-import androidx.compose.runtime.*
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.*
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
 import dev.nucleusframework.composenativetray.tray.api.Tray
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.runBlocking
+import net.bi4vmr.androidtoolkit.base.constants.ConfigDefaults
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.App
 import net.bi4vmr.androidtoolkit.ui.Res
@@ -51,44 +61,55 @@ fun main() = application {
     )
     var mainWindowVisible by remember { mutableStateOf(true) }
 
+
     Window(
         title = stringResource(Res.string.app_name),
         icon = painterResource(Res.drawable.common_ic_app),
         state = mainWindowState,
+        // 可见性，不可见时窗口和任务栏图标均隐藏，可通过系统托盘图标恢复显示。
         visible = mainWindowVisible,
+        // 关闭回调
         onCloseRequest = {
-            // 退出前同步保存一次，避免防抖期间退出时丢失最后的尺寸。
-            runBlocking {
-                val size = mainWindowState.size
-                LogicManager.saveWindowSizeNow(
-                    size.width.value.roundToInt(),
-                    size.height.value.roundToInt()
-                )
-            }
+            saveWindowState(
+                size = mainWindowState.size,
+                position = mainWindowState.position,
+                placement = mainWindowState.placement,
+                sync = true
+            )
+
             exitApplication()
         }
     ) {
-        val f = LocalDensity.current.density
-        println("fontScale -> $f")
-        // 限制拖拽时窗口最小尺寸
+        val density = LocalDensity.current.density
+
+        // 限制拖拽时窗口的最小尺寸
         LaunchedEffect(Unit) {
-            window.minimumSize =
-                Dimension((MIN_WINDOW_WIDTH * f).toInt(), (MIN_WINDOW_HEIGHT * f).toInt())
-                    .also { println("Dimension -> $it") }
+            // Java AWT 的 `minimumSize` 单位是像素，需要将 DP 转换为像素。
+            val width: Int = (ConfigDefaults.INTERNAL_WINDOW_WIDTH * density).toInt()
+            val height: Int = (ConfigDefaults.INTERNAL_WINDOW_HEIGHT * density).toInt()
+            window.minimumSize = Dimension(width, height)
         }
 
-        // 监听窗口尺寸变化并持久化；防抖，避免拖拽过程中频繁写入配置文件。
+        // 监听窗口尺寸等属性变化并持久化
         LaunchedEffect(mainWindowState) {
-            snapshotFlow { mainWindowState.size }
-                // 500ms 内没有新的尺寸才发出最终值
+            snapshotFlow {
+                Triple(
+                    mainWindowState.size,
+                    mainWindowState.position,
+                    mainWindowState.placement,
+                )
+            }
+                // 0.5 秒内没有新数据再发给下游，防止拖拽过程中高频调用持久化接口。
                 .debounce(500.milliseconds)
-                .collect { size ->
-                    LogicManager.setWindowSize(
-                        size.width.value.roundToInt(),
-                        size.height.value.roundToInt()
+                .collect { triple ->
+                    saveWindowState(
+                        size = triple.first,
+                        position = triple.second,
+                        placement = triple.third
                     )
                 }
         }
+
 
         App()
     }
@@ -99,4 +120,30 @@ fun main() = application {
         tooltip = stringResource(Res.string.app_name),
         primaryAction = { mainWindowVisible = !mainWindowVisible }
     )
+}
+
+
+// 持久化窗口状态
+private fun saveWindowState(size: DpSize, position: WindowPosition, placement: WindowPlacement, sync: Boolean = false) {
+    val maximized = (placement == WindowPlacement.Maximized)
+    LogicManager.saveWindowMaximized(maximized, sync)
+
+    // 仅存储悬浮状态下的窗口尺寸和位置
+    if (placement != WindowPlacement.Floating) return
+
+    if (size.width.isSpecified && size.height.isSpecified) {
+        LogicManager.saveWindowSize(
+            size.width.value.roundToInt(),
+            size.height.value.roundToInt(),
+            sync
+        )
+    }
+
+    if (position.x.isSpecified && position.y.isSpecified) {
+        LogicManager.saveWindowPosition(
+            position.x.value.roundToInt(),
+            position.y.value.roundToInt(),
+            sync
+        )
+    }
 }

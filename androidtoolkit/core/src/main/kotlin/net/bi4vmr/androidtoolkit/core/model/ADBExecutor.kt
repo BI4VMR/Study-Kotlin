@@ -6,7 +6,14 @@ import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListen
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ServiceState
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import java.io.File
 
 /**
@@ -81,9 +88,8 @@ interface ADBExecutor {
      * 切换为 Root 权限。
      *
      * @param[sn] 设备序列号。
-     * @return 状态码。若出现异常则返回 `-1`。
      */
-    suspend fun root(sn: String): Int
+    suspend fun root(sn: String)
 
     /**
      * 重启。
@@ -93,6 +99,22 @@ interface ADBExecutor {
      * @return 状态码。若出现异常则返回 `-1`。
      */
     suspend fun reboot(sn: String, option: String = ""): Int
+
+    /**
+     * 打开系统设置界面。
+     *
+     * @param[sn] 设备序列号。
+     * @throws[ADBException] 操作失败。
+     */
+    suspend fun openSettings(sn: String)
+
+    /**
+     * 打开开发者模式界面。
+     *
+     * @param[sn] 设备序列号。
+     * @throws[ADBException] 操作失败。
+     */
+    suspend fun openDevelopmentSettings(sn: String)
 
 
     /*
@@ -280,11 +302,12 @@ interface ADBExecutor {
     )
 
     /**
-     * 将系统分区挂载为可读写。
+     * 将系统分区挂载为可写。
      *
-     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @param[sn] 设备序列号。
+     * @throws[ADBException] 操作失败。
      */
-    suspend fun remount(sn: String): Boolean
+    suspend fun remount(sn: String)
 
 
     /*

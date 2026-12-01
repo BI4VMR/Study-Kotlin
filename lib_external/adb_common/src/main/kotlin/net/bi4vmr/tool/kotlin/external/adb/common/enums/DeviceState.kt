@@ -25,6 +25,8 @@ enum class DeviceState {
 
     /**
      * Bootloader.
+     *
+     * 早期遗留的设备状态，当前版本 ADB 不检测 Fastboot 设备，若要进行检测需使用 `fastboot` 命令。
      */
     BOOTLOADER,
 
@@ -35,6 +37,8 @@ enum class DeviceState {
 
     /**
      * Recovery.
+     *
+     * 大部分 Recovery 实现不包含 ADB 模块，因此即使处于该模式也不会被检测到。
      */
     RECOVERY,
 

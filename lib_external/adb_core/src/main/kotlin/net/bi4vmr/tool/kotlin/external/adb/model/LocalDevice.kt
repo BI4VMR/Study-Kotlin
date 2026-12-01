@@ -13,6 +13,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFolderTransferList
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
+import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
@@ -167,18 +168,35 @@ data class LocalDevice(
     /**
      * 切换为 Root 权限。
      *
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @exception[ADBException] 获取 Root 权限失败。
      */
-    fun root(): Int = ADBCLIUtil.root(getSN())
+    @Throws(ADBException::class)
+    fun root() = ADBCLIUtil.root(getSN())
 
     /**
      * 重启。
      *
-     * @param[option] 附加命令，可以携带 `recovery`、`fastboot`、`bootloader` 等选项，默认为空。
+     * @param[option] 附加命令，可以携带 `recovery`、`bootloader` 等选项，默认为空。
      * @return 状态码。若出现异常则返回 `-1`。
      */
     @JvmOverloads
     fun reboot(option: String = ""): Int = ADBCLIUtil.reboot(getSN(), option)
+
+    /**
+     * 打开系统设置界面。
+     *
+     * @exception[ADBException] 操作失败。
+     */
+    @Throws(ADBException::class)
+    fun openSettings() = ADBCLIUtil.openSettings(getSN())
+
+    /**
+     * 打开开发者模式界面。
+     *
+     * @exception[ADBException] 操作失败。
+     */
+    @Throws(ADBException::class)
+    fun openDevelopmentSettings() = ADBCLIUtil.openDevelopmentSettings(getSN())
 
 
     /*
@@ -1003,11 +1021,12 @@ data class LocalDevice(
     fun syncFileSystem() = ADBCLIUtil.syncFileSystem(getSN())
 
     /**
-     * 将系统分区挂载为可读写。
+     * 将系统分区挂载为可写。
      *
-     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @exception[ADBException] 操作失败。
      */
-    fun remount(): Boolean = ADBCLIUtil.remount(getSN())
+    @Throws(ADBException::class)
+    fun remount() = ADBCLIUtil.remount(getSN())
 
     /**
      * 触发媒体扫描。

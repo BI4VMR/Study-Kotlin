@@ -2,9 +2,25 @@
 
 package net.bi4vmr.androidtoolkit.core
 
-import io.ktor.network.tls.certificates.*
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
+import io.ktor.network.tls.certificates.generateCertificate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import net.bi4vmr.androidtoolkit.base.enums.ADBExecFileMode
 import net.bi4vmr.androidtoolkit.base.enums.DarkMode
 import net.bi4vmr.androidtoolkit.base.model.DeviceRecord
@@ -25,7 +41,6 @@ import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper
 import net.bi4vmr.tool.kotlin.external.adb.proxy.client.ADBPairClient
 import net.bi4vmr.tool.kotlin.external.adb.proxy.client.ADBProxyClient
-import net.bi4vmr.tool.kotlin.external.adb.proxy.client.ShellTransferHelper
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.callbacks.PairRequestListener
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.callbacks.PairedPeerStore
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.constants.Constants
@@ -282,16 +297,6 @@ object LogicManager {
 
     val nodeNameFlow: Flow<String> = configManager.nodeNameFlow
 
-    val windowWidthFlow: Flow<Int> = configManager.windowWidthFlow
-
-    val windowHeightFlow: Flow<Int> = configManager.windowHeightFlow
-
-    val windowPositionXFlow: Flow<Int> = configManager.windowPositionXFlow
-
-    val windowPositionYFlow: Flow<Int> = configManager.windowPositionYFlow
-
-    val windowMaximizedFlow: Flow<Boolean> = configManager.windowMaximizedFlow
-
     val adbExecFileModeFlow: Flow<ADBExecFileMode> = configManager.adbExecFileModeFlow
 
     val proxyStartOnInitFlow: Flow<Boolean> = configManager.proxyStartOnInitFlow
@@ -334,9 +339,6 @@ object LogicManager {
             /* 设置 Scrcpy 服务端文件路径 */
             val serverFile = fileManager.getInternalScrcpyServerFile()
             ScrcpyServerHelper.setServerFile(serverFile)
-
-            /* 设置终端桥接程序文件路径 */
-            ShellTransferHelper.setTransferFile(fileManager.getInternalShellTransferFile())
 
             val proxyStartOnInit = configManager.proxyStartOnInitFlow.first()
             if (proxyStartOnInit) {
@@ -522,22 +524,6 @@ object LogicManager {
         }
     }
 
-    fun startCast() {
-        val exec = _selectedExecutorFlow.value
-        when (exec) {
-            is LocalExecutor -> {
-                // ADBCastManager.start()
-                // exec.startCast()
-            }
-
-            is RemoteExecutor -> {
-                taskScope.launch {
-                    // ADBProxyClient().startCast()
-                }
-            }
-        }
-    }
-
     fun startProxyServer() {
         taskScope.launch {
             adbProxyServer.apply {
@@ -618,19 +604,20 @@ object LogicManager {
     }
 
     /**
-     * 异步保存窗口尺寸。
+     * 保存窗口尺寸。
+     *
+     * 常态运行时用户改变窗口尺寸异步保存即可；程序关闭时应当使用同步保存确保最终尺寸被记录。
+     *
+     * @param[sync] 是否同步执行。默认为异步，不阻塞调用线程。
      */
-    fun setWindowSize(width: Int, height: Int) {
-        taskScope.launch {
+    fun saveWindowSize(width: Int, height: Int, sync: Boolean = false) {
+        val job = taskScope.launch {
             configManager.setWindowSize(width, height)
         }
-    }
 
-    /**
-     * 同步保存窗口尺寸，用于程序退出前确保数据落盘。
-     */
-    suspend fun saveWindowSizeNow(width: Int, height: Int) {
-        configManager.setWindowSize(width, height)
+        if (sync) {
+            runBlocking { job.join() }
+        }
     }
 
     fun getSavedWindowPositionSync(): Pair<Int, Int> = runBlocking {
@@ -639,8 +626,28 @@ object LogicManager {
         positionX to positionY
     }
 
+    fun saveWindowPosition(x: Int, y: Int, sync: Boolean = false) {
+        val job = taskScope.launch {
+            configManager.setWindowPosition(x, y)
+        }
+
+        if (sync) {
+            runBlocking { job.join() }
+        }
+    }
+
     fun getSavedWindowMaximizedSync(): Boolean = runBlocking {
         configManager.getWindowMaximized()
+    }
+
+    fun saveWindowMaximized(maximized: Boolean, sync: Boolean = false) {
+        val job = taskScope.launch {
+            configManager.setWindowMaximized(maximized)
+        }
+
+        if (sync) {
+            runBlocking { job.join() }
+        }
     }
 
 

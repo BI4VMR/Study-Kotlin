@@ -13,11 +13,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -72,6 +75,7 @@ fun DisplayPage() {
 
     val displays: List<DisplayInfo> by viewModel.displaysFlow.collectAsStateWithLifecycle()
     val selectedDisplay: DisplayInfo? by viewModel.selectedDisplayFlow.collectAsStateWithLifecycle()
+
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // 侧边栏占据整个面板的 40%，且最大不超过 350 dp。
@@ -245,17 +249,21 @@ private fun DisplayDetailPanel(
 
         Spacer(Modifier.width(Dimens.Layout.Space))
 
-        when (tabs) {
-            Tabs.BASE -> BaseInfo(viewModel, display)
+        Column(Modifier.weight(1F)) {
+            when (tabs) {
+                Tabs.BASE -> BaseInfo(viewModel, display)
 
-            Tabs.ACTIVITIES -> ActivityInfo(viewModel)
+                Tabs.ACTIVITIES -> ActivityInfo(viewModel)
 
-            Tabs.WINDOWS -> WindowInfo(viewModel)
+                Tabs.WINDOWS -> WindowInfo(viewModel)
+            }
         }
+
+        HorizontalDivider()
 
         /* 底栏：快捷操作 */
         Text("快捷操作")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Layout.Space)) {
             XOutlinedButton(
                 onClick = { viewModel.startCast() }
             ) { Text("远程控制") }
@@ -297,7 +305,10 @@ private fun BaseInfo(
     var densityInput by remember(density) { mutableStateOf(density?.getDensity()?.toString() ?: "") }
     var densityInvalid: Boolean by remember(density) { mutableStateOf(false) }
 
-    Column(modifier = modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Dimens.Layout.Space),
+        modifier = modifier.verticalScroll(rememberScrollState())
+    ) {
         InfoRow("屏幕 ID", display.id)
         InfoRow("物理 ID", display.uniqueID.ifEmpty { "-" })
         InfoRow("分辨率", "${display.width} x ${display.height}")

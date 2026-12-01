@@ -124,6 +124,46 @@ class ADBCoreModule : ADBProxyModule {
                 }
             }
 
+            post(APIs.ADB_ROOT) {
+                /* 参数校验 */
+                val params: ADBDeviceRequest = try {
+                    call.receive()
+                } catch (_: Exception) {
+                    call.respondText("Invalid request body!", status = HttpStatusCode.BadRequest)
+                    return@post
+                }
+
+                if (params.sn.isBlank()) {
+                    call.respondText("Parameter [sn] is required!", status = HttpStatusCode.BadRequest)
+                    return@post
+                }
+
+
+                /* 业务逻辑 */
+                val response = withContext(Dispatchers.IO) { service.root(params.sn) }
+                call.respond(response)
+            }
+
+            post(APIs.ADB_REMOUNT) {
+                /* 参数校验 */
+                val params: ADBDeviceRequest = try {
+                    call.receive()
+                } catch (_: Exception) {
+                    call.respondText("Invalid request body!", status = HttpStatusCode.BadRequest)
+                    return@post
+                }
+
+                if (params.sn.isBlank()) {
+                    call.respondText("Parameter [sn] is required!", status = HttpStatusCode.BadRequest)
+                    return@post
+                }
+
+
+                /* 业务逻辑 */
+                val response = withContext(Dispatchers.IO) { service.remount(params.sn) }
+                call.respond(response)
+            }
+
             post(APIs.ADB_DISPLAYS) {
                 val params: ADBExecRequest = try {
                     call.receive()

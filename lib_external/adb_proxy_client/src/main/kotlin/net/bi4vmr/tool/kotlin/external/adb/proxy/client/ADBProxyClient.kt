@@ -50,10 +50,12 @@ import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListen
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFolderTransferListener
 import net.bi4vmr.tool.kotlin.external.adb.common.constants.Intents
 import net.bi4vmr.tool.kotlin.external.adb.common.constants.Propertys
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.ADBErrors
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ServiceState
+import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.RPCException
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
@@ -526,14 +528,98 @@ class ADBProxyClient(
      * @param[sn] 设备序列号。
      * @return 状态码。若出现异常则返回 `-1`。
      */
-    suspend fun root(sn: String): Int =
-        runForStatus(sn, "root")
+    suspend fun root(sn: String) = withContext(Dispatchers.IO) {
+        val url = buildURL(APIs.ADB_ROOT)
+        val params = ADBDeviceRequest(sn)
+
+        /* 发起 HTTP 请求 */
+        val call = requireClient().post(url) {
+            contentType(ContentType.Application.Json)
+            setBody(params)
+        }
+
+
+        /* 检查 HTTP 响应 */
+        if (!call.status.isSuccess()) {
+            throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        }
+
+
+        /* 检查业务结果 */
+        val callResponse: BaseResponse<Unit> = call.body()
+        // 操作成功，静默结束本方法。
+        if (callResponse.isSuccess()) return@withContext
+
+        // 操作失败，抛出异常。
+        throw ADBException(callResponse.code, callResponse.message)
+    }
+
+    /**
+     * 将系统分区挂载为可写。
+     *
+     * @param[sn] 设备序列号。
+     * @throws[ADBException] 重新挂载失败。
+     */
+    suspend fun remount(sn: String) = withContext(Dispatchers.IO) {
+        val url = buildURL(APIs.ADB_REMOUNT)
+        val params = ADBDeviceRequest(sn)
+
+        /* 发起 HTTP 请求 */
+        val call = requireClient().post(url) {
+            contentType(ContentType.Application.Json)
+            setBody(params)
+        }
+
+
+        /* 检查 HTTP 响应 */
+        if (!call.status.isSuccess()) {
+            throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        }
+
+
+        /* 检查业务结果 */
+        val callResponse: BaseResponse<Unit> = call.body()
+        // 操作成功，静默结束本方法。
+        if (callResponse.isSuccess()) return@withContext
+
+        // 操作失败，抛出异常。
+        throw ADBException(callResponse.code, callResponse.message)
+    }
+
+    /**
+     * 打开系统设置界面。
+     *
+     * @param[sn] 设备序列号。
+     * @throws[ADBException] 操作失败。
+     */
+    suspend fun openSettings(sn: String) {
+        val output = runForText(sn, "am start -a android.settings.SETTINGS", true)
+            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        if (output.contains("unable to resolve")) {
+            throw ADBException(ADBErrors.UNKNOWN.code, output)
+        }
+    }
+
+    /**
+     * 打开开发者模式界面。
+     *
+     * @param[sn] 设备序列号。
+     * @throws[ADBException] 操作失败。
+     */
+    suspend fun openDevelopmentSettings(sn: String) {
+        val output = runForText(sn, "am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS", true)
+            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        // 返回非空文本表示出现错误
+        if (output.contains("unable to resolve")) {
+            throw ADBException(ADBErrors.UNKNOWN.code, output)
+        }
+    }
 
     /**
      * 重启。
      *
      * @param[sn] 设备序列号。
-     * @param[option] 附加命令，可以携带 `recovery`、`fastboot`、`bootloader` 等选项，默认为空。
+     * @param[option] 附加命令，可以携带 `recovery`、`bootloader` 等选项，默认为空。
      * @return 状态码。若出现异常则返回 `-1`。
      */
     suspend fun reboot(sn: String, option: String = ""): Int =

@@ -7,10 +7,19 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.core.model.ADBExecutor
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
+import net.bi4vmr.androidtoolkit.ui.display.CastRecord
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -22,7 +31,7 @@ import kotlin.time.Duration.Companion.seconds
  * @since 1.0.0
  */
 class GenericPageViewModel(
-    globalStateManager: GlobalStateManager
+    private val globalStateManager: GlobalStateManager
 ) : ViewModel() {
 
     private val logicManager: LogicManager = globalStateManager.logicManager
@@ -114,5 +123,20 @@ class GenericPageViewModel(
 
     fun getSelectedExecutor(): ADBExecutor {
         return logicManager.getSelectedExecutor()
+    }
+
+    /**
+     * 开始投屏。
+     */
+    fun startCast() {
+        val executor = logicManager.getSelectedExecutor()
+        val device = logicManager.getSelectedDevice()
+        if (device == null) {
+            globalStateManager.toastManager.show("未选中设备，无法投屏")
+            return
+        }
+
+        val record = CastRecord(executor, device, "0")
+        globalStateManager.windowManager.addWindow(record)
     }
 }

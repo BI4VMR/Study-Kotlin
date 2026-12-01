@@ -37,5 +37,5 @@ object ConfigDefaults {
     /**
      * 窗口是否最大化。
      */
-    const val INTERNAL_WINDOW_MAXIMIZED: Boolean = true
+    const val INTERNAL_WINDOW_MAXIMIZED: Boolean = false
 }

@@ -1,0 +1,26 @@
+package net.bi4vmr.tool.kotlin.external.adb.common.exceptions
+
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.ADBErrors
+
+/**
+ * ADB 异常。
+ *
+ * 通用异常类，表示所有类型的业务异常。
+ *
+ * @author bi4vmr@outlook.com
+ * @since 1.0.0
+ */
+class ADBException(
+
+    /**
+     * 异常编码。
+     *
+     * 可在 [ADBErrors] 中查找对应的枚举获取详情。
+     */
+    val code: Int = ADBErrors.UNKNOWN.code,
+
+    /**
+     * 异常消息。
+     */
+    message: String = ADBErrors.UNKNOWN.message
+) : Exception(message)
