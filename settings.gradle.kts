@@ -108,13 +108,13 @@ include(":M04_Utils:C01_Test:S03_MockK")
 // ----- 用户界面 -----
 include(":M07_GUI:C01_CMP:S01_Base")
 include(":M07_GUI:C01_CMP:S02_Desktop")
-include(":scaleable")
 
 
 // TODO Test
 include(":M01_Overview:C02_AdbMqtt:Protocol")
 include(":M01_Overview:C02_AdbMqtt:Agent")
 include(":M01_Overview:C02_AdbMqtt:Client")
+include(":M01_Overview:scaleable")
 
 include(":lib_external:adb_common")
 include(":lib_external:adb_core")

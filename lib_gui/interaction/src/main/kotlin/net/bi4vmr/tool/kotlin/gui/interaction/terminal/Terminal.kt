@@ -29,12 +29,12 @@ interface Terminal {
     /**
      * 回调方法：组装启动命令。
      *
-     * 根据当前条件组合参数，返回完整的命令字符串。
+     * 根据当前条件组合参数，返回完整的启动命令数组。
      *
      * @param[command] 初始命令。
      * @param[newWindow] 是否在新窗口中打开。
      * @param[keep] 初始命令执行完毕是否保持窗口。
-     * @return 启动命令。
+     * @return 启动命令数组。
      */
-    fun onLaunch(command: String?, newWindow: Boolean, keep: Boolean): String
+    fun onLaunch(command: String?, newWindow: Boolean, keep: Boolean): Array<String>
 }
