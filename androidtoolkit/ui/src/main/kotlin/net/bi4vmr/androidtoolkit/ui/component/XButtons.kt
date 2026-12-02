@@ -59,6 +59,7 @@ fun XOutlinedButton(
             .clip(shape)
             .background(containerColor)
             .border(border, shape)
+            .border(width = 2.dp, color =colors.contentColor, shape = shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(),

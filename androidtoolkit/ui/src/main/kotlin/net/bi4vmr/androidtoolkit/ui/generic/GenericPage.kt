@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -25,18 +27,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
+import net.bi4vmr.androidtoolkit.ui.Res
+import net.bi4vmr.androidtoolkit.ui.button_close
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
+import net.bi4vmr.androidtoolkit.ui.component.APPOutlinedButton
 import net.bi4vmr.androidtoolkit.ui.component.DeviceSelectPanel
 import net.bi4vmr.androidtoolkit.ui.component.InfoRow
 import net.bi4vmr.androidtoolkit.ui.component.MultiLineInfoRow
@@ -44,11 +52,14 @@ import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
 import net.bi4vmr.androidtoolkit.ui.component.ToastManager
 import net.bi4vmr.androidtoolkit.ui.component.XOutlinedButton
+import net.bi4vmr.androidtoolkit.ui.error_unknown
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
 import net.bi4vmr.tool.kotlin.external.adb.model.LocalDevice
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * 页面：通用（主页）。
@@ -255,16 +266,23 @@ private fun ControlPanel(
 ) {
     val globalStateManager: GlobalStateManager = LocalGlobalStateManager.current
     val logicManager: LogicManager = globalStateManager.logicManager
-    val selectedDevice: ADBDevice? by logicManager.selectedDeviceFlow.collectAsStateWithLifecycle()
+    val toastManager: ToastManager = globalStateManager.toastManager
 
+    val selectedDevice: ADBDevice? by logicManager.selectedDeviceFlow.collectAsStateWithLifecycle()
     val device = selectedDevice ?: return
+
+    val taskScope = rememberCoroutineScope()
+    // 任务执行失败消息。存在内容时弹窗提示用户，并在弹窗关闭后清空。
+    var taskError: String? by remember { mutableStateOf(null) }
+    // 任务执行状态：切换 Root 身份。
+    var rootExecuting: Boolean by remember { mutableStateOf(false) }
 
 
     Column(
         verticalArrangement = Arrangement.spacedBy(Dimens.Layout.SpaceSmall),
     ) {
         Text("快捷操作")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Layout.SpaceSmall)) {
             XOutlinedButton(
                 onClick = {
                     viewModel.startCast()
@@ -293,19 +311,26 @@ private fun ControlPanel(
             ) { Text("开启远程调试") }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            XOutlinedButton(
+        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Layout.SpaceSmall)) {
+            APPOutlinedButton(
+                text = "Root",
+                icon = Icons.Refresh,
+                loading = rootExecuting,
                 onClick = {
-                    runBlocking {
-                        runCatching {
+                    taskScope.launch {
+                        try {
+                            rootExecuting = true
                             viewModel.getSelectedExecutor().root(device.getSN())
-                            globalStateManager.toastManager.show("Root -> ${"成功"}")
-                        }.onFailure {
-                            globalStateManager.toastManager.show("Root -> ${it.message}")
+                            toastManager.show("Root -> ${"成功"}")
+                        } catch (e: Exception) {
+                            val message = e.message ?: getString(Res.string.error_unknown)
+                            taskError = message
+                        } finally {
+                            rootExecuting = false
                         }
                     }
                 }
-            ) { Text("Root") }
+            )
 
             XOutlinedButton(
                 onClick = {
@@ -371,6 +396,32 @@ private fun ControlPanel(
                     }
                 }
             ) { Text("重启至 Bootloader") }
+        }
+    }
+
+
+    val errorMessage = taskError
+    if (errorMessage != null) {
+        Dialog(
+            onDismissRequest = { taskError = null }
+        ) {
+            Surface(
+                shape = RoundedCornerShape(Dimens.Layout.DialogCorner)
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Dimens.Layout.Space),
+                    modifier = Modifier.padding(Dimens.Layout.DialogPadding)
+                ) {
+                    Text("错误消息")
+
+                    Text(errorMessage)
+
+                    XOutlinedButton(
+                        modifier = Modifier.align(Alignment.End),
+                        onClick = { taskError = null }
+                    ) { Text(stringResource(Res.string.button_close)) }
+                }
+            }
         }
     }
 }

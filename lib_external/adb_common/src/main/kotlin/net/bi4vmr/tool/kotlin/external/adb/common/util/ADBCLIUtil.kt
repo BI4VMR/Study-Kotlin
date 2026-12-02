@@ -20,7 +20,6 @@ import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper.getEx
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.TerminalUtil
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminals
-import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.IOException
 import kotlin.uuid.ExperimentalUuidApi
@@ -37,11 +36,6 @@ import kotlin.uuid.Uuid
 object ADBCLIUtil {
 
     /**
-     * 日志工具。
-     */
-    private val logger = LoggerFactory.getLogger(ADBCLIUtil::class.java)
-
-    /**
      * 正则表达式：ADB 命令。
      */
     private val adbCMDRegex: Regex = """^adb\s+(?:-s\s+\S+\s+)?(shell|exec-out)\s*""".toRegex()
@@ -55,14 +49,20 @@ object ADBCLIUtil {
      * 执行 ADB Shell 命令。
      *
      * @param[sn] 设备序列号。
-     * @param[command] 命令语句。
-     * @param[redirectError] 是否重定向错误输出流。默认值为 `true`。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
+     * 非预期的结果。
+     * @param[redirectError] 是否重定向错误输出。默认不重定向。
      * @return [Process] 实例，永不为空，进程启动失败时抛出异常。
-     * @throws[IOException] 进程启动失败。
+     * @throws[IOException] ADB 进程启动失败，例如：ADB 可执行文件不存在。
      */
     @JvmStatic
     @JvmOverloads
-    fun run(sn: String, command: String, redirectError: Boolean = true): Process {
+    @Throws(IOException::class)
+    fun run(
+        sn: String,
+        command: String,
+        redirectError: Boolean = false
+    ): Process {
         val optimizedCommand = buildCommand(sn, command)
         return CLIUtil.run(optimizedCommand, redirectError)
     }
@@ -70,11 +70,10 @@ object ADBCLIUtil {
     /**
      * 执行 ADB Shell 命令并获取返回值。
      *
-     * Windows 平台中双引号有特殊含义，我们需要确保 [command] 部分不含双引号，防止解析异常引起非预期的结果。
-     *
      * @param[sn] 设备序列号。
-     * @param[command] 命令语句。
-     * @return 状态码。特殊值 `-1` 表示进程启动失败，例如：ADB 可执行文件不存在。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
+     * 非预期的结果。
+     * @return 状态码。特殊值 `-1` 表示 ADB 进程启动失败，例如：ADB 可执行文件不存在。
      */
     @JvmStatic
     fun runForStatus(sn: String, command: String): Int {
@@ -88,9 +87,10 @@ object ADBCLIUtil {
      * 阻塞调用线程，直到目标进程完成，返回以行分隔的输出文本。
      *
      * @param[sn] 设备序列号。
-     * @param[command] 命令语句。
-     * @param[redirectError] 是否将错误输出重定向到标准输出。默认为 `true`。
-     * @return 命令输出文本，按行分隔。空值表示进程启动失败，例如：命令不存在。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
+     * 非预期的结果。
+     * @param[redirectError] 是否重定向错误输出。默认不重定向。
+     * @return 命令输出文本，按行分隔。空值表示 ADB 进程启动失败，例如：ADB 可执行文件不存在。
      */
     @JvmStatic
     @JvmOverloads
@@ -110,13 +110,18 @@ object ADBCLIUtil {
      * 阻塞调用线程，直到目标进程完成，返回输出文本（可能带有换行符）。
      *
      * @param[sn] 设备序列号。
-     * @param[command] 命令语句。
-     * @param[redirectError] 是否将错误输出重定向到标准输出。默认为 `true`。
-     * @return 命令输出文本。空值表示进程启动失败，例如：命令不存在。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
+     * 非预期的结果。
+     * @param[redirectError] 是否重定向错误输出。默认不重定向。
+     * @return 命令输出文本。空值表示 ADB 进程启动失败，例如：ADB 可执行文件不存在。
      */
     @JvmStatic
     @JvmOverloads
-    fun runForText(sn: String, command: String, redirectError: Boolean = false): String? {
+    fun runForText(
+        sn: String,
+        command: String,
+        redirectError: Boolean = false
+    ): String? {
         val optimizedCommand = buildCommand(sn, command)
         // Android 控制台始终以 UTF-8 编码。
         return CLIUtil.runForText(optimizedCommand, redirectError, Charsets.UTF_8.name())
@@ -128,8 +133,9 @@ object ADBCLIUtil {
      * 阻塞调用线程，直到目标进程完成，返回错误输出文本（可能带有换行符）。
      *
      * @param[sn] 设备序列号。
-     * @param[command] 命令语句。
-     * @return 命令输出文本。空值表示进程启动失败，例如：命令不存在。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
+     * 非预期的结果。
+     * @return 命令输出文本。空值表示 ADB 进程启动失败，例如：ADB 可执行文件不存在。
      */
     @JvmStatic
     fun runForError(sn: String, command: String): String? {
@@ -142,14 +148,15 @@ object ADBCLIUtil {
      * 打开交互式 Shell。
      *
      * @param[sn] 设备序列号。
-     * @param[terminal] 终端程序，可以传入 [Terminals] 内置枚举，也可以传入 [Terminal] 接口自定义实现。默认值为空，此时使用默认终端。
+     * @param[terminal] 终端程序，可以传入 [Terminals] 内置枚举，也可以传入 [Terminal] 接口自定义实现。默认值为空，使用系统默认终端。
      * @param[newWindow] 是否在新窗口中打开。默认值为是。部分终端程序不支持标签页，即使该参数设为否也会在新窗口中打开。
-     * @param[keep] 初始命令执行完毕是否保持窗口。默认值为是。
+     * @param[keep] 初始命令执行完毕是否保持窗口。默认值为保持。
      * @return 终端程序进程。
      * @throws[IllegalStateException] 没有可用的终端程序。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IllegalStateException::class)
     fun openShell(
         sn: String,
         terminal: Terminal? = null,
@@ -195,7 +202,7 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @param[option] 附加命令，可以携带 `recovery`、`bootloader` 等选项，默认为空。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @return 状态码。特殊值 -1 表示 ADB 进程启动失败，例如：ADB 可执行文件不存在。
      */
     @JvmStatic
     @JvmOverloads
@@ -228,7 +235,7 @@ object ADBCLIUtil {
      */
     @JvmStatic
     fun getProperty(sn: String, key: String, default: String): String =
-        runForText(sn, "getprop $key") ?: default
+        getProperty(sn, "getprop $key") ?: default
 
     /**
      * 获取设备制造商。
@@ -976,6 +983,23 @@ object ADBCLIUtil {
         // 返回非空文本表示出现错误
         if (error.isNotBlank()) {
             throw ADBException(ADBErrors.UNKNOWN.code, error.removePrefix("adb: "))
+        }
+    }
+
+    /**
+     * 安装设备端软件包。
+     *
+     * @param[sn] 设备序列号。
+     * @param[path] APK 文件路径。
+     * @throws[ADBException] 操作失败。
+     */
+    fun installPackage(sn: String, path: String) {
+        val error = runForError(sn, "pm install -r -t '$path'")
+        // 返回空值表示进程启动失败
+            ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
+        // 返回非空文本表示出现错误
+        if (error.isNotBlank()) {
+            throw ADBException(ADBErrors.UNKNOWN.code, error)
         }
     }
 

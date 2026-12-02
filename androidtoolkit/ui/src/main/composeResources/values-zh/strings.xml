@@ -9,12 +9,14 @@
 
     <string name="button_confirm">确认</string>
     <string name="button_cancel">取消</string>
+    <string name="button_close">关闭</string>
     <string name="button_save">保存</string>
     <string name="button_connect">连接</string>
 
     <string name="label_host">地址：</string>
     <string name="label_port">端口：</string>
 
+    <string name="error_unknown">未知错误！\n目标设备未返回任何错误提示。</string>
     <string name="error_host_blank">地址不能为空！</string>
     <string name="error_port_not_a_number">端口必须为数字！</string>
     <string name="error_port_out_of_range">端口应当在 [0, 65535] 之间！</string>
