@@ -12,10 +12,6 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
  */
 interface ADBDevice {
 
-    /*
-     * ----- 连接信息 -----
-     */
-
     /**
      * 获取序列号。
      *
@@ -35,7 +31,7 @@ interface ADBDevice {
      *
      * 判断设备是否为 [DeviceState.ONLINE] 状态。
      *
-     * @return `true` 表示在线，可以执行大多数命令， `false` 表示其他状态。
+     * @return `true` 表示在线，可以执行 ADB 命令；`false` 表示其他状态。
      */
     fun isOnline(): Boolean = (getState() == DeviceState.ONLINE)
 }

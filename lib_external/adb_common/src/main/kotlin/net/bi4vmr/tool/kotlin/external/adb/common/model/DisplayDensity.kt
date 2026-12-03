@@ -26,7 +26,7 @@ data class DisplayDensity(
     /**
      * 用户是否设置了覆写像素密度。
      *
-     * @return `true` 表示存在用户覆写像素密度，`false` 表示不存在用户设置，以物理像素密度为准。
+     * @return `true` 表示存在用户覆写像素密度；`false` 表示不存在用户设置，以物理像素密度为准。
      */
     fun hasOverride(): Boolean = override > 0
 

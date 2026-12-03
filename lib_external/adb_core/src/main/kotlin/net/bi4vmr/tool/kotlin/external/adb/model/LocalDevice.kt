@@ -94,58 +94,73 @@ data class LocalDevice(
      * 执行 ADB Shell 命令。
      *
      * @param[command] 命令语句。
-     * @param[redirectError] 是否重定向错误输出流。默认值为 `true`。
-     * @return [Process] 实例，永不为空，进程启动失败时抛出异常。
-     * @throws[IOException] 进程启动失败。
+     * @param[redirectError] 是否重定向错误输出。默认值为 `true`。
+     * @return 已启动的 ADB 进程。永不为空值，出错时将抛出异常。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
      */
     @JvmOverloads
+    @Throws(IOException::class)
     fun run(command: String, redirectError: Boolean = true): Process =
         ADBCLIUtil.run(getSN(), command, redirectError)
 
     /**
      * 执行 ADB Shell 命令并获取状态码。
      *
+     * 阻塞调用线程，直到目标进程完成，返回状态码。
+     *
      * @param[command] 命令语句。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @return 状态码。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun runForStatus(command: String): Int =
         ADBCLIUtil.runForStatus(getSN(), command)
 
     /**
-     * 执行 ADB Shell 命令并获取文本消息。
-     * <p>
-     * 执行命令并阻塞当前线程，将错误输出与标准输出合并，然后读取所有输出数据并转为文本。
+     * 执行 ADB Shell 命令并获取文本输出。
+     *
+     * 阻塞调用线程，直到目标进程完成，返回以行分隔的输出文本。
      *
      * @param[command] 命令语句。
-     * @param[redirectError] 是否将错误输出重定向到标准输出。默认为 `true`。
-     * @return 命令输出文本。若出现异常则返回空值。
+     * @param[redirectError] 是否重定向错误输出。默认值为 `true`。
+     * @return 命令输出文本，按行分隔。永不为空值，出错时将抛出异常。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
-    fun runForLines(command: String, redirectError: Boolean = true): List<String>? =
+    @Throws(IOException::class, InterruptedException::class)
+    fun runForLines(command: String, redirectError: Boolean = true): List<String> =
         ADBCLIUtil.runForLines(getSN(), command, redirectError)
 
     /**
-     * 执行 ADB Shell 命令并获取文本消息。
-     * <p>
-     * 执行命令并阻塞当前线程，将错误输出与标准输出合并，然后读取所有输出数据并转为文本。
+     * 执行 ADB Shell 命令并获取文本输出。
+     *
+     * 阻塞调用线程，直到目标进程完成，返回输出文本（可能带有换行符）。
      *
      * @param[command] 命令语句。
-     * @param[redirectError] 是否将错误输出重定向到标准输出。默认为 `true`。
-     * @return 命令输出文本。若出现异常则返回空值。
+     * @param[redirectError] 是否重定向错误输出。默认值为 `true`。
+     * @return 命令输出文本。永不为空值，出错时将抛出异常。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
-    fun runForText(command: String, redirectError: Boolean = true): String? =
+    @Throws(IOException::class, InterruptedException::class)
+    fun runForText(command: String, redirectError: Boolean = true): String =
         ADBCLIUtil.runForText(getSN(), command, redirectError)
 
     /**
-     * 执行 ADB Shell 命令并获取错误消息。
-     * <p>
-     * 执行命令并阻塞当前线程，读取错误输出并转为文本。
+     * 执行 ADB Shell 命令并获取错误输出。
+     *
+     * 阻塞调用线程，直到目标进程完成，返回错误输出文本（可能带有换行符）。
      *
      * @param[command] 命令语句。
-     * @return 命令的错误输出文本。若出现异常则返回空值。
+     * @return 命令错误输出文本。永不为空值，出错时将抛出异常。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
-    fun runForError(command: String): String? =
+    @Throws(IOException::class, InterruptedException::class)
+    fun runForError(command: String): String =
         ADBCLIUtil.runForError(getSN(), command)
 
     /**
@@ -168,34 +183,43 @@ data class LocalDevice(
     /**
      * 切换为 Root 权限。
      *
-     * @exception[ADBException] 获取 Root 权限失败。
+     * @throws[ADBException] 获取 Root 权限失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
-    @Throws(ADBException::class)
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun root() = ADBCLIUtil.root(getSN())
 
     /**
      * 重启。
      *
      * @param[option] 附加命令，可以携带 `recovery`、`bootloader` 等选项，默认为空。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @return 状态码。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun reboot(option: String = ""): Int = ADBCLIUtil.reboot(getSN(), option)
 
     /**
      * 打开系统设置界面。
      *
-     * @exception[ADBException] 操作失败。
+     * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
-    @Throws(ADBException::class)
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun openSettings() = ADBCLIUtil.openSettings(getSN())
 
     /**
      * 打开开发者模式界面。
      *
-     * @exception[ADBException] 操作失败。
+     * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
-    @Throws(ADBException::class)
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun openDevelopmentSettings() = ADBCLIUtil.openDevelopmentSettings(getSN())
 
 
@@ -208,7 +232,10 @@ data class LocalDevice(
      *
      * @param[key] 属性键名。
      * @return 属性值。若属性不存在则返回空值。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun getProperty(key: String): String? = ADBCLIUtil.getProperty(getSN(), key)
 
     /**
@@ -217,7 +244,10 @@ data class LocalDevice(
      * @param[key] 属性键名。
      * @param[default] 默认值。
      * @return 属性值。若属性不存在则返回默认值。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun getProperty(key: String, default: String): String =
         ADBCLIUtil.getProperty(getSN(), key, default)
 
@@ -225,35 +255,50 @@ data class LocalDevice(
      * 获取设备制造商。
      *
      * @return 制造商。若设备未声明则为空字符串。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun getManufacturer(): String = ADBCLIUtil.getManufacturer(getSN())
 
     /**
      * 获取设备品牌。
      *
      * @return 品牌。若设备未声明则为空字符串。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun getBrand(): String = ADBCLIUtil.getBrand(getSN())
 
     /**
      * 获取设备型号。
      *
      * @return 型号。若设备未声明则为空字符串。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun getModel(): String = ADBCLIUtil.getModel(getSN())
 
     /**
      * 获取设备 Android 系统版本。
      *
      * @return 系统版本号。若设备未声明则为空字符串。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun getOSVersion(): String = ADBCLIUtil.getOSVersion(getSN())
 
     /**
      * 获取设备 Android API Level。
      *
      * @return API Level。若设备未声明则为空字符串。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun getAPILevel(): String = ADBCLIUtil.getAPILevel(getSN())
 
     /**
@@ -265,8 +310,11 @@ data class LocalDevice(
      *
      * @param[default] 获取失败时的名称。默认值为“设备不可用”。
      * @return 设备名称。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun getName(default: String = "Unknown"): String {
         if (ddmDevice.isEmulator) {
             val avdName = runCatching {
@@ -313,7 +361,10 @@ data class LocalDevice(
      * 获取显示屏列表。
      *
      * @return 显示屏列表。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun getDisplays(): List<DisplayInfo> = ADBCLIUtil.getDisplays(getSN())
 
     /**
@@ -321,7 +372,10 @@ data class LocalDevice(
      *
      * @param[displayID] 逻辑 ID。
      * @return 索引序号。无法获取时返回 `0`。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun getDisplayUniqueIndex(displayID: String): String =
         ADBCLIUtil.getDisplayUniqueIndex(getSN(), displayID)
 
@@ -332,7 +386,10 @@ data class LocalDevice(
      *
      * @param[displayID] 显示屏 ID。默认值为 `0`，表示主屏。
      * @return 分辨率信息。若显示屏不存在则返回空值。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun getDisplaySize(displayID: String = "0"): DisplaySize? =
         ADBCLIUtil.getDisplaySize(getSN(), displayID)
 
@@ -345,8 +402,11 @@ data class LocalDevice(
      * @param[height] 高度。
      * @param[displayID] 显示屏 ID。默认值为 `0`，表示主屏。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun setDisplaySize(width: Int, height: Int, displayID: String = "0"): Boolean =
         ADBCLIUtil.setDisplaySize(getSN(), width, height, displayID)
 
@@ -357,8 +417,11 @@ data class LocalDevice(
      *
      * @param[displayID] 显示屏 ID。默认值为 `0`，表示主屏。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun resetDisplaySize(displayID: String = "0"): Boolean =
         ADBCLIUtil.resetDisplaySize(getSN(), displayID)
 
@@ -368,9 +431,12 @@ data class LocalDevice(
      * 在 Android 10 以下版本中，`wm` 命令不支持调整主屏以外的其他屏幕，如果 ID 非 `0` 必然返回空值。
      *
      * @param[displayID] 显示屏 ID。默认值为 `0`，表示主屏。
-     * @return 密度信息。若出现异常则返回空值。
+     * @return 密度信息。若显示屏不存在则返回空值。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun getDisplayDensity(displayID: String = "0"): DisplayDensity? =
         ADBCLIUtil.getDisplayDensity(getSN(), displayID)
 
@@ -382,8 +448,11 @@ data class LocalDevice(
      * @param[density] 密度。
      * @param[displayID] 显示屏 ID。默认值为 `0`，表示主屏。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun setDisplayDensity(density: Int, displayID: String = "0"): Boolean =
         ADBCLIUtil.setDisplayDensity(getSN(), density, displayID)
 
@@ -394,8 +463,11 @@ data class LocalDevice(
      *
      * @param[displayID] 显示屏 ID。默认值为 `0`，表示主屏。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun resetDisplayDensity(displayID: String = "0"): Boolean =
         ADBCLIUtil.resetDisplayDensity(getSN(), displayID)
 
@@ -403,9 +475,12 @@ data class LocalDevice(
      * 获取 Activity 列表。
      *
      * @param[displayID] 显示屏 ID。默认为空值，表示列出所有显示屏的 Activity。
-     * @return Activity 列表。命令执行失败时返回空列表。每个显示屏内按照从顶层到底层的顺序排列。
+     * @return Activity 列表。未解析到内容时返回空列表。每个显示屏内按照从顶层到底层的顺序排列。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun getActivities(displayID: String? = null): List<ActivityInfo> =
         ADBCLIUtil.getActivities(getSN(), displayID)
 
@@ -413,9 +488,12 @@ data class LocalDevice(
      * 获取 Window 列表。
      *
      * @param[displayID] 显示屏 ID。默认为空值，表示列出所有显示屏的 Window。
-     * @return Window 列表。命令执行失败时返回空列表。每个显示屏内按照从顶层到底层的顺序排列。
+     * @return Window 列表。未解析到内容时返回空列表。每个显示屏内按照从顶层到底层的顺序排列。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun getWindows(displayID: String? = null): List<WindowInfo> =
         ADBCLIUtil.getWindows(getSN(), displayID)
 
@@ -425,7 +503,10 @@ data class LocalDevice(
      * Android 9 及更低版本多屏 API 不完善，焦点所在屏幕始终为 `0`。
      *
      * @return 全局焦点信息。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun getGlobalFocusInfo(): FocusInfo =
         ADBCLIUtil.getGlobalFocusInfo(getSN())
 
@@ -433,10 +514,13 @@ data class LocalDevice(
      * 获取屏幕截图。
      *
      * @param[displayID] 显示屏 ID。默认值为主屏幕。方法内部已自动转换，填写逻辑 ID 即可，请勿填写物理 ID。
-     * @return 二进制数据。若出现错误则返回空值。
+     * @return 二进制数据。
+     * @throws[IOException] ADB 进程启动失败或读取数据失败。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
-    fun screenshotAsPNG(displayID: String? = null): ByteArray? =
+    @Throws(IOException::class, InterruptedException::class)
+    fun screenshotAsPNG(displayID: String? = null): ByteArray =
         ADBCLIUtil.screenshot(getSN(), displayID)
 
     /**
@@ -445,9 +529,12 @@ data class LocalDevice(
      * @param[file] 目标文件。
      * @param[displayID] 显示屏 ID 。默认值为主屏幕。方法内部已自动转换，填写逻辑 ID 即可，请勿填写物理 ID。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败或写入目标文件失败。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
-    fun screenshotAsPNG(file: File, displayID: String? = null): Boolean =
+    @Throws(IOException::class, InterruptedException::class)
+    fun screenshotAsPNG(file: File, displayID: String? = null) =
         ADBCLIUtil.screenshot(getSN(), file, displayID)
 
 
@@ -491,6 +578,7 @@ data class LocalDevice(
      * @throws[IllegalArgumentException] 未指明目标路径。
      * @throws[IOException] 目标路径不可写入。
      * @throws[SyncException] 传输失败或用户取消任务。具体错误类型可通过 [SyncException.SyncError] 获取。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     fun pushFile(
         local: String,
@@ -635,6 +723,7 @@ data class LocalDevice(
      * @throws[IllegalArgumentException] 未指明目标路径。
      * @throws[IOException] 目标目录无法创建或不可写入。
      * @throws[SyncException] 传输失败或用户取消推送。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     fun pushFolder(local: String, remote: String, listener: ADBFolderTransferListener? = null) {
         /* 参数校验 */
@@ -745,7 +834,10 @@ data class LocalDevice(
      * @param[local] 源路径（PC 端）。
      * @param[remote] 目标路径（Android 端）。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun pushFileByCLI(local: File, remote: String): Boolean = ADBCLIUtil.pushFile(getSN(), local, remote)
 
     /**
@@ -761,6 +853,7 @@ data class LocalDevice(
      * @throws[IllegalArgumentException] 未指明源路径或目标路径。
      * @throws[IOException] 目标路径不可写入。
      * @throws[SyncException] 传输失败或用户取消任务。具体错误类型可通过 [SyncException.SyncError] 获取。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     fun pullFile(remote: String, local: String, listener: ADBFileTransferListener? = null) {
         /* 参数校验 */
@@ -804,7 +897,7 @@ data class LocalDevice(
         }
 
         // 读取文件大小（DDMLib 输入路径时不会回调文件大小，需要通过命令读取。）
-        val fileSize: Long = runForText("stat -c %s \'$remote\'")?.toLongOrNull() ?: 0L
+        val fileSize: Long = runForText("stat -c %s \'$remote\'").trim().toLongOrNull() ?: 0L
 
         // DDMLib 进度回调实现
         val monitor = object : SyncService.ISyncProgressMonitor {
@@ -895,8 +988,9 @@ data class LocalDevice(
      * @param[listener] 传输进度监听器。
      * @throws[FileNotFoundException] 源目录不存在或目标目录不可写。
      * @throws[IllegalArgumentException] 未指明源路径或目标路径。
-     * @throws[IOException] 无法获取源目录的文件列表。
+     * @throws[IOException] ADB 进程启动失败。
      * @throws[SyncException] 传输失败或用户取消任务。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     fun pullFolder(remote: String, local: String, listener: ADBFolderTransferListener? = null) {
         /* 参数校验 */
@@ -932,11 +1026,9 @@ data class LocalDevice(
 
         /* 获取源目录中的所有目录与文件 */
         val dirs: List<String> = runForLines("find \'$remoteRoot\' -type d", false)
-            ?.filter { it.isNotBlank() }
-            ?: throw IOException("Can not access remote directory! Path:[$remoteRoot]")
+            .filter { it.isNotBlank() }
         val files: List<String> = runForLines("find \'$remoteRoot\' -type f", false)
-            ?.filter { it.isNotBlank() }
-            ?: throw IOException("Can not access remote directory! Path:[$remoteRoot]")
+            .filter { it.isNotBlank() }
 
 
         // 获取当前路径相对于参考目录的相对路径
@@ -1010,22 +1102,30 @@ data class LocalDevice(
      * @param[remote] 源路径（Android 端）。
      * @param[local] 目标路径（PC 端）。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun pullFileByCLI(remote: String, local: File): Boolean = ADBCLIUtil.pullFile(getSN(), remote, local)
 
     /**
      * 同步文件系统。
      *
      * 部分设备写入文件后需执行此命令，否则其他进程可能读取到不完整的数据。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun syncFileSystem() = ADBCLIUtil.syncFileSystem(getSN())
 
     /**
      * 将系统分区挂载为可写。
      *
-     * @exception[ADBException] 操作失败。
+     * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
-    @Throws(ADBException::class)
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun remount() = ADBCLIUtil.remount(getSN())
 
     /**
@@ -1033,8 +1133,11 @@ data class LocalDevice(
      *
      * @param[path] 扫描路径。默认值为根目录 `/`。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun mediaScan(path: String = "/"): Boolean = ADBCLIUtil.mediaScan(getSN(), path)
 
 
@@ -1046,14 +1149,20 @@ data class LocalDevice(
      * 开启 TCP/IP 远程控制。
      *
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun startRemoteControl(): Boolean = ADBCLIUtil.startRemoteControl(getSN())
 
     /**
      * 关闭 TCP/IP 远程控制。
      *
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun stopRemoteControl(): Boolean = ADBCLIUtil.stopRemoteControl(getSN())
 
     /**
@@ -1062,7 +1171,10 @@ data class LocalDevice(
      * @param[pcPort] PC 端口。
      * @param[devicePort] 设备端口。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun startForward(pcPort: Int, devicePort: Int): Boolean =
         ADBCLIUtil.startForward(getSN(), pcPort, devicePort)
 
@@ -1071,7 +1183,10 @@ data class LocalDevice(
      *
      * @param[pcPort] PC 端口。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun stopForward(pcPort: Int): Boolean = ADBCLIUtil.stopForward(getSN(), pcPort)
 
     /**
@@ -1080,7 +1195,10 @@ data class LocalDevice(
      * @param[pcEndPoint] PC 端点（如 `tcp:8080`、`localabstract:xxx`）。
      * @param[deviceEndPoint] 设备端点。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun startForward(pcEndPoint: String, deviceEndPoint: String): Boolean =
         ADBCLIUtil.startForward(getSN(), pcEndPoint, deviceEndPoint)
 
@@ -1089,14 +1207,20 @@ data class LocalDevice(
      *
      * @param[pcEndPoint] PC 端点。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun stopForward(pcEndPoint: String): Boolean = ADBCLIUtil.stopForward(getSN(), pcEndPoint)
 
     /**
      * 清除当前设备的所有 ADB 端口转发。
      *
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(IOException::class, InterruptedException::class)
     fun cleanForward(): Boolean = ADBCLIUtil.cleanForward(getSN())
 
 
@@ -1107,17 +1231,23 @@ data class LocalDevice(
     /**
      * 获取软件包列表。
      *
-     * @return 包名列表。永不为空值，命令执行异常时返回空列表。
+     * @return 包名列表。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun listPackages(type: PackageType = PackageType.ALL): List<String> = ADBCLIUtil.listPackages(getSN(), type)
 
     /**
      * 安装 PC 端软件包。
      *
      * @param[file] APK 文件。
-     * @throws[Exception] 安装失败。消息为 ADB 命令输出的错误信息。
+     * @throws[ADBException] 安装失败。消息为 ADB 命令输出的错误信息。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun installPackage(file: File) = ADBCLIUtil.installPackage(getSN(), file)
 
     /**
@@ -1126,9 +1256,12 @@ data class LocalDevice(
      * @param[packageName] 包名。
      * @param[userID] 用户 ID。对于预装应用等组件无法直接卸载，可以尝试在特定用户空间将其标记为伪卸载。默认为空值，表示全局卸载。
      * @param[keepData] 是否保留数据。默认不保留数据。
-     * @throws[Exception] 卸载失败。消息为 ADB 命令输出的错误信息。
+     * @throws[ADBException] 卸载失败。消息为 ADB 命令输出的错误信息。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun uninstallPackage(packageName: String, userID: String? = null, keepData: Boolean = false) =
         ADBCLIUtil.uninstallPackage(getSN(), packageName, userID, keepData)
 
@@ -1137,9 +1270,12 @@ data class LocalDevice(
      *
      * @param[packageName] 包名。
      * @param[userID] 用户 ID。默认为空值，表示不指定用户。
-     * @throws[Exception] 启用失败。消息为 `pm` 命令输出的错误信息。
+     * @throws[ADBException] 启用失败。消息为 `pm` 命令输出的错误信息。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun enablePackage(packageName: String, userID: String? = null) =
         ADBCLIUtil.enablePackage(getSN(), packageName, userID)
 
@@ -1150,9 +1286,12 @@ data class LocalDevice(
      *
      * @param[packageName] 包名。
      * @param[userID] 用户 ID。默认为空值，表示不指定用户。
-     * @throws[Exception] 禁用失败。消息为 `pm` 命令输出的错误信息。
+     * @throws[ADBException] 禁用失败。消息为 `pm` 命令输出的错误信息。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun disablePackage(packageName: String, userID: String? = null) =
         ADBCLIUtil.disablePackage(getSN(), packageName, userID)
 

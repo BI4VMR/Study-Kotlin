@@ -14,15 +14,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.bi4vmr.androidtoolkit.base.enums.ADBExecFileMode
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
+import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.tool.kotlin.external.adb.proxy.server.enums.ServerState
 
 /**
  * MCP 服务端配置。
- *
- * @param[globalStateManager] 全局状态管理。
  */
 @Composable
-fun MCPConfig(globalStateManager: GlobalStateManager) {
+fun MCPConfig() {
+    val globalStateManager: GlobalStateManager = LocalGlobalStateManager.current
+
     val adbExecMode: ADBExecFileMode by globalStateManager.logicManager.adbExecFileModeFlow.collectAsStateWithLifecycle(
         ADBExecFileMode.INTERNAL
     )

@@ -237,6 +237,7 @@ enum class AndroidVersion(
      */
     V_17("17", "37.0", "Android 17", "Cinnamon Bun");
 
+
     companion object {
 
         /**
@@ -255,6 +256,7 @@ enum class AndroidVersion(
          */
         fun fromAPILevel(input: String): AndroidVersion = entries.firstOrNull { it.apiLevel == input } ?: UNKNOWN
     }
+
 
     /**
      * 获取完整 API Level。

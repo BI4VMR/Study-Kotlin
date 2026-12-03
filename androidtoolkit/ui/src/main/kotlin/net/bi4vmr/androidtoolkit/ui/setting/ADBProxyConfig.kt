@@ -11,6 +11,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.bi4vmr.androidtoolkit.base.constants.ConfigDefaults
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
+import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.PairedPeer
@@ -20,11 +21,11 @@ import java.util.*
 
 /**
  * ADB 转发器配置。
- *
- * @param[globalStateManager] 全局状态管理。
  */
 @Composable
-fun ADBProxyConfig(globalStateManager: GlobalStateManager) {
+fun ADBProxyConfig() {
+    val globalStateManager: GlobalStateManager = LocalGlobalStateManager.current
+
     val serverState: ServerState by globalStateManager.logicManager
         .adbProxyServer.stateFlow.collectAsStateWithLifecycle(ServerState.INIT)
     val proxyStartOnInit: Boolean by globalStateManager.logicManager

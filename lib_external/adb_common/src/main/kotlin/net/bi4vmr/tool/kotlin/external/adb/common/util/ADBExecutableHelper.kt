@@ -3,7 +3,6 @@ package net.bi4vmr.tool.kotlin.external.adb.common.util
 import net.bi4vmr.tool.java.common.base.general.TextUtil
 import net.bi4vmr.tool.java.common.base.system.OSType
 import net.bi4vmr.tool.java.common.base.system.SystemUtil
-import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper.setExecutableFile
 import java.io.File
 
 /**
@@ -48,7 +47,7 @@ object ADBExecutableHelper {
     /**
      * 获取 ADB 可执行文件名称。
      *
-     * 如果可执行文件存在，则返回完整路径；否则回退到默认名称 `adb` 。可以用于执行命令。
+     * 如果可执行文件存在，则返回完整路径；否则回退到默认名称 `adb`。通常用于执行命令。
      *
      * @return 可执行文件名称。
      */
@@ -92,7 +91,7 @@ object ADBExecutableHelper {
     /**
      * 判断是否自动侦测可执行文件位置。
      *
-     * @return `true` 表示自动侦测； `false` 表示使用用户指定的路径。
+     * @return `true` 表示自动侦测；`false` 表示使用用户指定的路径。
      */
     @JvmStatic
     fun isAutoDetectExecutable(): Boolean = autoDetectExecutable
@@ -116,7 +115,6 @@ object ADBExecutableHelper {
         return findInPath() ?: findInAndroidHome() ?: findInFileSystem()
     }
 
-
     /**
      * 获取当前平台可执行文件名称。
      *
@@ -134,7 +132,6 @@ object ADBExecutableHelper {
      */
     private fun findInPath(): File? {
         val adbName = getPlatformExecutableName()
-
         SystemUtil.getPathDirectories()
             .forEach { dir ->
                 val test = File(dir, adbName)

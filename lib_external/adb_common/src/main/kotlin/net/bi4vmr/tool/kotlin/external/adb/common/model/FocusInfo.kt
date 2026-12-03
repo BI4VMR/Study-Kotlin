@@ -11,50 +11,50 @@ data class FocusInfo(
     /**
      * 前台应用程序包名。
      *
-     * 若设备未声明或解析失败则为 `-`。
+     * 若解析失败则为空字符串。
      */
     @get:JvmName("getActivityPackage")
-    val activityPackage: String = "-",
+    val activityPackage: String = "",
 
     /**
      * 前台 Activity 类名。
      *
-     * 若设备未声明或解析失败则为 `-`。
+     * 若解析失败则为空字符串。
      */
     @get:JvmName("getActivityClass")
-    val activityClass: String = "-",
+    val activityClass: String = "",
 
     /**
      * 前台 Activity Hash。
      *
-     * 若设备未声明或解析失败则为 `-`。
+     * 若解析失败则为空字符串。
      */
     @get:JvmName("getActivityHash")
-    val activityHash: String = "-",
+    val activityHash: String = "",
 
     /**
      * 前台 Window 名称。
      *
-     * 若设备未声明或解析失败则为 `-`。
+     * 若解析失败则为空字符串。
      */
     @get:JvmName("getWindowName")
-    val windowName: String = "-",
+    val windowName: String = "",
 
     /**
      * 前台 Window Hash。
      *
-     * 若设备未声明或解析失败则为 `-`。
+     * 若解析失败则为空字符串。
      */
     @get:JvmName("getWindowHash")
-    val windowHash: String = "-",
+    val windowHash: String = "",
 
     /**
      * 屏幕 ID。
      *
-     * 若设备未声明或解析失败则为 `-`。
+     * 若解析失败则为空字符串。
      */
     @get:JvmName("getDisplayID")
-    val displayID: String = "-"
+    val displayID: String = ""
 ) {
 
     /**
@@ -62,4 +62,20 @@ data class FocusInfo(
      */
     @get:JvmName("getComponentName")
     val componentName: String = "$activityPackage/$activityClass"
+
+
+    /**
+     * 获取前台 Activity 完整组件名称。
+     *
+     * 如果类名为 `.` 开头的简写形式，将其补全为完全限定名称。
+     *
+     * @return 组件名称。
+     */
+    fun getFullComponentName(): String {
+        return if (activityClass.startsWith(".")) {
+            "$activityPackage/$activityPackage$activityClass"
+        } else {
+            "$activityPackage/$activityClass"
+        }
+    }
 }

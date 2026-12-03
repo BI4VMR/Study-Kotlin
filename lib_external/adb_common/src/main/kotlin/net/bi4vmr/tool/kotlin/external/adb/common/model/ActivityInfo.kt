@@ -115,6 +115,7 @@ data class ActivityInfo(
     @get:JvmName("getComponentName")
     val componentName: String = "$packageName/$className"
 
+
     /**
      * 获取完整组件名称。
      *

@@ -16,7 +16,7 @@ enum class ADBErrors(
     /**
      * 消息。
      *
-     * 内置提示消息，若上层需要实现自定义消息与多语言适配，可根据 [code] 区分错误类型，不使用本字段。
+     * 内置提示消息，若调用者需要自定义消息或支持多语言，可根据 [code] 区分错误类型，不使用本字段内容。
      */
     val message: String
 ) {
@@ -24,7 +24,7 @@ enum class ADBErrors(
     /**
      * 未知错误。
      *
-     * 没有具体异常信息的错误。
+     * 没有具体类型的错误。
      */
     UNKNOWN(1000, "Unknown error!"),
 
@@ -39,7 +39,7 @@ enum class ADBErrors(
     /**
      * 远程调用失败。
      *
-     * ADB 远程代理请求失败，例如：代理服务器返回 `404` 等，本地 ADB 进程不使用该错误码。
+     * ADB 远程代理调用失败，例如：代理服务器返回 `404`、协议必选字段缺失等，本地 ADB 进程不使用该错误码。
      */
     RPC_FAILED(2001, "Failed to request ADB proxy server!");
 
@@ -54,6 +54,5 @@ enum class ADBErrors(
          */
         fun fromCode(code: Int): ADBErrors =
             entries.find { it.code == code } ?: UNKNOWN
-
     }
 }

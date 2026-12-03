@@ -1,11 +1,16 @@
 package net.bi4vmr.tool.kotlin.external.adb.common.util
 
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 
 /**
  * ADB 输出解析器。
- * <p>
+ *
  * 用于解析 ADB 命令的输出结果，提取设备信息等内容。
  *
  * @author bi4vmr@outlook.com
@@ -44,7 +49,7 @@ object ADBOutputParser {
     private val wmPhysicalSizeRegex = """Physical size:\s*(\d+)x(\d+)""".toRegex()
 
     /**
-     * 正则表达式：`wm size` 命令输出（用户改写尺寸）。
+     * 正则表达式：`wm size` 命令输出（用户覆写尺寸）。
      */
     private val wmOverrideSizeRegex = """Override size:\s*(\d+)x(\d+)""".toRegex()
 
@@ -54,7 +59,7 @@ object ADBOutputParser {
     private val wmPhysicalDensityRegex = """Physical density:\s*(\d+)""".toRegex()
 
     /**
-     * 正则表达式：`wm density` 命令输出（用户改写尺寸）。
+     * 正则表达式：`wm density` 命令输出（用户覆写尺寸）。
      */
     private val wmOverrideDensityRegex = """Override density:\s*(\d+)""".toRegex()
 
@@ -166,7 +171,7 @@ object ADBOutputParser {
     /**
      * 获取远程设备地址。
      *
-     * 如果不是远程设备，则返回原序列号，调用者可以通过 [ConnectionType] 提前判断连接类型。
+     * 如果不是远程设备，则返回原序列号，调用者应当通过 [ConnectionType] 提前判断连接类型再调用本方法。
      *
      * @param[sn] 设备序列号。
      * @return 地址。
@@ -178,7 +183,7 @@ object ADBOutputParser {
     /**
      * 获取远程设备端口。
      *
-     * 如果不是远程设备，则返回默认值 `5555` ，调用者可以通过 [ConnectionType] 提前判断连接类型。
+     * 如果不是远程设备，则返回默认值 `5555`，调用者应当通过 [ConnectionType] 提前判断连接类型再调用本方法。
      *
      * @param[sn] 设备序列号。
      * @return 地址。
@@ -201,7 +206,7 @@ object ADBOutputParser {
      * @param[input] 命令输出内容。
      * @return `true` 表示连接成功，`false` 表示连接失败。
      */
-    fun isDeviceConnected(input: String): Boolean {
+    fun isRemoteDeviceConnected(input: String): Boolean {
         return deviceConnectedRegex.containsMatchIn(input.trim().lowercase())
     }
 

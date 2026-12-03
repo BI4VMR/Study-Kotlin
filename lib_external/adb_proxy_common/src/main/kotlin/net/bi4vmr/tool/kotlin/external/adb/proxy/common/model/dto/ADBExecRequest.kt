@@ -14,15 +14,17 @@ data class ADBExecRequest(
     /**
      * 设备序列号。
      */
-    val sn: String = "",
+    val sn: String,
 
     /**
      * 命令语句。
      */
-    val command: String = ":",
+    val command: String,
 
     /**
      * 是否重定向错误输出。
+     *
+     * 默认不重定向。
      */
-    val redirectError: Boolean = true
+    val redirectError: Boolean = false
 )

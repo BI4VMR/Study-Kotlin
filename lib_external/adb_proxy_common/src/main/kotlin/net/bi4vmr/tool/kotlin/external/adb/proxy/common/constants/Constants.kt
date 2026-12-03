@@ -33,4 +33,9 @@ object Constants {
      * 从客户端提交承诺（[APIs.PAIR_COMMIT]）开始计时。超时后会话失效，等待中的确认请求返回超时结果。
      */
     const val PAIR_TIMEOUT_MS: Long = 60_000L
+
+    /**
+     * 终端桥接消息类型：客户端窗口尺寸变更。
+     */
+    const val SHELL_BRIDGE_CLIENT_RESIZE: Int = 1
 }

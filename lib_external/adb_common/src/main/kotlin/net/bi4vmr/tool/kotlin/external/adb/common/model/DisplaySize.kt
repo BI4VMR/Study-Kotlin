@@ -40,7 +40,7 @@ data class DisplaySize(
     /**
      * 用户是否设置了覆写尺寸。
      *
-     * @return `true` 表示存在用户覆写尺寸，`false` 表示不存在用户设置，以物理尺寸为准。
+     * @return `true` 表示存在用户覆写尺寸；`false` 表示不存在用户设置，以物理尺寸为准。
      */
     fun hasOverride(): Boolean = overrideWidth > 0 && overrideHeight > 0
 

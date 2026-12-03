@@ -33,4 +33,5 @@ dependencies {
     api(libKotlin.compose.material3)
     api(libKotlin.compose.viewmodel)
     api(libKotlin.compose.resources)
+    api(libKotlin.filekit.dialogs.compose)
 }

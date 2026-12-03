@@ -92,12 +92,6 @@ import java.net.ServerSocket
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
- * TODO
- * 终端桥接程序上行帧类型：窗口尺寸变化（与 `util:shell_transfer` 中的定义保持一致）。
- */
-private const val SHELL_FRAME_RESIZE: Int = 1
-
-/**
  * ADB 代理客户端。
  *
  * @author bi4vmr@outlook.com
@@ -187,9 +181,7 @@ class ADBProxyClient(
 
 
     /**
-     * Flow：远程连接状态。
-     *
-     * 通过 WebSocket 信令通道是否就绪反馈客户端与服务端之间的连通性。
+     * Flow：远程连接状态（内部）。
      */
     private val _serviceStateFlow: MutableStateFlow<ServiceState> = MutableStateFlow(ServiceState.INIT)
 
@@ -201,7 +193,7 @@ class ADBProxyClient(
     val serviceStateFlow: StateFlow<ServiceState> = _serviceStateFlow
 
     /**
-     * Flow：服务端错误。
+     * Flow：服务端错误（内部）。
      */
     private val _serviceErrorFlow: MutableStateFlow<Exception?> = MutableStateFlow(null)
 
@@ -211,7 +203,7 @@ class ADBProxyClient(
     val errorFlow: StateFlow<Exception?> = _serviceErrorFlow
 
     /**
-     * Flow：远程设备列表。
+     * Flow：远程设备列表（内部）。
      */
     private val _devicesFlow: MutableStateFlow<List<RemoteDevice>> = MutableStateFlow(emptyList())
 
@@ -319,38 +311,51 @@ class ADBProxyClient(
      * 获取服务端信息。
      *
      * @return 服务端信息。
-     * @throws[ConnectException] 建立连接失败。
-     * @throws[RPCException] 远程调用失败。
+     * @throws[ConnectException] HTTP 请求失败。
+     * @throws[ADBException] 远程调用失败。
      */
     suspend fun getServerInfo(): ServerInfo {
+        logger.debug("GetServerInfo - Invoked.")
+        /* 构建请求参数 */
         val url = buildURL(APIs.SERVER_INFO)
+
+        /* 发起 HTTP 请求 */
         val call = requireClient().post(url)
 
+        /* 检查 HTTP 响应 */
         if (!call.status.isSuccess()) {
-            throw RPCException("GetServerInfo failed. HTTP Status:[${call.status}]")
+            throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
         }
 
+        /* 检查业务结果 */
         val callResponse: BaseResponse<ServerInfo> = call.body()
         if (callResponse.isFailure()) {
-            throw RPCException("GetServerInfo failed. Code:[${callResponse.code}] Message:[${callResponse.message}]")
+            throw ADBException(ADBErrors.UNKNOWN.code, callResponse.message)
         }
 
-        return requireNotNull(callResponse.data) { "GetServerInfo failed, Data is null!" }
+        // 该接口状态为成功时必须返回非空数据，否则视为通信异常。
+        return callResponse.data
+            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
     }
 
     /**
      * 获取设备列表。
      *
      * @return 设备列表。
-     * @throws[ConnectException] 建立连接失败。
-     * @throws[RPCException] 远程调用失败。
+     * @throws[ConnectException] HTTP 请求失败。
+     * @throws[ADBException] 远程调用失败。
      */
     suspend fun getDeviceList(): List<RemoteDevice> {
+        logger.debug("GetDeviceList - Invoked.")
+        /* 构建请求参数 */
         val url = buildURL(APIs.ADB_DEVICES)
+
+        /* 发起 HTTP 请求 */
         val call = requireClient().post(url)
 
+        /* 检查 HTTP 响应 */
         if (!call.status.isSuccess()) {
-            throw RPCException("GetDeviceList failed. HTTP Status:[${call.status}]")
+            throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
         }
 
         return call.body()
@@ -362,36 +367,41 @@ class ADBProxyClient(
      */
 
     /**
-     * 在远程设备上执行 ADB 命令并获取状态码。
-     *
-     * 命令由服务端执行完毕后才会返回，调用协程将被挂起。
+     * 执行 ADB Shell 命令并获取状态码。
      *
      * @param[sn] 设备序列号。
-     * @param[command] 命令语句，与本地 `ADBUtil.runForStatus()` 的规则一致。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
+     * 非预期的结果。
+     * @return 状态码。特殊值 `-1` 表示 ADB 进程启动失败，例如：ADB 可执行文件不存在。
      */
     suspend fun runForStatus(sn: String, command: String): Int {
-        logger.debug("RunForStatus. SN:[$sn] Command:[$command]")
-        return try {
-            val response = requireClient().post(buildURL(APIs.ADB_EXEC_STATUS)) {
-                val params = ADBExecRequest(
-                    sn = sn,
-                    command = command
-                )
-                contentType(ContentType.Application.Json)
-                setBody(params)
-            }
+        logger.debug("RunForStatus - Invoked. SN:[$sn] Command:[$command]")
+        /* 构建请求参数 */
+        val url = buildURL(APIs.ADB_EXEC_STATUS)
+        val params = ADBExecRequest(sn, command)
 
-            if (response.status.isSuccess()) {
-                response.bodyAsText().trim().toIntOrNull() ?: -1
-            } else {
-                logger.warn("RunForStatus - HTTP status is fail. Code:[${response.status}] Body:[${response.bodyAsText()}]")
-                -1
-            }
-        } catch (e: Exception) {
-            logger.warn("RunForStatus - Failed to run command. Reason:[${e.message}]")
-            -1
+        /* 发起 HTTP 请求 */
+        val call = requireClient().post(url) {
+            contentType(ContentType.Application.Json)
+            setBody(params)
         }
+
+        /* 检查 HTTP 响应 */
+        if (!call.status.isSuccess()) {
+            throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        }
+
+        /* 检查业务结果 */
+        val callResponse: BaseResponse<String> = call.body()
+        if (callResponse.isFailure()) {
+            throw ADBException(ADBErrors.UNKNOWN.code, callResponse.message)
+        }
+
+        // 该接口状态为成功时必须返回非空数据，否则视为通信异常。
+        val data = callResponse.data
+            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        val status = data.toIntOrNull()
+        return status ?: throw ADBException(ADBErrors.UNKNOWN.code, "Invalid status code: [$data]")
     }
 
     /**
@@ -493,7 +503,7 @@ class ADBProxyClient(
                                         val data = ByteArray(input.readInt())
                                         input.readFully(data)
                                         when (type) {
-                                            SHELL_FRAME_RESIZE -> Frame.Text("resize ${String(data)}")
+                                            Constants.SHELL_BRIDGE_CLIENT_RESIZE -> Frame.Text("resize ${String(data)}")
                                             else -> Frame.Binary(true, data)
                                         }
                                     }
@@ -538,12 +548,10 @@ class ADBProxyClient(
             setBody(params)
         }
 
-
         /* 检查 HTTP 响应 */
         if (!call.status.isSuccess()) {
             throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
         }
-
 
         /* 检查业务结果 */
         val callResponse: BaseResponse<Unit> = call.body()
@@ -783,7 +791,7 @@ class ADBProxyClient(
         return try {
             val response = requireClient().post(buildURL(APIs.ADB_DISPLAYS)) {
                 contentType(ContentType.Application.Json)
-                setBody(ADBExecRequest(sn = sn))
+                setBody(ADBDeviceRequest(sn = sn))
             }
 
             if (response.status.isSuccess()) {
@@ -1556,7 +1564,7 @@ class ADBProxyClient(
      */
     @JvmOverloads
     suspend fun listPackages(sn: String, type: PackageType = PackageType.ALL): List<String> {
-        val lines = runForLines(sn, "pm list package ${type.cmdArgs}") ?: return emptyList()
+        val lines = runForLines(sn, "pm list package ${type.cli}") ?: return emptyList()
         return ADBOutputParser.parsePMListPackageOutput(lines)
     }
 

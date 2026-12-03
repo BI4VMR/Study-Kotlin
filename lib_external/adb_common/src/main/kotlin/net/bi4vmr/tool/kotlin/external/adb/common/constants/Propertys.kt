@@ -31,12 +31,14 @@ object Propertys {
         const val OS_VERSION = "ro.build.version.release"
 
         /**
-         * Android API Level 。
+         * Android API Level。
          */
         const val API_LEVEL = "ro.build.version.sdk"
 
         /**
-         * Android API Level（包含次版本号，例如 `36.1`）。
+         * Android API Level。
+         *
+         * 包含次版本号，例如 `36.1`。
          */
         const val API_LEVEL_FULL = "ro.build.version.sdk_full"
 

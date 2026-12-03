@@ -276,7 +276,7 @@ interface ADBExecutor {
      */
     suspend fun getGlobalFocusInfo(sn: String): FocusInfo
 
-    suspend fun screenshot(sn: String, file: File, displayID: String): Boolean
+    suspend fun screenshot(sn: String, file: File, displayID: String)
 
     suspend fun screenrecord(sn: String, file: File, displayID: String): Boolean
 

@@ -1,6 +1,8 @@
 package net.bi4vmr.study
 
 import net.bi4vmr.tool.kotlin.external.adb.ADBController
+import java.awt.Desktop
+import java.io.File
 import kotlin.uuid.ExperimentalUuidApi
 
 @OptIn(ExperimentalUuidApi::class)
@@ -23,6 +25,9 @@ fun main() {
 
         // ADBController.terminate()
     }
+
+    Desktop.getDesktop().open(File("/home/bi4vmr/Downloads/宽_大图标.mp4"))
+    // Desktop.getDesktop().isSupported(Desktop.Action.OPEN)
 
     // embeddedServer(CIO, port = 8080) {
     //     routing {

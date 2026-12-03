@@ -11,7 +11,7 @@ enum class PackageType(
     /**
      * ADB 命令行参数。
      */
-    val cmdArgs: String
+    val cli: String
 ) {
 
     /**

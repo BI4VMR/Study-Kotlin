@@ -89,7 +89,7 @@ fun App() {
                         Pages.DISPLAY -> DisplayPage()
                         Pages.APP -> AppsPage(globalStateManager)
                         Pages.FILE -> FilesPage(globalStateManager)
-                        Pages.SETTING -> SettingPage(globalStateManager)
+                        Pages.SETTING -> SettingPage()
                     }
                 }
 

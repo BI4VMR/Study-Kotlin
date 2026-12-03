@@ -52,8 +52,8 @@ object ADBCLIUtil {
      * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
      * 非预期的结果。
      * @param[redirectError] 是否重定向错误输出。默认不重定向。
-     * @return [Process] 实例，永不为空，进程启动失败时抛出异常。
-     * @throws[IOException] ADB 进程启动失败，例如：ADB 可执行文件不存在。
+     * @return 已启动的 ADB 进程。永不为空值，出错时将抛出异常。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
      */
     @JvmStatic
     @JvmOverloads
@@ -68,14 +68,19 @@ object ADBCLIUtil {
     }
 
     /**
-     * 执行 ADB Shell 命令并获取返回值。
+     * 执行 ADB Shell 命令并获取状态码。
+     *
+     * 阻塞调用线程，直到目标进程完成，返回状态码。
      *
      * @param[sn] 设备序列号。
      * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
      * 非预期的结果。
-     * @return 状态码。特殊值 `-1` 表示 ADB 进程启动失败，例如：ADB 可执行文件不存在。
+     * @return 状态码。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun runForStatus(sn: String, command: String): Int {
         val optimizedCommand = buildCommand(sn, command)
         return CLIUtil.runForStatus(*optimizedCommand)
@@ -83,22 +88,25 @@ object ADBCLIUtil {
 
     /**
      * 执行 ADB Shell 命令并获取文本输出。
-     * <p>
+     *
      * 阻塞调用线程，直到目标进程完成，返回以行分隔的输出文本。
      *
      * @param[sn] 设备序列号。
      * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
      * 非预期的结果。
      * @param[redirectError] 是否重定向错误输出。默认不重定向。
-     * @return 命令输出文本，按行分隔。空值表示 ADB 进程启动失败，例如：ADB 可执行文件不存在。
+     * @return 命令输出文本，按行分隔。永不为空值，出错时将抛出异常。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun runForLines(
         sn: String,
         command: String,
         redirectError: Boolean = false
-    ): List<String>? {
+    ): List<String> {
         val optimizedCommand = buildCommand(sn, command)
         // Android 控制台始终以 UTF-8 编码。
         return CLIUtil.runForLines(optimizedCommand, redirectError, Charsets.UTF_8.name())
@@ -106,22 +114,25 @@ object ADBCLIUtil {
 
     /**
      * 执行 ADB Shell 命令并获取文本输出。
-     * <p>
+     *
      * 阻塞调用线程，直到目标进程完成，返回输出文本（可能带有换行符）。
      *
      * @param[sn] 设备序列号。
      * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
      * 非预期的结果。
      * @param[redirectError] 是否重定向错误输出。默认不重定向。
-     * @return 命令输出文本。空值表示 ADB 进程启动失败，例如：ADB 可执行文件不存在。
+     * @return 命令输出文本。永不为空值，出错时将抛出异常。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun runForText(
         sn: String,
         command: String,
         redirectError: Boolean = false
-    ): String? {
+    ): String {
         val optimizedCommand = buildCommand(sn, command)
         // Android 控制台始终以 UTF-8 编码。
         return CLIUtil.runForText(optimizedCommand, redirectError, Charsets.UTF_8.name())
@@ -129,16 +140,19 @@ object ADBCLIUtil {
 
     /**
      * 执行 ADB Shell 命令并获取错误输出。
-     * <p>
+     *
      * 阻塞调用线程，直到目标进程完成，返回错误输出文本（可能带有换行符）。
      *
      * @param[sn] 设备序列号。
      * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
      * 非预期的结果。
-     * @return 命令输出文本。空值表示 ADB 进程启动失败，例如：ADB 可执行文件不存在。
+     * @return 命令错误输出文本。永不为空值，出错时将抛出异常。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
-    fun runForError(sn: String, command: String): String? {
+    @Throws(IOException::class, InterruptedException::class)
+    fun runForError(sn: String, command: String): String {
         val optimizedCommand = buildCommand(sn, command)
         // Android 控制台始终以 UTF-8 编码。
         return CLIUtil.runForError(optimizedCommand, Charsets.UTF_8.name())
@@ -174,10 +188,12 @@ object ADBCLIUtil {
      * 切换为 Root 权限。
      *
      * @param[sn] 设备序列号。
-     * @exception[ADBException] 操作失败。
+     * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
-    @Throws(ADBException::class)
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun root(sn: String) {
         // 该命令状态码始终为成功，因此需要通过输出文本判断是否成功。
         val output = CLIUtil.runForText(
@@ -185,15 +201,13 @@ object ADBCLIUtil {
             true,
             Charsets.UTF_8.name()
         )
-        if (output == null) throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
 
-        val message = output.trim()
-        if (message.contains("restarting adbd as root", ignoreCase = true) ||
-            message.contains("already running as root", ignoreCase = true)
+        if (output.contains("restarting adbd as root", ignoreCase = true) ||
+            output.contains("already running as root", ignoreCase = true)
         ) {
             return
         } else {
-            throw ADBException(ADBErrors.UNKNOWN.code, message.ifEmpty { ADBErrors.UNKNOWN.message })
+            throw ADBException(ADBErrors.UNKNOWN.code, output.ifEmpty { ADBErrors.UNKNOWN.message })
         }
     }
 
@@ -202,10 +216,13 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @param[option] 附加命令，可以携带 `recovery`、`bootloader` 等选项，默认为空。
-     * @return 状态码。特殊值 -1 表示 ADB 进程启动失败，例如：ADB 可执行文件不存在。
+     * @return 状态码。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun reboot(sn: String, option: String = ""): Int =
         runForStatus(sn, "reboot $option".trim())
 
@@ -219,11 +236,14 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @param[key] 属性键名。
-     * @return 属性值。若属性不存在则返回空值。
+     * @return 属性值。若属性不存在或内容为空则返回空值。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun getProperty(sn: String, key: String): String? =
-        runForText(sn, "getprop $key")?.trim()
+        runForText(sn, "getprop $key").trim().ifEmpty { null }
 
     /**
      * 获取设备属性。
@@ -231,19 +251,25 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[key] 属性键名。
      * @param[default] 默认值。
-     * @return 属性值。若属性不存在则返回默认值。
+     * @return 属性值。若属性不存在或内容为空则返回空值。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun getProperty(sn: String, key: String, default: String): String =
-        getProperty(sn, "getprop $key") ?: default
+        getProperty(sn, key) ?: default
 
     /**
      * 获取设备制造商。
      *
      * @param[sn] 设备序列号。
      * @return 制造商。若设备未声明则为空字符串。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun getManufacturer(sn: String): String =
         getProperty(sn, Propertys.Key.MANUFACTURER, "")
 
@@ -252,8 +278,11 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @return 品牌。若设备未声明则为空字符串。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun getBrand(sn: String): String =
         getProperty(sn, Propertys.Key.BRAND, "")
 
@@ -262,8 +291,11 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @return 型号。若设备未声明则为空字符串。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun getModel(sn: String): String =
         getProperty(sn, Propertys.Key.MODEL, "")
 
@@ -272,8 +304,11 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @return 系统版本。若设备未声明则为空字符串。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun getOSVersion(sn: String): String =
         getProperty(sn, Propertys.Key.OS_VERSION, "")
 
@@ -282,8 +317,11 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @return Android API Level。若设备未声明则为空字符串。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun getAPILevel(sn: String): String =
         getProperty(sn, Propertys.Key.API_LEVEL, "")
 
@@ -297,14 +335,17 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @return 显示屏列表。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun getDisplays(sn: String): List<DisplayInfo> {
         // 部分 Android 11 设备也不支持新版命令，因此直接尝试调用新版命令，若未获取内容则回退到旧版命令。
-        var lines: List<String> = runForLines(sn, "cmd display get-displays") ?: emptyList()
+        var lines: List<String> = runForLines(sn, "cmd display get-displays")
         var displays: List<DisplayInfo> = ADBOutputParser.parseDisplayInfoV11U(lines)
         if (displays.isEmpty()) {
-            lines = runForLines(sn, "dumpsys display | grep 'mBaseDisplayInfo=DisplayInfo'") ?: emptyList()
+            lines = runForLines(sn, "dumpsys display | grep 'mBaseDisplayInfo=DisplayInfo'")
             displays = ADBOutputParser.parseDisplayInfoV10(lines)
 
             // 如果这个方法也没解析到内容，继续回退到旧版本对应的方法。
@@ -320,11 +361,16 @@ object ADBCLIUtil {
     /**
      * 获取显示屏物理 ID 索引。
      *
+     * 对于 Android 9 及更低版本可能解析不到数据，此时默认返回 `0`。
+     *
      * @param[sn] 设备序列号。
      * @param[displayID] 显示屏 ID。
-     * @return 索引序号。无法获取时返回 `0`。
+     * @return 索引序号。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun getDisplayUniqueIndex(sn: String, displayID: String): String {
         // 对于 Android 9 及更低版本可能解析不到数据，此时默认返回 `0`。
         return getDisplays(sn)
@@ -341,9 +387,12 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[displayID] 显示屏 ID。默认值为 `0`，表示主屏。
      * @return 分辨率信息。若显示屏不存在则返回空值。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun getDisplaySize(sn: String, displayID: String = "0"): DisplaySize? {
         val version = AndroidVersion.fromAPILevel(getAPILevel(sn))
         val cmd = if (version.getAPILevelMajor() < AndroidVersion.V_10.getAPILevelMajor()) {
@@ -358,7 +407,7 @@ object ADBCLIUtil {
             "wm size -d $displayID"
         }
 
-        val lines = runForLines(sn, cmd) ?: return null
+        val lines = runForLines(sn, cmd)
         return ADBOutputParser.parseWMSize(lines)
     }
 
@@ -372,9 +421,12 @@ object ADBCLIUtil {
      * @param[height] 高度。
      * @param[displayID] 显示屏 ID。默认值为 `0`，表示主屏。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun setDisplaySize(sn: String, width: Int, height: Int, displayID: String = "0"): Boolean {
         val version = AndroidVersion.fromAPILevel(getAPILevel(sn))
         val cmd = if (version.getAPILevelMajor() < AndroidVersion.V_10.getAPILevelMajor()) {
@@ -401,9 +453,12 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[displayID] 显示屏 ID。默认值为 `0`，表示主屏。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun resetDisplaySize(sn: String, displayID: String = "0"): Boolean {
         val version = AndroidVersion.fromAPILevel(getAPILevel(sn))
         val cmd = if (version.getAPILevelMajor() < AndroidVersion.V_10.getAPILevelMajor()) {
@@ -429,10 +484,13 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @param[displayID] 显示屏 ID。默认值为 `0`，表示主屏。
-     * @return 密度信息。若出现异常则返回空值。
+     * @return 密度信息。若显示屏不存在则返回空值。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun getDisplayDensity(sn: String, displayID: String = "0"): DisplayDensity? {
         val version = AndroidVersion.fromAPILevel(getAPILevel(sn))
         val cmd = if (version.getAPILevelMajor() < AndroidVersion.V_10.getAPILevelMajor()) {
@@ -447,7 +505,7 @@ object ADBCLIUtil {
             "wm density -d $displayID"
         }
 
-        val lines = runForLines(sn, cmd) ?: return null
+        val lines = runForLines(sn, cmd)
         return ADBOutputParser.parseWMDensity(lines)
     }
 
@@ -460,9 +518,12 @@ object ADBCLIUtil {
      * @param[density] 密度。
      * @param[displayID] 显示屏 ID。默认值为 `0`，表示主屏。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun setDisplayDensity(sn: String, density: Int, displayID: String = "0"): Boolean {
         val version = AndroidVersion.fromAPILevel(getAPILevel(sn))
         val cmd = if (version.getAPILevelMajor() < AndroidVersion.V_10.getAPILevelMajor()) {
@@ -489,9 +550,12 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[displayID] 显示屏 ID。默认值为 `0`，表示主屏。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun resetDisplayDensity(sn: String, displayID: String = "0"): Boolean {
         val version = AndroidVersion.fromAPILevel(getAPILevel(sn))
         val cmd = if (version.getAPILevelMajor() < AndroidVersion.V_10.getAPILevelMajor()) {
@@ -515,12 +579,15 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @param[displayID] 显示屏 ID。默认为空值，表示列出所有显示屏的 Activity。
-     * @return Activity 列表。命令执行失败时返回空列表。每个显示屏内按照从顶层到底层的顺序排列。
+     * @return Activity 列表。未解析到内容时返回空列表。每个显示屏内按照从顶层到底层的顺序排列。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun getActivities(sn: String, displayID: String? = null): List<ActivityInfo> {
-        val lines = runForLines(sn, "dumpsys activity activities") ?: emptyList()
+        val lines = runForLines(sn, "dumpsys activity activities")
         val list = ADBOutputParser.parseDumpActivities(lines)
         return if (displayID == null) list else list.filter { it.displayID == displayID }
     }
@@ -530,12 +597,15 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @param[displayID] 显示屏 ID。默认为空值，表示列出所有显示屏的 Window。
-     * @return Window 列表。命令执行失败时返回空列表。每个显示屏内按照从顶层到底层的顺序排列。
+     * @return Window 列表。未解析到内容时返回空列表。每个显示屏内按照从顶层到底层的顺序排列。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun getWindows(sn: String, displayID: String? = null): List<WindowInfo> {
-        val lines = runForLines(sn, "dumpsys window windows") ?: emptyList()
+        val lines = runForLines(sn, "dumpsys window windows")
         val list = ADBOutputParser.parseDumpWindows(lines)
         return if (displayID == null) list else list.filter { it.displayID == displayID }
     }
@@ -547,18 +617,21 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @return 全局焦点信息。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun getGlobalFocusInfo(sn: String): FocusInfo {
         val cmd = """
                 dumpsys window | grep -iE 'Display: mDisplayId=|mCurrentFocus=|mFocusedApp=|FocusedWindow=|mTopFocusedDisplayId='
                 """.trimIndent()
-        val lines = runForLines(sn, cmd) ?: return FocusInfo()
+        val lines = runForLines(sn, cmd)
         val result = ADBOutputParser.parseGlobalFocusInfo(lines)
 
         // Android 9 及更低版本的 Activity 信息没有焦点信息，回退到通过 Window 信息获取。
         if (result.windowHash != "-") return result
-        val linesFallback = runForLines(sn, "dumpsys window windows") ?: return result
+        val linesFallback = runForLines(sn, "dumpsys window windows")
         return ADBOutputParser.parseGlobalFocusInfoV9L(linesFallback)
     }
 
@@ -569,32 +642,31 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @param[displayID] 显示屏 ID。默认值为主屏幕。方法内部已自动转换，填写逻辑 ID 即可，请勿填写物理 ID。
-     * @return 二进制数据。若出现错误则返回空值。
+     * @return 二进制数据。
+     * @throws[IOException] ADB 进程启动失败或读取数据失败。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
-    fun screenshot(sn: String, displayID: String? = null): ByteArray? {
-        try {
-            val cmdArray = arrayOf(
-                "adb", "exec-out",
-                "screencap",
-                if (displayID != null) "-d ${getDisplayUniqueIndex(sn, displayID)}" else "",
-                "-p"
-            )
-            val cmd = cmdArray.joinToString(" ")
+    @Throws(IOException::class, InterruptedException::class)
+    fun screenshot(sn: String, displayID: String? = null): ByteArray {
+        val cmdArray = arrayOf(
+            "adb", "exec-out",
+            "screencap",
+            if (displayID != null) "-d ${getDisplayUniqueIndex(sn, displayID)}" else "",
+            "-p"
+        )
+        val cmd = cmdArray.joinToString(" ")
 
-            val process = run(sn, cmd, false)
-            // 丢弃错误输出，防止阻塞其他线程。
-            BaseIOUtil.readAndDrop(process.errorStream)
-            return BaseIOUtil.readAsBytes(
-                process.inputStream,
-                0,
-                Int.MAX_VALUE,
-                IOUtil.BUFFER_SIZE_8MB
-            )
-        } catch (_: Exception) {
-            return null
-        }
+        val process = run(sn, cmd, false)
+        // 丢弃错误输出，防止阻塞其他线程。
+        BaseIOUtil.readAndDrop(process.errorStream)
+        return BaseIOUtil.readAsBytes(
+            process.inputStream,
+            0,
+            Int.MAX_VALUE,
+            IOUtil.BUFFER_SIZE_8MB
+        )
     }
 
     /**
@@ -606,30 +678,31 @@ object ADBCLIUtil {
      * @param[file] 目标文件。
      * @param[displayID] 显示屏 ID。默认值为主屏幕。方法内部已自动转换，填写逻辑 ID 即可，请勿填写物理 ID。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败或写入目标文件失败。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
-    fun screenshot(sn: String, file: File, displayID: String? = null): Boolean {
-        try {
-            val cmdArray = arrayOf(
-                "adb", "exec-out",
-                "screencap",
-                if (displayID != null) "-d ${getDisplayUniqueIndex(sn, displayID)}" else "",
-                "-p"
-            )
-            val cmd = cmdArray.joinToString(" ")
+    @Throws(IOException::class, InterruptedException::class)
+    fun screenshot(sn: String, file: File, displayID: String? = null) {
+        val cmdArray = arrayOf(
+            "adb", "exec-out",
+            "screencap",
+            if (displayID != null) "-d ${getDisplayUniqueIndex(sn, displayID)}" else "",
+            "-p"
+        )
+        val cmd = cmdArray.joinToString(" ")
 
-            val process = run(sn, cmd, false)
-            // 丢弃错误输出，防止阻塞其他线程。
-            BaseIOUtil.readAndDrop(process.errorStream)
-            return FileIOUtil.saveToFile(process.inputStream, file, IOUtil.BUFFER_SIZE_8MB)
-        } catch (_: Exception) {
-            return false
-        }
+        val process = run(sn, cmd, false)
+        // 丢弃错误输出，防止阻塞其他线程。
+        BaseIOUtil.readAndDrop(process.errorStream)
+        return FileIOUtil.saveToFileUnsafe(process.inputStream, file, IOUtil.BUFFER_SIZE_8MB)
     }
 
+    // TODO
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     @OptIn(ExperimentalUuidApi::class)
     fun screenrecord(
         sn: String,
@@ -637,28 +710,24 @@ object ADBCLIUtil {
         displayID: String? = null,
         bitRate: Int = 20_000_000
     ): Boolean {
-        try {
-            val tempFileName = "screenrecord_${Uuid.generateV4()}.mp4"
-            val tempFilePath = "/data/local/tmp/$tempFileName"
-            val cmdArray = arrayOf(
-                "screenrecord",
-                "--bit-rate", "$bitRate",
-                if (displayID != null) "--display-id ${getDisplayUniqueIndex(sn, displayID)}" else "",
-                "'$tempFilePath'"
-            )
-            val cmd = cmdArray.joinToString(" ")
+        val tempFileName = "screenrecord_${Uuid.generateV4()}.mp4"
+        val tempFilePath = "/data/local/tmp/$tempFileName"
+        val cmdArray = arrayOf(
+            "screenrecord",
+            "--bit-rate", "$bitRate",
+            if (displayID != null) "--display-id ${getDisplayUniqueIndex(sn, displayID)}" else "",
+            "'$tempFilePath'"
+        )
+        val cmd = cmdArray.joinToString(" ")
 
-            val status = runForStatus(sn, cmd)
-            return if (CLIUtil.isSuccess(status)) {
-                val pullResult = pullFile(sn, tempFilePath, file)
-                // 删除临时文件
-                runForStatus(sn, "rm -f '$tempFilePath'")
-                pullResult
-            } else {
-                false
-            }
-        } catch (_: Exception) {
-            return false
+        val status = runForStatus(sn, cmd)
+        return if (CLIUtil.isSuccess(status)) {
+            val pullResult = pullFile(sn, tempFilePath, file)
+            // 删除临时文件
+            runForStatus(sn, "rm -f '$tempFilePath'")
+            pullResult
+        } else {
+            false
         }
     }
 
@@ -667,16 +736,15 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun openSettings(sn: String) {
         val cmd = "am start -a android.settings.SETTINGS"
-
         val output = runForText(sn, cmd, true)
-        // 返回空值表示进程启动失败
-            ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
-        // 返回非空文本表示出现错误
         if (output.contains("unable to resolve")) {
-            throw ADBException(ADBErrors.UNKNOWN.code, output)
+            throw ADBException(ADBErrors.UNKNOWN.code, output.ifEmpty { ADBErrors.UNKNOWN.message })
         }
     }
 
@@ -685,16 +753,15 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun openDevelopmentSettings(sn: String) {
         val cmd = "am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
-
         val output = runForText(sn, cmd, true)
-        // 返回空值表示进程启动失败
-            ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
-        // 返回非空文本表示出现错误
         if (output.contains("unable to resolve")) {
-            throw ADBException(ADBErrors.UNKNOWN.code, output)
+            throw ADBException(ADBErrors.UNKNOWN.code, output.ifEmpty { ADBErrors.UNKNOWN.message })
         }
     }
 
@@ -711,9 +778,12 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[local] 源路径（PC 端）。
      * @param[remote] 目标路径（Android 端）。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun pushFile(sn: String, local: File, remote: String): Boolean {
         val cmdArray = arrayOf(
             getExecutableName(),
@@ -734,9 +804,12 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[remote] 源路径（Android 端）。
      * @param[local] 目标路径（PC 端）。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun pullFile(sn: String, remote: String, local: File): Boolean {
         val cmdArray = arrayOf(
             getExecutableName(),
@@ -755,8 +828,11 @@ object ADBCLIUtil {
      * 有些设备写入文件后需要执行同步命令，否则其他进程读取到的文件数据不完整。
      *
      * @param[sn] 设备序列号。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun syncFileSystem(sn: String) {
         runForStatus(sn, "sync")
     }
@@ -766,9 +842,11 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
-    @Throws(ADBException::class)
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun remount(sn: String) {
         // 该命令状态码始终为成功，因此需要通过输出文本判断是否成功。
         val output = CLIUtil.runForText(
@@ -776,8 +854,6 @@ object ADBCLIUtil {
             true,
             Charsets.UTF_8.name()
         )
-        if (output == null) throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
-
         val message = output.trim()
         if (message.contains("remount succeeded", ignoreCase = true)) {
             return
@@ -792,9 +868,12 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[path] 扫描路径。默认值为根目录 `/`。
      * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun mediaScan(sn: String, path: String = "/"): Boolean {
         val cmd = "am broadcast -a ${Intents.Action.MEDIA_SCAN} -d 'file:/$path'"
         val status = runForStatus(sn, cmd)
@@ -810,9 +889,12 @@ object ADBCLIUtil {
      * 开启 TCP/IP 远程控制。
      *
      * @param[sn] 设备序列号。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun startRemoteControl(sn: String, port: Int = 5555): Boolean {
         val cmdArray = arrayOf(
             getExecutableName(),
@@ -828,9 +910,12 @@ object ADBCLIUtil {
      * 关闭 TCP/IP 远程控制。
      *
      * @param[sn] 设备序列号。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun stopRemoteControl(sn: String): Boolean {
         val cmdArray = arrayOf(
             getExecutableName(),
@@ -848,9 +933,12 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[pcPort] PC 端口。
      * @param[devicePort] Android 端口。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun startForward(sn: String, pcPort: Int, devicePort: Int): Boolean {
         val cmdArray = arrayOf(
             getExecutableName(),
@@ -869,9 +957,12 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @param[pcPort] PC 端口。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun stopForward(sn: String, pcPort: Int): Boolean {
         val cmdArray = arrayOf(
             getExecutableName(),
@@ -891,9 +982,12 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[pcEndPoint] PC 端口。
      * @param[deviceEndPoint] Android 端口。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun startForward(sn: String, pcEndPoint: String, deviceEndPoint: String): Boolean {
         val cmdArray = arrayOf(
             getExecutableName(),
@@ -911,9 +1005,12 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @param[pcEndPoint] PC 端口。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun stopForward(sn: String, pcEndPoint: String): Boolean {
         val cmdArray = arrayOf(
             getExecutableName(),
@@ -930,9 +1027,12 @@ object ADBCLIUtil {
      * 清除所有 ADB 端口转发。
      *
      * @param[sn] 设备序列号。
-     * @return 状态码。若出现异常则返回 `-1`。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun cleanForward(sn: String): Boolean {
         val cmdArray = arrayOf(
             getExecutableName(),
@@ -954,11 +1054,14 @@ object ADBCLIUtil {
      *
      * @param[sn] 设备序列号。
      * @param[type] 类型筛选条件。默认值为 [PackageType.ALL]，不设筛选条件。
-     * @return 包名列表。永不为空值，命令执行异常时返回空列表。
+     * @return 包名列表。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun listPackages(sn: String, type: PackageType = PackageType.ALL): List<String> {
-        val lines = runForLines(sn, "pm list package ${type.cmdArgs}") ?: emptyList()
+        val lines = runForLines(sn, "pm list package ${type.cli}")
         return ADBOutputParser.parsePMListPackageOutput(lines)
     }
 
@@ -968,7 +1071,10 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[file] APK 文件。
      * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun installPackage(sn: String, file: File) {
         val cmdArray = arrayOf(
             getExecutableName(),
@@ -978,8 +1084,6 @@ object ADBCLIUtil {
         )
 
         val error = CLIUtil.runForError(*cmdArray)
-        // 返回空值表示进程启动失败
-            ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
         // 返回非空文本表示出现错误
         if (error.isNotBlank()) {
             throw ADBException(ADBErrors.UNKNOWN.code, error.removePrefix("adb: "))
@@ -992,11 +1096,12 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[path] APK 文件路径。
      * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun installPackage(sn: String, path: String) {
         val error = runForError(sn, "pm install -r -t '$path'")
-        // 返回空值表示进程启动失败
-            ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
         // 返回非空文本表示出现错误
         if (error.isNotBlank()) {
             throw ADBException(ADBErrors.UNKNOWN.code, error)
@@ -1011,9 +1116,12 @@ object ADBCLIUtil {
      * @param[userID] 用户 ID。对于预装应用等组件无法直接卸载，可以尝试在特定用户空间将其标记为伪卸载。默认为空值，表示全局卸载。
      * @param[keepData] 是否保留数据。默认不保留数据。
      * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun uninstallPackage(sn: String, packageName: String, userID: String? = null, keepData: Boolean = false) {
         val cmdArray = arrayOf(
             "pm", "uninstall",
@@ -1025,8 +1133,6 @@ object ADBCLIUtil {
         val cmd = cmdArray.joinToString(" ")
 
         val error = runForError(sn, cmd)
-        // 返回空值表示进程启动失败
-            ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
         // 返回非空文本表示出现错误
         if (error.isNotBlank()) {
             throw ADBException(ADBErrors.UNKNOWN.code, error)
@@ -1040,9 +1146,12 @@ object ADBCLIUtil {
      * @param[packageName] 包名。
      * @param[userID] 用户 ID。默认为空值，表示不指定用户。
      * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun enablePackage(sn: String, packageName: String, userID: String? = null) {
         val cmdArray = arrayOf(
             "pm", "enable",
@@ -1053,8 +1162,6 @@ object ADBCLIUtil {
         val cmd = cmdArray.joinToString(" ")
 
         val error = runForError(sn, cmd)
-        // 返回空值表示进程启动失败
-            ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
         // 返回非空文本表示出现错误
         if (error.isNotBlank()) {
             throw ADBException(ADBErrors.UNKNOWN.code, error)
@@ -1070,9 +1177,12 @@ object ADBCLIUtil {
      * @param[packageName] 包名。
      * @param[userID] 用户 ID。默认为空值，表示不指定用户。
      * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(ADBException::class, IOException::class, InterruptedException::class)
     fun disablePackage(sn: String, packageName: String, userID: String? = null) {
         try {
             val cmdArray = arrayOf(
@@ -1084,13 +1194,11 @@ object ADBCLIUtil {
             val cmd = cmdArray.joinToString(" ")
 
             val error = runForError(sn, cmd)
-            // 返回空值表示进程启动失败
-                ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
             // 返回非空文本表示出现错误
             if (error.isNotBlank()) {
                 throw ADBException(ADBErrors.UNKNOWN.code, error)
             }
-        } catch (_: Exception) {
+        } catch (_: ADBException) {
             // `disable-user` 是较新版本提供的命令，对于多用户系统如果 `disable` 命令执行失败，则尝试使用该命令。
             val cmdArray = arrayOf(
                 "pm", "disable-user",
@@ -1101,8 +1209,6 @@ object ADBCLIUtil {
             val cmd = cmdArray.joinToString(" ")
 
             val error = runForError(sn, cmd)
-            // 返回空值表示进程启动失败
-                ?: throw ADBException(ADBErrors.ADB_INVALID.code, ADBErrors.ADB_INVALID.message)
             // 返回非空文本表示出现错误
             if (error.isNotBlank()) {
                 throw ADBException(ADBErrors.UNKNOWN.code, error)
@@ -1118,8 +1224,10 @@ object ADBCLIUtil {
     /**
      * 判断语句是否为 ADB 命令。
      *
+     * 仅针对用户输入的自动化脚本语句，无法处理 `adb` 为绝对路径的情况。
+     *
      * @param[command] 命令语句。
-     * @return `true` 表示 ADB 命令，`false` 表示非 ADB 命令。
+     * @return `true` 表示 ADB 命令；`false` 表示非 ADB 命令。
      */
     @JvmStatic
     fun isADBCommand(command: String): Boolean {
@@ -1129,8 +1237,10 @@ object ADBCLIUtil {
     /**
      * 判断语句是否为 ADB Shell 命令。
      *
+     * 仅针对用户输入的自动化脚本语句，无法处理 `adb` 为绝对路径的情况。
+     *
      * @param[command] 命令语句。
-     * @return `true` 表示 ADB Shell 命令，`false` 表示非 ADB Shell 命令。
+     * @return `true` 表示 ADB Shell 命令；`false` 表示非 ADB Shell 命令。
      */
     @JvmStatic
     fun isADBShellCommand(command: String): Boolean {
@@ -1143,14 +1253,14 @@ object ADBCLIUtil {
      */
 
     /**
-     * 构建 ADB 命令。
+     * 构建 ADB Shell 命令。
      *
      * 使用指定的设备序列号构建 ADB 命令。若原命令包含 `adb shell` 或 `adb exec-out` 前缀，将会保留并插入设备序列号；若原命令未指明前缀
      * 则添加 `adb -s <设备序列号> shell` 前缀。
      *
      * @param[sn] 设备序列号。
-     * @param[command] 命令数组。
-     * @return 命令语句。如果输入语句为空，则返回空命令 `:`。
+     * @param[command] Shell 命令语句。
+     * @return 命令数组。如果输入命令为空，则返回空命令 `:`，防止进入 ADB 交互式环境导致调用线程被无限阻塞。
      */
     @JvmStatic
     private fun buildCommand(sn: String, command: String): Array<String> {
