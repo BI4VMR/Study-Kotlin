@@ -52,7 +52,7 @@ class GenericPageViewModel(
     /**
      * Flow：全局焦点信息刷新触发器。
      *
-     * 用于触发 `focusInfoFlow` 整体重新订阅，实现手动刷新。
+     * 用于触发 `focusInfoFlow` 整体重新订阅，实现刷新。
      */
     private val focusRefreshTrigger = MutableStateFlow(0)
 

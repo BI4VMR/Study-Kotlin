@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalUuidApi::class)
+
 package net.bi4vmr.tool.kotlin.external.adb.common.util
 
 import net.bi4vmr.tool.java.common.base.io.BaseIOUtil
@@ -677,7 +679,6 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[file] 目标文件。
      * @param[displayID] 显示屏 ID。默认值为主屏幕。方法内部已自动转换，填写逻辑 ID 即可，请勿填写物理 ID。
-     * @return `true` 表示操作成功；`false` 表示操作失败。
      * @throws[IOException] ADB 进程启动失败或写入目标文件失败。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
@@ -699,18 +700,17 @@ object ADBCLIUtil {
         return FileIOUtil.saveToFileUnsafe(process.inputStream, file, IOUtil.BUFFER_SIZE_8MB)
     }
 
-    // TODO
+    // TODO 应当用两个方法控制
     @JvmStatic
     @JvmOverloads
-    @Throws(IOException::class, InterruptedException::class)
-    @OptIn(ExperimentalUuidApi::class)
+    @Throws(IOException::class)
     fun screenrecord(
         sn: String,
         file: File,
         displayID: String? = null,
         bitRate: Int = 20_000_000
-    ): Boolean {
-        val tempFileName = "screenrecord_${Uuid.generateV4()}.mp4"
+    ) {
+        val tempFileName = "androidtoolkit_record_${Uuid.generateV4()}.mp4"
         val tempFilePath = "/data/local/tmp/$tempFileName"
         val cmdArray = arrayOf(
             "screenrecord",
@@ -720,14 +720,16 @@ object ADBCLIUtil {
         )
         val cmd = cmdArray.joinToString(" ")
 
-        val status = runForStatus(sn, cmd)
-        return if (CLIUtil.isSuccess(status)) {
-            val pullResult = pullFile(sn, tempFilePath, file)
+        try {
+            runForStatus(sn, cmd)
+        } catch (_: InterruptedException) {
+            // 当前线程被中断，ADB 进程将被杀死，录屏工具自动停止录制，无需上报中断异常。
+            Thread.currentThread().interrupt()
+        } finally {
+            // 下载录屏文件至 PC
+            pullFile(sn, tempFilePath, file)
             // 删除临时文件
             runForStatus(sn, "rm -f '$tempFilePath'")
-            pullResult
-        } else {
-            false
         }
     }
 

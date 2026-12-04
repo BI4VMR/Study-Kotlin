@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -467,12 +466,13 @@ private fun BaseInfo(
 private fun ActivityInfo(
     viewModel: DisplayPageViewModel
 ) {
-    val list = viewModel.activitiesFlow.collectAsStateWithLifecycle()
+    val activities by viewModel.activitiesFlow.collectAsStateWithLifecycle()
+
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         contentPadding = PaddingValues(vertical = 8.dp)
     ) {
-        items(list.value, key = { it.componentName }) { activity ->
+        items(activities, key = { it.hash }) { activity ->
             ActivityListItem(activity)
         }
     }
@@ -496,12 +496,12 @@ private fun ActivityListItem(activity: ActivityInfo) {
 private fun WindowInfo(
     viewModel: DisplayPageViewModel
 ) {
-    val list = viewModel.windowsFlow.collectAsStateWithLifecycle()
+    val windows by viewModel.windowsFlow.collectAsStateWithLifecycle()
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         contentPadding = PaddingValues(vertical = 8.dp)
     ) {
-        items(list.value, key = { it.hash }) { window ->
+        items(windows, key = { it.hash }) { window ->
             WindowListItem(window)
         }
     }

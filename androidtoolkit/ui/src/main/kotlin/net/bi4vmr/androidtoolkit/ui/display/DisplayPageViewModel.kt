@@ -26,7 +26,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import java.io.File
 
 /**
- * ViewModel : 显示页面。
+ * ViewModel：显示页面。
  *
  * @author bi4vmr@outlook.com
  * @since 1.0.0
@@ -38,7 +38,11 @@ class DisplayPageViewModel(
     private val logicManager: LogicManager = globalStateManager.logicManager
 
 
-    // 刷新触发器：屏幕列表
+    /**
+     * Flow：屏幕列表刷新触发器。
+     *
+     * 用于触发 `displaysFlow` 整体重新订阅，实现刷新。
+     */
     private val displaysRefreshTrigger = MutableStateFlow(0)
 
     /**
@@ -356,7 +360,7 @@ class DisplayPageViewModel(
         val display = getSelectedDisplay()
         requireNotNull(display)
 
-       val result = logicManager.getSelectedExecutor()
+        val result = logicManager.getSelectedExecutor()
             .screenshot(
                 sn = display.sn,
                 file = File("/home/bi4vmr/Downloads/test.png"),
