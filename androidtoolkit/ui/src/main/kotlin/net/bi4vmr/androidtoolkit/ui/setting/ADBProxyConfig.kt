@@ -72,7 +72,7 @@ fun ADBProxyConfig() {
                 Checkbox(
                     checked = proxyStartOnInit,
                     onCheckedChange = { new ->
-                        globalStateManager.logicManager.setProxyStartOnInit(new)
+                        globalStateManager.logicManager.saveProxyStartOnInit(new)
                     })
                 Text("自动启动")
             }
@@ -109,7 +109,7 @@ fun ADBProxyConfig() {
                 Checkbox(
                     checked = proxyTLS,
                     onCheckedChange = { new ->
-                        globalStateManager.logicManager.setProxyTLS(new)
+                        globalStateManager.logicManager.saveProxyTLS(new)
                     })
                 Text("启用 TLS 加密")
             }
@@ -117,7 +117,7 @@ fun ADBProxyConfig() {
                 Checkbox(
                     checked = proxyTLS,
                     onCheckedChange = { new ->
-                        globalStateManager.logicManager.setProxyTLS(new)
+                        globalStateManager.logicManager.saveProxyTLS(new)
                     })
                 Text("启用认证")
             }
@@ -198,8 +198,8 @@ fun ADBProxyConfig() {
                     }
 
                     val interfaceInput = interfaceText
-                    globalStateManager.logicManager.setProxyInterface(interfaceInput)
-                    globalStateManager.logicManager.setProxyPort(portNumber)
+                    globalStateManager.logicManager.saveProxyInterface(interfaceInput)
+                    globalStateManager.logicManager.saveProxyPort(portNumber)
                 }) {
                     Icon(Icons.Save, null)
                     Spacer(Modifier.width(Dimens.Layout.Space))

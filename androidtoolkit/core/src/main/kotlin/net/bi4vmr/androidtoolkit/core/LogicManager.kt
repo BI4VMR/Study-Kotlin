@@ -2,25 +2,9 @@
 
 package net.bi4vmr.androidtoolkit.core
 
-import io.ktor.network.tls.certificates.generateCertificate
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import io.ktor.network.tls.certificates.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 import net.bi4vmr.androidtoolkit.base.enums.ADBExecFileMode
 import net.bi4vmr.androidtoolkit.base.enums.DarkMode
 import net.bi4vmr.androidtoolkit.base.model.DeviceRecord
@@ -297,6 +281,8 @@ object LogicManager {
 
     val nodeNameFlow: Flow<String> = configManager.nodeNameFlow
 
+    val outputPathFlow: Flow<File> = configManager.outputPathFlow
+
     val adbExecFileModeFlow: Flow<ADBExecFileMode> = configManager.adbExecFileModeFlow
 
     val proxyStartOnInitFlow: Flow<Boolean> = configManager.proxyStartOnInitFlow
@@ -306,6 +292,10 @@ object LogicManager {
     val proxyPortFlow: Flow<Int> = configManager.proxyPortFlow
 
     val proxyTLSFlow: Flow<Boolean> = configManager.proxyTLSFlow
+
+    val pathLastUseReadFlow: Flow<File> = configManager.pathLastUseReadFlow
+
+    val pathLastUseSaveFlow: Flow<File> = configManager.pathLastUseSaveFlow
 
 
     /* ----- 生命周期 ----- */
@@ -546,19 +536,25 @@ object LogicManager {
 
     /* ----- 配置项 ----- */
 
-    fun setDarkMode(mode: DarkMode) {
+    fun saveDarkMode(mode: DarkMode) {
         taskScope.launch {
             configManager.setDarkMode(mode)
         }
     }
 
-    fun setNodeName(name: String) {
+    fun saveNodeName(name: String) {
         taskScope.launch {
             configManager.setNodeName(name)
         }
     }
 
-    fun setADBExecMode(mode: ADBExecFileMode) {
+    fun saveOutputPath(path: File) {
+        taskScope.launch {
+            configManager.setOutputPath(path)
+        }
+    }
+
+    fun saveADBExecMode(mode: ADBExecFileMode) {
         taskScope.launch {
             configManager.setADBExecMode(mode)
         }
@@ -566,36 +562,51 @@ object LogicManager {
 
     suspend fun getADBExecFileOfUser(): File? = configManager.adbExecFileOfUser.firstOrNull()
 
-    fun setADBExecFileOfUser(file: File) {
+    fun saveADBExecFileOfUser(file: File) {
         taskScope.launch {
             configManager.setADBExecFileOfUser(file)
         }
     }
 
-    fun setProxyStartOnInit(enabled: Boolean) {
+    fun saveProxyStartOnInit(enabled: Boolean) {
         taskScope.launch {
             configManager.setProxyStartOnInit(enabled)
         }
     }
 
-    fun setProxyInterface(address: String) {
+    fun saveProxyInterface(address: String) {
         taskScope.launch {
             configManager.setProxyInterface(address)
         }
     }
 
-    fun setProxyPort(port: Int) {
+    fun saveProxyPort(port: Int) {
         taskScope.launch {
             configManager.setProxyPort(port)
         }
     }
 
-    fun setProxyTLS(enable: Boolean) {
+    fun saveProxyTLS(enable: Boolean) {
         taskScope.launch {
             configManager.setProxyTLS(enable)
         }
     }
 
+    suspend fun getPathLastUseRead(): File = pathLastUseReadFlow.first()
+
+    fun savePathLastUseRead(file: File) {
+        taskScope.launch {
+            configManager.setPathLastUseRead(file)
+        }
+    }
+
+    suspend fun getPathLastUseSave(): File = pathLastUseSaveFlow.first()
+
+    fun savePathLastUseSave(file: File) {
+        taskScope.launch {
+            configManager.setPathLastUseSave(file)
+        }
+    }
 
     fun getSavedWindowSizeSync(): Pair<Int, Int> = runBlocking {
         val width = configManager.getWindowWidth()

@@ -16,6 +16,8 @@ object Configs {
 
     val COMMON_NODE_NAME = stringPreferencesKey("common_node_name")
 
+    val COMMON_OUTPUT_PATH = stringPreferencesKey("common_output_path")
+
     val ADB_EXEC_MODE = intPreferencesKey("adb_exec_mode")
 
     val ADB_EXEC_PATH_USER = stringPreferencesKey("adb_exec_path_user")
@@ -28,6 +30,20 @@ object Configs {
 
     val PROXY_TLS = booleanPreferencesKey("proxy_tls")
 
+
+    /**
+     * 最近读取的文件目录。
+     *
+     * 用于设置文件选择器的初始路径，便于用户操作。
+     */
+    val INTERNAL_PATH_LAST_USE_READ = stringPreferencesKey("internal_path_last_use_read")
+
+    /**
+     * 最近保存的文件目录。
+     *
+     * 用于设置文件选择器的初始路径，便于用户操作。
+     */
+    val INTERNAL_PATH_LAST_USE_SAVE = stringPreferencesKey("internal_path_last_use_save")
 
     /**
      * 窗口宽度（单位：`dp`）。

@@ -74,19 +74,19 @@ fun ADBLocalConfig() {
                 RadioButton(
                     selected = (adbExecMode == ADBExecFileMode.INTERNAL),
                     onClick = {
-                        logicManager.setADBExecMode(ADBExecFileMode.INTERNAL)
+                        logicManager.saveADBExecMode(ADBExecFileMode.INTERNAL)
                     })
                 Text("内置")
                 RadioButton(
                     selected = (adbExecMode == ADBExecFileMode.AUTO),
                     onClick = {
-                        logicManager.setADBExecMode(ADBExecFileMode.AUTO)
+                        logicManager.saveADBExecMode(ADBExecFileMode.AUTO)
                     })
                 Text("自动侦测")
                 RadioButton(
                     selected = (adbExecMode == ADBExecFileMode.USER),
                     onClick = {
-                        logicManager.setADBExecMode(ADBExecFileMode.USER)
+                        logicManager.saveADBExecMode(ADBExecFileMode.USER)
                     })
                 Text("用户定义")
             }

@@ -15,7 +15,6 @@ import net.bi4vmr.androidtoolkit.base.constants.ConfigDefaults
 import net.bi4vmr.androidtoolkit.base.enums.ADBExecFileMode
 import net.bi4vmr.androidtoolkit.base.enums.DarkMode
 import net.bi4vmr.tool.java.common.base.net.NetUtil
-import org.slf4j.LoggerFactory
 import java.io.File
 
 
@@ -41,11 +40,6 @@ class ConfigManager(
 ) {
 
     /**
-     * 日志工具。
-     */
-    private val logger = LoggerFactory.getLogger(ConfigManager::class.java)
-
-    /**
      * AndroidX DataStore.
      */
     private val dataStore: DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = taskScope) {
@@ -62,6 +56,12 @@ class ConfigManager(
     val nodeNameFlow: Flow<String> =
         dataStore.data.map {
             it[Configs.COMMON_NODE_NAME] ?: ""
+        }
+
+    val outputPathFlow: Flow<File> =
+        dataStore.data.map {
+            val path = it[Configs.COMMON_OUTPUT_PATH] ?: ConfigDefaults.COMMON_OUTPUT_PATH
+            File(path)
         }
 
     val adbExecFileModeFlow: Flow<ADBExecFileMode> =
@@ -96,6 +96,18 @@ class ConfigManager(
             it[Configs.PROXY_TLS] ?: ConfigDefaults.PROXY_TLS
         }
 
+
+    val pathLastUseReadFlow: Flow<File> =
+        dataStore.data.map {
+            val path = it[Configs.INTERNAL_PATH_LAST_USE_READ] ?: ConfigDefaults.INTERNAL_PATH_LAST_USE
+            File(path)
+        }
+
+    val pathLastUseSaveFlow: Flow<File> =
+        dataStore.data.map {
+            val path = it[Configs.INTERNAL_PATH_LAST_USE_SAVE] ?: ConfigDefaults.INTERNAL_PATH_LAST_USE
+            File(path)
+        }
 
     val windowWidthFlow: Flow<Int> =
         dataStore.data.map {
@@ -146,6 +158,14 @@ class ConfigManager(
         dataStore.edit { it[Configs.COMMON_NODE_NAME] = name }
     }
 
+    suspend fun getOutputPath(): File = outputPathFlow.first()
+
+    suspend fun setOutputPath(file: File) {
+        dataStore.edit {
+            it[Configs.COMMON_OUTPUT_PATH] = file.absolutePath
+        }
+    }
+
     suspend fun getADBExecFileMode(): ADBExecFileMode =
         adbExecFileModeFlow.first()
 
@@ -184,6 +204,22 @@ class ConfigManager(
 
     suspend fun getProxyTLS(): Boolean = proxyTLSFlow.first()
 
+
+    suspend fun getPathLastUseRead(): File = pathLastUseReadFlow.first()
+
+    suspend fun setPathLastUseRead(file: File) {
+        dataStore.edit {
+            it[Configs.INTERNAL_PATH_LAST_USE_READ] = file.absolutePath
+        }
+    }
+
+    suspend fun getPathLastUseSave(): File = pathLastUseSaveFlow.first()
+
+    suspend fun setPathLastUseSave(file: File) {
+        dataStore.edit {
+            it[Configs.INTERNAL_PATH_LAST_USE_SAVE] = file.absolutePath
+        }
+    }
 
     suspend fun getWindowWidth(): Int = windowWidthFlow.first()
 

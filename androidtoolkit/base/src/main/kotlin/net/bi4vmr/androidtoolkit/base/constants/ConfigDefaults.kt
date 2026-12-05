@@ -1,6 +1,7 @@
 package net.bi4vmr.androidtoolkit.base.constants
 
 import net.bi4vmr.androidtoolkit.base.enums.ADBExecFileMode
+import net.bi4vmr.tool.java.common.base.system.SystemUtil
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.constants.Constants
 
 /**
@@ -13,6 +14,8 @@ object ConfigDefaults {
 
     const val COMMON_NODE_NAME: String = "AndroidToolkit"
 
+    val COMMON_OUTPUT_PATH: String = SystemUtil.getUserHome().absolutePath
+
     val ADB_EXEC_MODE: Int = ADBExecFileMode.INTERNAL.code
 
     const val PROXY_START_ON_INIT: Boolean = true
@@ -23,6 +26,11 @@ object ConfigDefaults {
 
     const val PROXY_TLS: Boolean = true
 
+
+    /**
+     * 最近使用的目录路径。
+     */
+    val INTERNAL_PATH_LAST_USE: String = SystemUtil.getUserHome().absolutePath
 
     /**
      * 窗口宽度（默认值与最小值）。

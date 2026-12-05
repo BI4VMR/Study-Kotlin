@@ -155,7 +155,7 @@ class RemoteExecutor(
         TODO("Not yet implemented")
     }
 
-    override suspend fun screenrecord(sn: String, file: File, displayID: String): Boolean {
+    override suspend fun screenrecord(sn: String, file: File, displayID: String) {
         TODO("Not yet implemented")
     }
 

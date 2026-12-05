@@ -10,12 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.bi4vmr.androidtoolkit.base.enums.ADBExecFileMode
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
-import net.bi4vmr.tool.kotlin.external.adb.proxy.server.enums.ServerState
 
 /**
  * MCP 服务端配置。
@@ -52,7 +50,7 @@ fun MCPConfig() {
                 Checkbox(
                     checked = true,
                     onCheckedChange = { new ->
-                        globalStateManager.logicManager.setProxyStartOnInit(new)
+                        globalStateManager.logicManager.saveProxyStartOnInit(new)
                     })
                 Text("自动启动")
             }

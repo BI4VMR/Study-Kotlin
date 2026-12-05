@@ -278,7 +278,7 @@ interface ADBExecutor {
 
     suspend fun screenshot(sn: String, file: File, displayID: String)
 
-    suspend fun screenrecord(sn: String, file: File, displayID: String): Boolean
+    suspend fun screenrecord(sn: String, file: File, displayID: String)
 
     /*
      * ----- 文件系统 -----
