@@ -48,6 +48,8 @@ mockk = "1.13.17"
 plugin_ksp = "2.2.21-2.0.5"
 plugin_compose = "1.12.2"
 plugin_agp = "8.13.2"
+# Kotlin Multiplatform Android Library 插件需要兼容 Gradle 9.x 的 AGP 版本。
+plugin_agp_kmp = "9.5.3"
 plugin_dokka = "2.2.0"
 plugin_kover = "0.9.8"
 plugin_buildConfig = "6.0.10"
@@ -228,7 +230,7 @@ compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "
 # Kotlin Multiplatform
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 # Kotlin Multiplatform (Android Library)
-kotlin-multiplatform-android = { id = "com.android.kotlin.multiplatform.library", version.ref = "plugin_agp" }
+kotlin-multiplatform-android = { id = "com.android.kotlin.multiplatform.library", version.ref = "plugin_agp_kmp" }
 
 
 # ----- 其他插件 -----

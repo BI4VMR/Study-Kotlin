@@ -11,6 +11,8 @@ external_adb = "1.0.0"
 
 gui_interaction = "0.0.1"
 
+userdata = "0.0.1"
+
 
 # 组件
 [libraries]
@@ -39,3 +41,7 @@ external_adb-proxy-server-pair = { group = "net.bi4vmr.tool.kotlin", name = "ext
 external_adb-proxy-client = { group = "net.bi4vmr.tool.kotlin", name = "external-adb-proxy-client", version.ref = "external_adb" }
 
 gui_interaction = { group = "net.bi4vmr.tool.kotlin", name = "gui-interaction", version.ref = "gui_interaction" }
+
+userdata_core = { group = "net.bi4vmr.tool.kotlin", name = "userdata-core", version.ref = "userdata" }
+userdata_desktop_dotdir = { group = "net.bi4vmr.tool.kotlin", name = "userdata-desktop-dotdir", version.ref = "userdata" }
+userdata_desktop_standard = { group = "net.bi4vmr.tool.kotlin", name = "userdata-desktop-standard", version.ref = "userdata" }
