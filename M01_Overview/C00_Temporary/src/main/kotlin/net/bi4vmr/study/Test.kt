@@ -26,7 +26,7 @@ fun main() {
         // ADBController.terminate()
     }
 
-    Desktop.getDesktop().open(File("/home/bi4vmr/Downloads/宽_大图标.mp4"))
+    // Desktop.getDesktop().open(File("/home/bi4vmr/Downloads/宽_大图标.mp4"))
     // Desktop.getDesktop().isSupported(Desktop.Action.OPEN)
 
     // embeddedServer(CIO, port = 8080) {
