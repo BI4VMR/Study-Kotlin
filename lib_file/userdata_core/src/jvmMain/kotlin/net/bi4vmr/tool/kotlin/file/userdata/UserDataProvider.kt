@@ -18,5 +18,5 @@ interface UserDataProvider {
      * @param[type] 目录类型。
      * @return 目录的绝对路径。当前实现不支持该目录时返回空值。
      */
-    fun getDirectory(appName: String, type: UserDataDirectory): String?
+    fun getDirectory(appName: String, type: DataType): String?
 }

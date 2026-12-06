@@ -43,7 +43,7 @@ internal object DesktopUserDataProviderLoader {
      * @param[type] 目录类型。
      * @return 目录的绝对路径。
      */
-    fun getDirectory(appName: String, type: UserDataDirectory): String? {
+    fun getDirectory(appName: String, type: DataType): String? {
         return provider?.getDirectory(appName, type)
     }
 }

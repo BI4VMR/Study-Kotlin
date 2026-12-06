@@ -2,7 +2,7 @@ package net.bi4vmr.tool.kotlin.file.userdata.desktop.standard
 
 import net.bi4vmr.tool.java.common.base.system.OSType
 import net.bi4vmr.tool.java.common.base.system.SystemUtil
-import net.bi4vmr.tool.kotlin.file.userdata.UserDataDirectory
+import net.bi4vmr.tool.kotlin.file.userdata.DataType
 import net.bi4vmr.tool.kotlin.file.userdata.UserDataProvider
 import java.io.File
 
@@ -20,7 +20,7 @@ import java.io.File
  */
 class StandardDirectoryUserDataProvider : UserDataProvider {
 
-    override fun getDirectory(appName: String, type: UserDataDirectory): String? {
+    override fun getDirectory(appName: String, type: DataType): String? {
         val name = appName.trim().removePrefix(".")
         if (name.isEmpty() || name == "." || name == ".." ||
             name.contains('/') || name.contains('\\')
@@ -42,13 +42,13 @@ class StandardDirectoryUserDataProvider : UserDataProvider {
      *
      * 可漫游数据（配置）放置于 `%APPDATA%` ，不可漫游数据（数据与缓存）放置于 `%LOCALAPPDATA%` 。
      */
-    private fun getWindowsDirectory(appName: String, type: UserDataDirectory): File {
+    private fun getWindowsDirectory(appName: String, type: DataType): File {
         val roamingDir = SystemUtil.getUserDataRoamingDirectory()
         val localDir = SystemUtil.getUserDataLocalDirectory()
         return when (type) {
-            UserDataDirectory.CONFIG -> File(roamingDir, appName)
-            UserDataDirectory.DATA -> File(localDir, appName)
-            UserDataDirectory.CACHE -> File(File(localDir, appName), "cache")
+            DataType.CONFIG -> File(roamingDir, appName)
+            DataType.DATA -> File(localDir, appName)
+            DataType.CACHE -> File(File(localDir, appName), "cache")
         }
     }
 
@@ -57,13 +57,13 @@ class StandardDirectoryUserDataProvider : UserDataProvider {
      *
      * 配置与数据目录共用 `~/Library/Application Support` ，缓存目录位于 `~/Library/Caches` 。
      */
-    private fun getMacOSDirectory(appName: String, type: UserDataDirectory): File {
+    private fun getMacOSDirectory(appName: String, type: DataType): File {
         val home = SystemUtil.getUserHome()
         val appDir = when (type) {
-            UserDataDirectory.CONFIG,
-            UserDataDirectory.DATA -> File(home, "Library/Application Support/$appName")
+            DataType.CONFIG,
+            DataType.DATA -> File(home, "Library/Application Support/$appName")
 
-            UserDataDirectory.CACHE -> File(home, "Library/Caches/$appName")
+            DataType.CACHE -> File(home, "Library/Caches/$appName")
         }
         return appDir
     }
@@ -73,12 +73,12 @@ class StandardDirectoryUserDataProvider : UserDataProvider {
      *
      * 优先读取 XDG 环境变量，未定义时使用默认路径。
      */
-    private fun getLinuxDirectory(appName: String, type: UserDataDirectory): File {
+    private fun getLinuxDirectory(appName: String, type: DataType): File {
         val home = SystemUtil.getUserHome()
         val baseDir = when (type) {
-            UserDataDirectory.CONFIG -> getEnvDirectory("XDG_CONFIG_HOME", File(home, ".config"))
-            UserDataDirectory.DATA -> getEnvDirectory("XDG_DATA_HOME", File(home, ".local/share"))
-            UserDataDirectory.CACHE -> getEnvDirectory("XDG_CACHE_HOME", File(home, ".cache"))
+            DataType.CONFIG -> getEnvDirectory("XDG_CONFIG_HOME", File(home, ".config"))
+            DataType.DATA -> getEnvDirectory("XDG_DATA_HOME", File(home, ".local/share"))
+            DataType.CACHE -> getEnvDirectory("XDG_CACHE_HOME", File(home, ".cache"))
         }
         return File(baseDir, appName)
     }

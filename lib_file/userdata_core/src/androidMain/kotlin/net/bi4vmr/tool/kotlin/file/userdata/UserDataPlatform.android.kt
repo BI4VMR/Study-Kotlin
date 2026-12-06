@@ -26,15 +26,15 @@ internal actual fun getKnownDirectoryPath(type: Directories): String? {
     return Environment.getExternalStoragePublicDirectory(directoryName).absolutePath
 }
 
-internal actual fun getUserDataDirectoryPath(type: UserDataDirectory): String? {
+internal actual fun getUserDataDirectoryPath(type: DataType): String? {
     val context = AndroidUserDataContext.get() ?: return null
 
     return when (type) {
         // 配置和数据文件放置在应用私有文件目录中。
-        UserDataDirectory.CONFIG -> File(context.filesDir, "config").absolutePath
-        UserDataDirectory.DATA -> File(context.filesDir, "data").absolutePath
+        DataType.CONFIG -> File(context.filesDir, "config").absolutePath
+        DataType.DATA -> File(context.filesDir, "data").absolutePath
         // 缓存文件使用系统分配的缓存目录。
-        UserDataDirectory.CACHE -> context.cacheDir.absolutePath
+        DataType.CACHE -> context.cacheDir.absolutePath
     }
 }
 

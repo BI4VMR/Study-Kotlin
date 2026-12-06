@@ -1,4 +1,3 @@
-// 从版本目录中读取当前模块的 Maven 坐标
 val depInTOML: MinimalExternalModuleDependency = privateLibKotlin.userdata.core.get()
 val mvnGroupID: String = requireNotNull(depInTOML.group)
 val mvnArtifactID: String = depInTOML.name
@@ -23,7 +22,6 @@ kotlin {
     android {
         namespace = "net.bi4vmr.tool.kotlin.file.userdata"
         compileSdk = 36
-        minSdk = 26
     }
 
     /* 各平台依赖配置 */
@@ -33,8 +31,11 @@ kotlin {
         }
 
         jvmMain.dependencies {
+            /* 私有组件 */
             implementation(privateLibJava.common.base)
 
+
+            /* 外部组件 */
             implementation(libJava.slf4j.api)
         }
 

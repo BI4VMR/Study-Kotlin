@@ -1,5 +1,8 @@
 package net.bi4vmr.tool.kotlin.file.userdata
 
+import net.bi4vmr.tool.kotlin.file.userdata.UserDataManager.appName
+
+
 /**
  * 用户数据管理。
  *
@@ -14,10 +17,7 @@ package net.bi4vmr.tool.kotlin.file.userdata
 object UserDataManager {
 
     /**
-     * 应用名称。
-     *
-     * 桌面端将以此名称作为应用用户数据目录的名称，设置后将自动拼接各类数据目录。
-     * Android 平台使用系统分配的应用私有目录，该字段不参与路径拼接。
+     * 应用程序名称。
      */
     @get:JvmName("getAppName")
     @set:JvmName("setAppName")
@@ -43,7 +43,7 @@ object UserDataManager {
      * @return 目录的绝对路径。目录不可用时返回空值。
      */
     @JvmStatic
-    fun getUserDataDirectory(type: UserDataDirectory): String? = getUserDataDirectoryPath(type)
+    fun getUserDataDirectory(type: DataType): String? = getUserDataDirectoryPath(type)
 
     /**
      * 获取应用配置文件目录。
@@ -51,7 +51,7 @@ object UserDataManager {
      * @return 目录的绝对路径。目录不可用时返回空值。
      */
     @JvmStatic
-    fun getConfigDir(): String? = getUserDataDirectory(UserDataDirectory.CONFIG)
+    fun getConfigDir(): String? = getUserDataDirectory(DataType.CONFIG)
 
     /**
      * 获取应用用户数据目录。
@@ -59,7 +59,7 @@ object UserDataManager {
      * @return 目录的绝对路径。目录不可用时返回空值。
      */
     @JvmStatic
-    fun getDataDir(): String? = getUserDataDirectory(UserDataDirectory.DATA)
+    fun getDataDir(): String? = getUserDataDirectory(DataType.DATA)
 
     /**
      * 获取应用缓存目录。
@@ -67,5 +67,5 @@ object UserDataManager {
      * @return 目录的绝对路径。目录不可用时返回空值。
      */
     @JvmStatic
-    fun getCacheDir(): String? = getUserDataDirectory(UserDataDirectory.CACHE)
+    fun getCacheDir(): String? = getUserDataDirectory(DataType.CACHE)
 }

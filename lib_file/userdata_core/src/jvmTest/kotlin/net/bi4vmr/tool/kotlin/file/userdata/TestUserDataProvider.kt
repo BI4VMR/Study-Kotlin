@@ -12,12 +12,12 @@ import java.io.File
  */
 class TestUserDataProvider : UserDataProvider {
 
-    override fun getDirectory(appName: String, type: UserDataDirectory): String? {
+    override fun getDirectory(appName: String, type: DataType): String? {
         val appDir = File(System.getProperty("user.home"), ".$appName")
         val directory = when (type) {
-            UserDataDirectory.CONFIG -> File(appDir, "config")
-            UserDataDirectory.DATA -> File(appDir, "data")
-            UserDataDirectory.CACHE -> File(appDir, "cache")
+            DataType.CONFIG -> File(appDir, "config")
+            DataType.DATA -> File(appDir, "data")
+            DataType.CACHE -> File(appDir, "cache")
         }
         return directory.absolutePath
     }

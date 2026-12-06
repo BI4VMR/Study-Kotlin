@@ -135,7 +135,7 @@ include(":lib_external:adb_proxy_server_cast")
 
 include(":lib_math:geometry")
 include(":lib_file:userdata_core")
-include(":lib_file:userdata_desktop_dotdir")
+include(":lib_file:userdata_desktop_home")
 include(":lib_file:userdata_desktop_standard")
 include(":lib_gui:interaction")
 

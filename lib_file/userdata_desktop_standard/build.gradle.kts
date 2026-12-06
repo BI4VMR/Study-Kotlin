@@ -1,4 +1,3 @@
-// 从版本目录中读取当前模块的 Maven 坐标
 val depInTOML: MinimalExternalModuleDependency = privateLibKotlin.userdata.desktop.standard.get()
 val mvnGroupID: String = requireNotNull(depInTOML.group)
 val mvnArtifactID: String = depInTOML.name

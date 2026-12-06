@@ -28,7 +28,7 @@ internal actual fun getKnownDirectoryPath(type: Directories): String? {
     return File(home, directoryName).absolutePath
 }
 
-internal actual fun getUserDataDirectoryPath(type: UserDataDirectory): String? {
+internal actual fun getUserDataDirectoryPath(type: DataType): String? {
     val appName = UserDataManager.appName
     if (!isValidAppName(appName)) {
         return null

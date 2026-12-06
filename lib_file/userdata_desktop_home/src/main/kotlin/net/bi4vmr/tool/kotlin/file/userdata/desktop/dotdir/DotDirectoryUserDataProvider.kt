@@ -1,7 +1,7 @@
 package net.bi4vmr.tool.kotlin.file.userdata.desktop.dotdir
 
 import net.bi4vmr.tool.java.common.base.system.SystemUtil
-import net.bi4vmr.tool.kotlin.file.userdata.UserDataDirectory
+import net.bi4vmr.tool.kotlin.file.userdata.DataType
 import net.bi4vmr.tool.kotlin.file.userdata.UserDataProvider
 import java.io.File
 
@@ -16,7 +16,7 @@ import java.io.File
  */
 class DotDirectoryUserDataProvider : UserDataProvider {
 
-    override fun getDirectory(appName: String, type: UserDataDirectory): String? {
+    override fun getDirectory(appName: String, type: DataType): String? {
         val name = appName.trim().removePrefix(".")
         if (name.isEmpty() || name == "." || name == ".." ||
             name.contains('/') || name.contains('\\')
@@ -27,9 +27,9 @@ class DotDirectoryUserDataProvider : UserDataProvider {
         // 用户主目录下的隐藏目录，例如 `~/.MyApp` 。
         val appDir = File(SystemUtil.getUserHome(), ".$name")
         val directory = when (type) {
-            UserDataDirectory.CONFIG -> File(appDir, "config")
-            UserDataDirectory.DATA -> File(appDir, "data")
-            UserDataDirectory.CACHE -> File(appDir, "cache")
+            DataType.CONFIG -> File(appDir, "config")
+            DataType.DATA -> File(appDir, "data")
+            DataType.CACHE -> File(appDir, "cache")
         }
 
         return directory.absolutePath

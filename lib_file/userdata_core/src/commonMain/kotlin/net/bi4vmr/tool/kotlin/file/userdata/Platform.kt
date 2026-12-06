@@ -21,4 +21,4 @@ internal expect fun getKnownDirectoryPath(type: Directories): String?
  * @param[type] 目录类型。
  * @return 目录的绝对路径。未设置应用名称、未初始化上下文或未安装桌面端实现时返回空值。
  */
-internal expect fun getUserDataDirectoryPath(type: UserDataDirectory): String?
+internal expect fun getUserDataDirectoryPath(type: DataType): String?
