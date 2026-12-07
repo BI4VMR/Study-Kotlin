@@ -42,6 +42,6 @@ external_adb-proxy-client = { group = "net.bi4vmr.tool.kotlin", name = "external
 
 gui_interaction = { group = "net.bi4vmr.tool.kotlin", name = "gui-interaction", version.ref = "gui_interaction" }
 
-userdata_core = { group = "net.bi4vmr.tool.kotlin", name = "userdata-core", version.ref = "userdata" }
-userdata_desktop_home = { group = "net.bi4vmr.tool.kotlin", name = "userdata-desktop-home", version.ref = "userdata" }
-userdata_desktop_spec = { group = "net.bi4vmr.tool.kotlin", name = "userdata-desktop-spec", version.ref = "userdata" }
+file_userdata-core = { group = "net.bi4vmr.tool.kotlin", name = "userdata-core", version.ref = "userdata" }
+file_userdata-desktop-home = { group = "net.bi4vmr.tool.kotlin", name = "userdata-desktop-home", version.ref = "userdata" }
+file_userdata-desktop-spec = { group = "net.bi4vmr.tool.kotlin", name = "userdata-desktop-spec", version.ref = "userdata" }

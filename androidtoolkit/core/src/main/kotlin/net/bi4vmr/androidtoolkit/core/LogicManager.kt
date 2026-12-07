@@ -78,12 +78,6 @@ object LogicManager {
     val sslConfig: SSLConfig by lazy { getDefaultSSLConfig() }
 
 
-    // Kotlin Object 中的属性与初始化块按照声明顺序执行，因此必须先声明数据库初始化逻辑再声明相关属性。
-    init {
-        val dbDir = fileManager.getDBDir().apply { mkdirs() }
-        MainDB.init(dbDir.absolutePath)
-    }
-
     /**
      * 数据访问类：远程执行器。
      */

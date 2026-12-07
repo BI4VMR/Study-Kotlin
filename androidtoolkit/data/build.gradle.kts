@@ -13,6 +13,10 @@ dependencies {
     // api(privateLibKotlin.external.adb.proxy.common)
     implementation(privateLibJava.common.base)
     implementation(privateLibKotlin.common.base)
+    // implementation(privateLibKotlin.file.userdata.core)
+    // implementation(privateLibKotlin.file.userdata.desktop.home)
+    implementation(project(":lib_file:userdata_core"))
+    implementation(project(":lib_file:userdata_desktop_home"))
 
 
     /* 外部组件 */
