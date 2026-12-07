@@ -143,7 +143,12 @@ object ADBController {
             // 初始化 DDMLib ，参数表示是否支持连接到应用的 JVM 进行 Debug ，目前不使用相关功能。
             AndroidDebugBridge.init(false)
             // 启动 ADB 的 PC 端进程
-            AndroidDebugBridge.createBridge(adbFile.absolutePath, false)
+            AndroidDebugBridge.createBridge(
+                adbFile.absolutePath,
+                false,
+                10,
+                TimeUnit.SECONDS
+            )
             // 等待当前进程与 ADB 服务进程建立连接
             waitForDDMLibReady()
             ready = true
@@ -158,7 +163,7 @@ object ADBController {
 
         if (!ready) {
             runCatching {
-                AndroidDebugBridge.disconnectBridge()
+                AndroidDebugBridge.disconnectBridge(10, TimeUnit.SECONDS)
                 AndroidDebugBridge.terminate()
             }
 
@@ -293,7 +298,7 @@ object ADBController {
                 }
             }
 
-            AndroidDebugBridge.disconnectBridge()
+            AndroidDebugBridge.disconnectBridge(10, TimeUnit.SECONDS)
             AndroidDebugBridge.terminate()
         } finally {
             synchronized(lock) {

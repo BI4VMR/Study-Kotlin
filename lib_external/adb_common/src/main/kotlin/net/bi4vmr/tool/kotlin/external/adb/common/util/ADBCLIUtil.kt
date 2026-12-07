@@ -6,6 +6,7 @@ import net.bi4vmr.tool.java.common.base.io.BaseIOUtil
 import net.bi4vmr.tool.java.common.base.io.FileIOUtil
 import net.bi4vmr.tool.java.common.base.io.IOUtil
 import net.bi4vmr.tool.java.common.base.system.CLIUtil
+import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBScreenRecordListener
 import net.bi4vmr.tool.kotlin.external.adb.common.constants.Intents
 import net.bi4vmr.tool.kotlin.external.adb.common.constants.Propertys
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ADBErrors
@@ -24,6 +25,7 @@ import net.bi4vmr.tool.kotlin.gui.interaction.terminal.TerminalUtil
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminals
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -700,36 +702,73 @@ object ADBCLIUtil {
         return FileIOUtil.saveToFileUnsafe(process.inputStream, file, IOUtil.BUFFER_SIZE_8MB)
     }
 
-    // TODO 应当用两个方法控制
+    /**
+     * 录制屏幕并保存至 PC 存储设备。
+     *
+     * 阻塞调用线程，直到录制结束（用户通过 [listener] 主动停止，或录屏工具自行结束）且视频文件保存完毕。
+     * 事件通知线程与调用线程一致，用户可在其他线程调用 [ADBScreenRecordListener.notifyStop] 停止录制。
+     *
+     * @param[sn] 设备序列号。
+     * @param[file] PC 端目标文件。
+     * @param[displayID] 显示屏 ID。默认值为主屏幕。方法内部已自动转换，填写逻辑 ID 即可，请勿填写物理 ID。
+     * @param[duration] 最大时长（单位：秒）。默认值为 180 秒。绝大多数系统只支持录制 180 秒，若填入不支持的值将会报错。
+     * @param[bitRate] 比特率（单位：bps）。默认值为 20 Mbps。
+     * @param[listener] 事件监听器。
+     * @throws[IOException] ADB 进程启动失败或文件传输失败。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
+     */
     @JvmStatic
     @JvmOverloads
-    @Throws(IOException::class)
+    @Throws(IOException::class, InterruptedException::class)
     fun screenrecord(
         sn: String,
         file: File,
         displayID: String? = null,
-        bitRate: Int = 20_000_000
+        duration: Int = 180,
+        bitRate: Int = 20_000_000,
+        listener: ADBScreenRecordListener? = null
     ) {
-        val tempFileName = "androidtoolkit_record_${Uuid.generateV4()}.mp4"
-        val tempFilePath = "/data/local/tmp/$tempFileName"
-        val cmdArray = arrayOf(
+        val tempFilePath = "/data/local/tmp/androidtoolkit_screenrecord_${Uuid.generateV4()}.mp4"
+
+        val cmds = mutableListOf(
             "screenrecord",
-            "--bit-rate", "$bitRate",
-            if (displayID != null) "--display-id ${getDisplayUniqueIndex(sn, displayID)}" else "",
-            "'$tempFilePath'"
+            "--time-limit", "$duration",
+            "--bit-rate", "$bitRate"
         )
-        val cmd = cmdArray.joinToString(" ")
+        if (displayID != null) cmds.add("--display-id ${getDisplayUniqueIndex(sn, displayID)}")
+        cmds.add("'$tempFilePath'")
+
+        val cmd = cmds.joinToString(" ")
+        val process = run(sn, cmd, true)
+        // // 丢弃输出，防止缓冲区写满阻塞进程。
+        // BaseIOUtil.readAndDrop(process.inputStream)
+
+        // 监听用户发出的取消指令
+        val stopped = AtomicBoolean(false)
+        listener?.setStopNotifier {
+            stopped.set(true)
+            try {
+                // 向录屏进程发送 `SIGINT`
+                runForStatus(sn, "pkill -2 -f '$tempFilePath'")
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            } finally {
+                // 超时仍未退出则强制结束 ADB 进程
+                CLIUtil.stopProcess(process)
+            }
+        }
 
         try {
-            runForStatus(sn, cmd)
+            listener?.onStart()
+            process.waitFor()
+            listener?.onEnd(stopped.get())
+            pullFile(sn, tempFilePath, file)
+            listener?.onSaved()
         } catch (_: InterruptedException) {
-            // 当前线程被中断，ADB 进程将被杀死，录屏工具自动停止录制，无需上报中断异常。
+            process.destroyForcibly()
             Thread.currentThread().interrupt()
         } finally {
-            // 下载录屏文件至 PC
-            pullFile(sn, tempFilePath, file)
-            // 删除临时文件
-            runForStatus(sn, "rm -f '$tempFilePath'")
+            runCatching { runForStatus(sn, "rm -f '$tempFilePath'") }
         }
     }
 

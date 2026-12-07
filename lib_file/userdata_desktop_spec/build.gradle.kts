@@ -1,4 +1,4 @@
-val depInTOML: MinimalExternalModuleDependency = privateLibKotlin.userdata.desktop.standard.get()
+val depInTOML: MinimalExternalModuleDependency = privateLibKotlin.userdata.desktop.spec.get()
 val mvnGroupID: String = requireNotNull(depInTOML.group)
 val mvnArtifactID: String = depInTOML.name
 val mvnVersion: String = requireNotNull(depInTOML.version)

@@ -1,3 +1,5 @@
+@file:Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
+
 package net.bi4vmr.tool.kotlin.file.userdata
 
 /*
@@ -6,19 +8,22 @@ package net.bi4vmr.tool.kotlin.file.userdata
  * @author bi4vmr@outlook.com
  * @since 1.0.0
  */
+internal expect object Platform {
 
-/**
- * 获取知名目录的路径。
- *
- * @param[type] 目录类型。
- * @return 目录的绝对路径。当前平台不支持该目录时返回空值。
- */
-internal expect fun getKnownDirectoryPath(type: Directories): String?
+    /**
+     * 获取知名数据目录。
+     *
+     * @param[type] 数据类型。
+     * @return 目录路径。
+     */
+    fun getKnownDataPath(type: KnownDataType): String
 
-/**
- * 获取应用用户数据目录的路径。
- *
- * @param[type] 目录类型。
- * @return 目录的绝对路径。未设置应用名称、未初始化上下文或未安装桌面端实现时返回空值。
- */
-internal expect fun getUserDataDirectoryPath(type: DataType): String?
+    /**
+     * 获取应用数据目录。
+     *
+     * @param[appName] 应用名称。
+     * @param[type] 数据类型。
+     * @return 目录路径。
+     */
+    fun getAppDataPath(appName: String, type: AppDataType): String
+}

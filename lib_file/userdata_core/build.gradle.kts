@@ -3,6 +3,9 @@ val mvnGroupID: String = requireNotNull(depInTOML.group)
 val mvnArtifactID: String = depInTOML.name
 val mvnVersion: String = requireNotNull(depInTOML.version)
 
+val versionMinSDK: Int = Integer.valueOf(agp.versions.minSdk.get())
+val versionCompileSDK: Int = Integer.valueOf(agp.versions.compileSdk.get())
+
 
 plugins {
     alias(libKotlin.plugins.kotlin.multiplatform)
@@ -21,15 +24,12 @@ kotlin {
     /* Android 平台配置 */
     android {
         namespace = "net.bi4vmr.tool.kotlin.file.userdata"
-        compileSdk = 36
+        compileSdk = versionCompileSDK
+        minSdk = versionMinSDK
     }
 
     /* 各平台依赖配置 */
     sourceSets {
-        commonMain.dependencies {
-            api(libKotlin.standardlib)
-        }
-
         jvmMain.dependencies {
             /* 私有组件 */
             implementation(privateLibJava.common.base)
