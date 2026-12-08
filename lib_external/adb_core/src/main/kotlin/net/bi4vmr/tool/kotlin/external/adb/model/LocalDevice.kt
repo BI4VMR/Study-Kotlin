@@ -10,6 +10,7 @@ import net.bi4vmr.tool.java.common.base.general.TextUtil
 import net.bi4vmr.tool.java.common.base.system.CLIUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFolderTransferListener
+import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBScreenRecordListener
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
@@ -520,7 +521,7 @@ data class LocalDevice(
      */
     @JvmOverloads
     @Throws(IOException::class, InterruptedException::class)
-    fun screenshotAsPNG(displayID: String? = null): ByteArray =
+    fun screenshot(displayID: String? = null): ByteArray =
         ADBCLIUtil.screenshot(getSN(), displayID)
 
     /**
@@ -534,8 +535,35 @@ data class LocalDevice(
      */
     @JvmOverloads
     @Throws(IOException::class, InterruptedException::class)
-    fun screenshotAsPNG(file: File, displayID: String? = null) =
+    fun screenshot(file: File, displayID: String? = null) =
         ADBCLIUtil.screenshot(getSN(), file, displayID)
+
+    /**
+     * 录制屏幕并保存至 PC 存储设备。
+     *
+     * 阻塞调用线程，直到录制完成或出现错误。如果录制中途想要停止，可以调用 [ADBScreenRecordListener.notifyStop] 方法。
+     *
+     * @param[file] PC 端目标文件。
+     * @param[displayID] 显示屏 ID。默认值为主屏幕。方法内部已自动转换，填写逻辑 ID 即可，请勿填写物理 ID。
+     * @param[duration] 最大时长（单位：秒）。默认值为 180 秒。较旧的系统只支持录制 180 秒，若填入不支持的值将会报错；较新的系统允许填写
+     * `0` 实现无限录制，直到用户主动停止。
+     * @param[bitRate] 比特率（单位：bps）。默认值为 20 Mbps。
+     * @param[listener] 事件监听器。
+     * @throws[IOException] ADB 进程启动失败或文件传输失败。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
+     * @throws[ADBException] 录屏进程返回错误消息。
+     */
+    @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class, ADBException::class)
+    fun screenrecord(
+        file: File,
+        displayID: String? = null,
+        duration: Int = 180,
+        bitRate: Int = 20_000_000,
+        listener: ADBScreenRecordListener? = null
+    ) {
+        ADBCLIUtil.screenrecord(getSN(), file, displayID, duration, bitRate, listener)
+    }
 
 
     /*

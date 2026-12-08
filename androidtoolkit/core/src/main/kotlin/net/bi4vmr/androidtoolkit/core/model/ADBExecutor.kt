@@ -3,6 +3,7 @@ package net.bi4vmr.androidtoolkit.core.model
 import kotlinx.coroutines.flow.StateFlow
 import net.bi4vmr.androidtoolkit.core.common.ExecutorType
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
+import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBScreenRecordListener
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ServiceState
@@ -278,7 +279,23 @@ interface ADBExecutor {
 
     suspend fun screenshot(sn: String, file: File, displayID: String)
 
-    suspend fun screenrecord(sn: String, file: File, displayID: String)
+    /**
+     * 录制屏幕并保存至 PC 存储设备。
+     *
+     * 挂起直到录制结束且文件保存完毕，录制中途可通过 [ADBScreenRecordListener.notifyStop] 停止。
+     *
+     * @param[sn] 设备序列号。
+     * @param[file] PC 端目标文件。
+     * @param[displayID] 显示屏 ID。
+     * @param[listener] 事件监听器。
+     */
+    suspend fun screenrecord(
+        sn: String,
+        file: File,
+        displayID: String,
+        listener: ADBScreenRecordListener? = null
+    )
+
 
     /*
      * ----- 文件系统 -----

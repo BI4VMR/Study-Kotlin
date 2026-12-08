@@ -15,8 +15,10 @@ internal object AppDataSPILoader {
 
     private val logger = LoggerFactory.getLogger(AppDataSPILoader::class.java)
 
+    private var provider: AppDataProvider? = findProvider()
 
-    fun findProvider(): AppDataProvider? {
+
+    private fun findProvider(): AppDataProvider? {
         val iterator = ServiceLoader.load(AppDataProvider::class.java).iterator()
         if (!iterator.hasNext()) {
             logger.warn("No UserDataProvider found! Please add a userdata implementation module.")
@@ -30,7 +32,7 @@ internal object AppDataSPILoader {
     }
 
     fun requireProvider(): AppDataProvider {
-        return findProvider()
+        return provider
             ?: throw RuntimeException("No UserDataProvider found! Please add a userdata implementation module.")
     }
 }

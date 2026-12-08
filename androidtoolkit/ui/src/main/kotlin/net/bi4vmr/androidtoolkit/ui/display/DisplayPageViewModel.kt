@@ -18,12 +18,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
+import net.bi4vmr.androidtoolkit.ui.component.RecordButtonState
+import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBScreenRecordListener
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
 import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
 import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import java.io.File
+import java.time.LocalDateTime
 
 /**
  * ViewModel：显示页面。
@@ -357,15 +360,86 @@ class DisplayPageViewModel(
     }
 
     suspend fun screenshot() {
+        val outputDir = logicManager.getOutputPath()
+        val outputFile = File(outputDir, "S_${LocalDateTime.now()}.png")
+
         val display = getSelectedDisplay()
         requireNotNull(display)
 
-        val result = logicManager.getSelectedExecutor()
+        logicManager.getSelectedExecutor()
             .screenshot(
                 sn = display.sn,
-                file = File("/home/bi4vmr/Downloads/test.png"),
+                file = outputFile,
                 displayID = display.id
             )
-        println(result)
+    }
+
+    /**
+     * Flow：录屏按钮状态（内部）。
+     */
+    private val _recordStateFlow: MutableStateFlow<RecordButtonState> = MutableStateFlow(RecordButtonState.Idle)
+
+    /**
+     * Flow：录屏按钮状态。
+     */
+    val recordStateFlow: StateFlow<RecordButtonState> = _recordStateFlow
+
+    // 当前录屏任务的监听器，用于发出停止指令。
+    @Volatile
+    private var recordListener: ADBScreenRecordListener? = null
+
+    /**
+     * 切换录屏状态。
+     *
+     * 空闲时开始录制；录制中则停止录制并进入保存状态；保存中忽略操作。
+     *
+     * @param[onResult] 录制任务结束（文件保存完毕或出错）后的回调，在主线程调用。
+     */
+    fun toggleScreenRecord(onResult: (File?, Exception?) -> Unit) {
+        when (_recordStateFlow.value) {
+            RecordButtonState.Idle -> startScreenRecord(onResult)
+
+            is RecordButtonState.Recording -> {
+                _recordStateFlow.value = RecordButtonState.Saving
+                recordListener?.notifyStop()
+            }
+
+            RecordButtonState.Saving -> {}
+        }
+    }
+
+    private fun startScreenRecord(onResult: (File?, Exception?) -> Unit) {
+        val display = getSelectedDisplay() ?: return
+        val executor = logicManager.getSelectedExecutor()
+
+        val listener = object : ADBScreenRecordListener() {
+            override fun onProgress(duration: Int) {
+                _recordStateFlow.update { if (it is RecordButtonState.Recording) RecordButtonState.Recording(duration) else it }
+            }
+
+            override fun onEnd(stopByUser: Boolean) {
+                _recordStateFlow.value = RecordButtonState.Saving
+            }
+        }
+        recordListener = listener
+        _recordStateFlow.value = RecordButtonState.Recording(0)
+
+        viewModelScope.launch {
+            try {
+                val outputFile = File(logicManager.getOutputPath(), "R_${LocalDateTime.now()}.mp4")
+                executor.screenrecord(display.sn, outputFile, display.id, listener)
+                onResult(outputFile, null)
+            } catch (e: Exception) {
+                onResult(null, e)
+            } finally {
+                recordListener = null
+                _recordStateFlow.value = RecordButtonState.Idle
+            }
+        }
+    }
+
+    override fun onCleared() {
+        recordListener?.notifyStop()
+        super.onCleared()
     }
 }

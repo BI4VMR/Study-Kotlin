@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.StateFlow
 import net.bi4vmr.androidtoolkit.core.common.ExecutorType
 import net.bi4vmr.androidtoolkit.data.file.FileManager
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
+import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBScreenRecordListener
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ServiceState
@@ -155,7 +156,12 @@ class RemoteExecutor(
         TODO("Not yet implemented")
     }
 
-    override suspend fun screenrecord(sn: String, file: File, displayID: String) {
+    override suspend fun screenrecord(
+        sn: String,
+        file: File,
+        displayID: String,
+        listener: ADBScreenRecordListener?
+    ) {
         TODO("Not yet implemented")
     }
 

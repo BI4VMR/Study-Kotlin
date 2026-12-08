@@ -23,9 +23,13 @@ import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper.getEx
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.TerminalUtil
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminals
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -43,6 +47,11 @@ object ADBCLIUtil {
      * 正则表达式：ADB 命令。
      */
     private val adbCMDRegex: Regex = """^adb\s+(?:-s\s+\S+\s+)?(shell|exec-out)\s*""".toRegex()
+
+    /**
+     * 日志工具。
+     */
+    private val logger: Logger = LoggerFactory.getLogger(ADBCLIUtil::class.java)
 
 
     /*
@@ -705,21 +714,22 @@ object ADBCLIUtil {
     /**
      * 录制屏幕并保存至 PC 存储设备。
      *
-     * 阻塞调用线程，直到录制结束（用户通过 [listener] 主动停止，或录屏工具自行结束）且视频文件保存完毕。
-     * 事件通知线程与调用线程一致，用户可在其他线程调用 [ADBScreenRecordListener.notifyStop] 停止录制。
+     * 阻塞调用线程，直到录制完成或出现错误。如果录制中途想要停止，可以调用 [ADBScreenRecordListener.notifyStop] 方法。
      *
      * @param[sn] 设备序列号。
      * @param[file] PC 端目标文件。
      * @param[displayID] 显示屏 ID。默认值为主屏幕。方法内部已自动转换，填写逻辑 ID 即可，请勿填写物理 ID。
-     * @param[duration] 最大时长（单位：秒）。默认值为 180 秒。绝大多数系统只支持录制 180 秒，若填入不支持的值将会报错。
+     * @param[duration] 最大时长（单位：秒）。默认值为 180 秒。较旧的系统只支持录制 180 秒，若填入不支持的值将会报错；较新的系统允许填写
+     * `0` 实现无限录制，直到用户主动停止。
      * @param[bitRate] 比特率（单位：bps）。默认值为 20 Mbps。
      * @param[listener] 事件监听器。
      * @throws[IOException] ADB 进程启动失败或文件传输失败。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
+     * @throws[ADBException] 录屏进程返回错误消息。
      */
     @JvmStatic
     @JvmOverloads
-    @Throws(IOException::class, InterruptedException::class)
+    @Throws(IOException::class, InterruptedException::class, ADBException::class)
     fun screenrecord(
         sn: String,
         file: File,
@@ -739,36 +749,88 @@ object ADBCLIUtil {
         cmds.add("'$tempFilePath'")
 
         val cmd = cmds.joinToString(" ")
-        val process = run(sn, cmd, true)
-        // // 丢弃输出，防止缓冲区写满阻塞进程。
-        // BaseIOUtil.readAndDrop(process.inputStream)
+        val process = run(sn, cmd, false)
+
+        // 丢弃标准输出，防止缓冲区写满阻塞进程。
+        BaseIOUtil.readAndDrop(process.inputStream)
+
+        // 读取错误输出内容
+        var error = ""
+        val errorReadThread = thread(isDaemon = true) {
+            error = BaseIOUtil.readAsText(process.errorStream)
+        }
 
         // 监听用户发出的取消指令
-        val stopped = AtomicBoolean(false)
+        val userStopped = AtomicBoolean(false)
         listener?.setStopNotifier {
-            stopped.set(true)
-            try {
-                // 向录屏进程发送 `SIGINT`
-                runForStatus(sn, "pkill -2 -f '$tempFilePath'")
-            } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-            } finally {
-                // 超时仍未退出则强制结束 ADB 进程
-                CLIUtil.stopProcess(process)
+            val compare = userStopped.compareAndSet(false, true)
+            // 仅首个调用不会在此处返回，后续调用直接返回，避免重复请求。
+            if (!compare) return@setStopNotifier
+
+            thread(isDaemon = true) {
+                try {
+                    // 向录屏进程发送 `SIGINT`
+                    runForStatus(sn, "pkill -2 -f '$tempFilePath'")
+                    // 等待片刻确保录屏文件结尾正常写入
+                    process.waitFor(3, TimeUnit.SECONDS)
+                } finally {
+                    if (process.isAlive) {
+                        process.destroyForcibly()
+                    }
+                }
             }
         }
 
+        // 录制时间通知线程
+        val timerThread = thread(
+            start = false,
+            isDaemon = true
+        ) {
+            var elapsed = 0
+            while (!Thread.currentThread().isInterrupted) {
+                try {
+                    Thread.sleep(1000)
+                    elapsed++
+                    listener?.onProgress(elapsed)
+                } catch (_: InterruptedException) {
+                    break
+                } catch (e: Exception) {
+                    logger.warn("Error occurred when callback `onProgress()`!", e)
+                    continue
+                }
+            }
+        }
+
+        var status = -1
+        var interrupted = false
         try {
             listener?.onStart()
-            process.waitFor()
-            listener?.onEnd(stopped.get())
+            timerThread.start()
+            status = process.waitFor()
+            timerThread.interrupt()
+            listener?.onEnd(userStopped.get())
             pullFile(sn, tempFilePath, file)
-            listener?.onSaved()
+            listener?.onFileSave()
         } catch (_: InterruptedException) {
-            process.destroyForcibly()
-            Thread.currentThread().interrupt()
+            interrupted = true
         } finally {
+            // 清理录屏进程并删除临时文件
+            if (process.isAlive) process.destroyForcibly()
             runCatching { runForStatus(sn, "rm -f '$tempFilePath'") }
+        }
+
+        // 优先抛出中断异常
+        if (interrupted) {
+            throw InterruptedException("Thread interrupted while waiting for screenrecord process end.")
+        }
+
+        // 如果线程未被中断，则检查录屏进程状态码与错误消息。
+        if (status != 0 && !userStopped.get()) {
+            errorReadThread.join(3000)
+            throw ADBException(
+                ADBErrors.UNKNOWN.code,
+                error.ifBlank { ADBErrors.UNKNOWN.message }
+            )
         }
     }
 

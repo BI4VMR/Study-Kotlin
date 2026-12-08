@@ -12,6 +12,7 @@ import net.bi4vmr.androidtoolkit.core.common.ExecutorType
 import net.bi4vmr.tool.java.common.base.id.IDUtil
 import net.bi4vmr.tool.kotlin.external.adb.ADBController
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
+import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBScreenRecordListener
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ServiceState
@@ -169,8 +170,14 @@ object LocalExecutor : ADBExecutor {
     override suspend fun screenshot(sn: String, file: File, displayID: String) =
         withContext(Dispatchers.IO) { ADBCLIUtil.screenshot(sn, file, displayID) }
 
-    override suspend fun screenrecord(sn: String, file: File, displayID: String) =
-        withContext(Dispatchers.IO) { ADBCLIUtil.screenrecord(sn, file, displayID) }
+    override suspend fun screenrecord(
+        sn: String,
+        file: File,
+        displayID: String,
+        listener: ADBScreenRecordListener?
+    ) = withContext(Dispatchers.IO) {
+        ADBCLIUtil.screenrecord(sn = sn, file = file, displayID = displayID, listener = listener)
+    }
 
 
     /*

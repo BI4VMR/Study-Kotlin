@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,12 +41,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.Res
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
+import net.bi4vmr.androidtoolkit.ui.component.APPOutlinedButton
+import net.bi4vmr.androidtoolkit.ui.component.APPRecordButton
+import net.bi4vmr.androidtoolkit.ui.component.RecordButtonState
 import net.bi4vmr.androidtoolkit.ui.component.DeviceSelectPanel
 import net.bi4vmr.androidtoolkit.ui.component.InfoRow
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
@@ -56,11 +61,13 @@ import net.bi4vmr.androidtoolkit.ui.component.ToastManager
 import net.bi4vmr.androidtoolkit.ui.component.ToastType
 import net.bi4vmr.androidtoolkit.ui.component.XOutlinedButton
 import net.bi4vmr.androidtoolkit.ui.displayselectpanel_title
+import net.bi4vmr.androidtoolkit.ui.error_unknown
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
 import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
 import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -230,6 +237,11 @@ private fun DisplayDetailPanel(
     display: DisplayInfo,
     modifier: Modifier = Modifier
 ) {
+    val globalStateManager: GlobalStateManager = LocalGlobalStateManager.current
+    val logicManager: LogicManager = globalStateManager.logicManager
+    val toastManager: ToastManager = globalStateManager.toastManager
+    val taskScope = rememberCoroutineScope()
+
     var tabs: Tabs by remember { mutableStateOf(Tabs.BASE) }
 
     Column(modifier.padding(Dimens.Layout.Padding)) {
@@ -263,21 +275,48 @@ private fun DisplayDetailPanel(
         /* 底栏：快捷操作 */
         Text("快捷操作")
         Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Layout.Space)) {
-            XOutlinedButton(
-                onClick = { viewModel.startCast() }
-            ) { Text("远程控制") }
+            // 任务执行状态：截图。
+            var screenshotExecuting: Boolean by remember { mutableStateOf(false) }
 
-            XOutlinedButton(
+            APPOutlinedButton(
+                text = "远程控制",
+                icon = Icons.ScreenCast,
+                onClick = { viewModel.startCast() }
+            )
+
+            APPOutlinedButton(
+                text = "截屏",
+                icon = Icons.ScreenShot,
                 onClick = {
-                    runBlocking {
-                        viewModel.screenshot()
+                    taskScope.launch {
+                        try {
+                            screenshotExecuting = true
+                            viewModel.screenshot()
+                            toastManager.show("截图 -> ${"成功"}")
+                        } catch (e: Exception) {
+                            val message = e.message ?: getString(Res.string.error_unknown)
+                            toastManager.show("截图 -> ${"失败"}\n$message", ToastType.ERROR)
+                        } finally {
+                            screenshotExecuting = false
+                        }
                     }
                 }
-            ) { Text("截图") }
+            )
 
-            XOutlinedButton(
-                onClick = { }
-            ) { Text("录像") }
+            val recordState: RecordButtonState by viewModel.recordStateFlow.collectAsStateWithLifecycle()
+            APPRecordButton(
+                state = recordState,
+                onClick = {
+                    viewModel.toggleScreenRecord { file, error ->
+                        if (error != null) {
+                            val message = error.message ?: "未知错误"
+                            toastManager.show("录像 -> 失败\n$message", ToastType.ERROR)
+                        } else {
+                            toastManager.show("录像 -> 成功\n${file?.absolutePath}", ToastType.SUCCESS)
+                        }
+                    }
+                }
+            )
         }
     }
 }

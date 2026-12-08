@@ -28,13 +28,6 @@ object FileManager {
 
 
     /**
-     * 初始化。
-     */
-    fun init() {
-        getDBDir().mkdir()
-    }
-
-    /**
      * 获取应用程序资源目录。
      *
      * @return 资源目录。

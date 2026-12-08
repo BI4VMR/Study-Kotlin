@@ -34,6 +34,7 @@ object MainDB {
 
     init {
         val dbFile = FileManager.getMainDBFile()
+        dbFile.parentFile?.mkdirs()
         val url = "jdbc:sqlite:${dbFile.absolutePath}"
         val driver = JdbcSqliteDriver(url = url, schema = MainDatabase.Schema)
         instance = MainDatabase.Companion(driver)

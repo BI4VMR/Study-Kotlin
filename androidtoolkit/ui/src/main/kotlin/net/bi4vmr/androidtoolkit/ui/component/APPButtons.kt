@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
+import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
 
 /**
  * 按钮（描边）。
@@ -55,4 +56,64 @@ fun APPOutlinedButton(
 
         Text(text = text)
     }
+}
+
+/**
+ * 录制按钮状态。
+ */
+sealed interface RecordButtonState {
+
+    /**
+     * 空闲：可开始录制。
+     */
+    data object Idle : RecordButtonState
+
+    /**
+     * 录制中。
+     *
+     * @param[seconds] 已录制的时长（单位：秒）。
+     */
+    data class Recording(val seconds: Int = 0) : RecordButtonState
+
+    /**
+     * 正在保存文件。
+     */
+    data object Saving : RecordButtonState
+}
+
+/**
+ * 录制按钮（描边）。
+ *
+ * 基于 [APPOutlinedButton] 封装，根据 [state] 切换显示内容：
+ *
+ * - [RecordButtonState.Idle]：显示 [text]，点击开始录制。
+ * - [RecordButtonState.Recording]：显示已录制秒数，点击停止录制。
+ * - [RecordButtonState.Saving]：显示加载动画与“正在保存”，禁用交互。
+ *
+ * @param state 当前状态。
+ * @param onClick 点击回调，由调用者根据 [state] 决定开始或停止录制。
+ */
+@Composable
+fun APPRecordButton(
+    state: RecordButtonState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    text: String = "录屏",
+    icon: ImageVector = Icons.ScreenRecord,
+    enabled: Boolean = true
+) {
+    val label = when (state) {
+        RecordButtonState.Idle -> text
+        is RecordButtonState.Recording -> "停止 %02d:%02d".format(state.seconds / 60, state.seconds % 60)
+        RecordButtonState.Saving -> "正在保存"
+    }
+
+    APPOutlinedButton(
+        text = label,
+        icon = if (state is RecordButtonState.Recording) Icons.ScreenRecordStop else icon,
+        onClick = onClick,
+        modifier = modifier,
+        loading = (state == RecordButtonState.Saving),
+        enabled = enabled
+    )
 }

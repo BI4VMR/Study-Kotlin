@@ -1,9 +1,5 @@
 package net.bi4vmr.tool.kotlin.external.adb.common.callback
 
-import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.TimeUnit
-
 /**
  * ADB 录屏监听器。
  *
@@ -22,34 +18,6 @@ abstract class ADBScreenRecordListener {
     private var stopNotifier: (() -> Unit)? = null
 
 
-    // 计时器，录制期间每秒回调一次 onProgress()。
-    private var timer: ScheduledExecutorService? = null
-
-    /**
-     * 开始本地计时。仅供录屏方法内部使用。
-     */
-    internal fun startTimer() {
-        val startTime = System.currentTimeMillis()
-        val executor = Executors.newSingleThreadScheduledExecutor { r ->
-            Thread(r, "ADBScreenRecordTimer").apply { isDaemon = true }
-        }
-        executor.scheduleAtFixedRate({
-            onProgress((System.currentTimeMillis() - startTime) / 1000)
-        }, 1, 1, TimeUnit.SECONDS)
-        synchronized(this) { timer = executor }
-    }
-
-    /**
-     * 停止本地计时。仅供录屏方法内部使用。
-     */
-    internal fun stopTimer() {
-        synchronized(this) {
-            timer?.shutdownNow()
-            timer = null
-        }
-    }
-
-
     /**
      * 事件：录制开始。
      */
@@ -62,7 +30,7 @@ abstract class ADBScreenRecordListener {
      *
      * @param[duration] 已录制的时长（单位：秒）。
      */
-    open fun onProgress(duration: Long) {
+    open fun onProgress(duration: Int) {
         // 默认不作任何操作，子类可根据需要重写。
     }
 
@@ -78,7 +46,7 @@ abstract class ADBScreenRecordListener {
     /**
      * 事件：文件已保存至 PC。
      */
-    open fun onSaved() {
+    open fun onFileSave() {
         // 默认不作任何操作，子类可根据需要重写。
     }
 

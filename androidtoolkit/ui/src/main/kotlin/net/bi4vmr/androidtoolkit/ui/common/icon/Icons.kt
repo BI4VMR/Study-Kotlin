@@ -43,6 +43,8 @@ object Icons {
     val LinkOff = link_off
 
     val Screen = monitor
-    val ScreenShot = screenshot_region
+    val ScreenShot = photo_camera
     val ScreenCast = cast
+    val ScreenRecord = videocam
+    val ScreenRecordStop = stop_circle
 }
