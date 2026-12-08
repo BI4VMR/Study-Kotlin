@@ -13,12 +13,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.ADBErrors
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.*
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper.getExecutableName
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.TerminalUtil
@@ -640,12 +635,7 @@ object ADBCLIUtil {
                 dumpsys window | grep -iE 'Display: mDisplayId=|mCurrentFocus=|mFocusedApp=|FocusedWindow=|mTopFocusedDisplayId='
                 """.trimIndent()
         val lines = runForLines(sn, cmd)
-        val result = ADBOutputParser.parseGlobalFocusInfo(lines)
-
-        // Android 9 及更低版本的 Activity 信息没有焦点信息，回退到通过 Window 信息获取。
-        if (result.windowHash != "-") return result
-        val linesFallback = runForLines(sn, "dumpsys window windows")
-        return ADBOutputParser.parseGlobalFocusInfoV9L(linesFallback)
+        return ADBOutputParser.parseGlobalFocusInfo(lines)
     }
 
     /**
@@ -804,12 +794,20 @@ object ADBCLIUtil {
         var status = -1
         var interrupted = false
         try {
+            // 通知监听者录制开始
             listener?.onStart()
             timerThread.start()
+
+            // 等待录制进程完成
             status = process.waitFor()
+
+            // 阻塞结束，录制进程已完成。
             timerThread.interrupt()
             listener?.onEnd(userStopped.get())
-            pullFile(sn, tempFilePath, file)
+
+            val pullState = pullFile(sn, tempFilePath, file)
+            if (!pullState) throw ADBException(ADBErrors.UNKNOWN.code, "Failed to pull record file to PC!")
+
             listener?.onFileSave()
         } catch (_: InterruptedException) {
             interrupted = true

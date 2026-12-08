@@ -2,25 +2,9 @@
 
 package net.bi4vmr.androidtoolkit.core
 
-import io.ktor.network.tls.certificates.generateCertificate
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import io.ktor.network.tls.certificates.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 import net.bi4vmr.androidtoolkit.base.enums.ADBExecFileMode
 import net.bi4vmr.androidtoolkit.base.enums.DarkMode
 import net.bi4vmr.androidtoolkit.base.model.DeviceRecord
@@ -54,6 +38,7 @@ import net.bi4vmr.tool.kotlin.external.adb.proxy.server.ADBProxyServer
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.net.ConnectException
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 业务逻辑入口。
@@ -114,6 +99,17 @@ object LogicManager {
     private val pairedPeerDAO: PairedPeerDAO by lazy {
         MainDB.pairedPeerDAO
     }
+
+
+    /**
+     * 集合：屏幕录制任务状态。
+     *
+     * 每个屏幕同一时刻仅应有一个任务，在此处记录状态以便各 UI 组件共享。
+     *
+     * 键的第一元素为设备序号值对
+     */
+    private val screenRecordStates: ConcurrentHashMap<Pair<String, String>, Int> = ConcurrentHashMap()
+
 
     private val _pendingPairingsFlow: MutableStateFlow<List<PairRequest>> = MutableStateFlow(emptyList())
 
@@ -540,6 +536,10 @@ object LogicManager {
     }
 
     fun stopProxyServer() = adbProxyServer.stop()
+
+    fun startRecord() {
+
+    }
 
 
     /* ----- 配置项 ----- */

@@ -4,18 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ripple
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -28,9 +19,7 @@ import androidx.compose.ui.unit.dp
 /**
  * 按钮（描边）。
  *
- * 使用 [Box] 自行绘制容器，只为内容与 [contentPadding] 分配尺寸，
- * 不会像 Material3 的 `OutlinedButton` 那样附带 40dp 最小高度和 48dp 触控留白，
- * 因此可以完全贴合父容器或内容。
+ * 使用基础控件组装而成的按钮，内容可以和边缘完全贴合或自定义间距，解决原生 Material 控件强制设置最小尺寸的问题。
  *
  * @param onClick 点击回调。
  * @param modifier 外部修改器。
@@ -43,7 +32,7 @@ fun XOutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
     content: @Composable RowScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(6.dp)
@@ -59,7 +48,7 @@ fun XOutlinedButton(
             .clip(shape)
             .background(containerColor)
             .border(border, shape)
-            .border(width = 2.dp, color =colors.contentColor, shape = shape)
+            .border(width = 2.dp, color = colors.contentColor, shape = shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(),

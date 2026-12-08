@@ -1,12 +1,7 @@
 package net.bi4vmr.tool.kotlin.external.adb.common.util
 
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.*
 
 /**
  * ADB 输出解析器。
@@ -795,49 +790,9 @@ object ADBOutputParser {
         // 遍历结束，如有遗留的屏幕分段信息则提交至结果表。
         commitFocusInfo()
 
-        // 返回 `mTopFocusedDisplayId` 指定屏幕的焦点信息；若未找到该字段则返回无效值。
-        return focusedDisplayID?.let { displayInfos[it] } ?: FocusInfo()
-    }
-
-    /**
-     * 解析全局焦点信息（Android 9 及更低版本）。
-     *
-     * Android 9 及更低版本不支持多屏，焦点屏幕 ID 固定为 `0`。
-     *
-     * 命令输出示例：
-     *
-     * ```text
-     *   mCurrentFocus=Window{b18fe80 u0 com.meizu.flyme.launcher/com.meizu.flyme.launcher.Launcher}
-     *   mFocusedApp=AppWindowToken{ddeb129 token=Token{53359ac ActivityRecord{c79b7fe u0 com.meizu.flyme.launcher/.Launcher t136}}}
-     * ```
-     *
-     * @param[input] 命令输出内容。
-     * @return 焦点信息。
-     */
-    fun parseGlobalFocusInfoV9L(input: List<String>): FocusInfo {
-        var result = FocusInfo(displayID = "0")
-        input.forEach { line ->
-            if (line.isBlank()) return@forEach
-
-            if (line.contains("mFocusedApp=")) {
-                activityRecordRegex.find(line)?.let {
-                    result = result.copy(
-                        activityHash = it.groupValues[1],
-                        activityPackage = it.groupValues[3],
-                        activityClass = it.groupValues[4]
-                    )
-                }
-            } else if (line.contains("mCurrentFocus=")) {
-                focusedWindowRegex.find(line)?.let {
-                    result = result.copy(
-                        windowHash = it.groupValues[1],
-                        windowName = it.groupValues[2].trim()
-                    )
-                }
-            }
-        }
-
-        return result
+        // Android 10 及更高版本应当有 `mTopFocusedDisplayId` 指明全局焦点屏幕；若该字段不存在则返回主屏焦点；若主屏信息不存在则返回无效值。
+        val display = focusedDisplayID ?: "0"
+        return displayInfos[display] ?: FocusInfo()
     }
 
     /**
