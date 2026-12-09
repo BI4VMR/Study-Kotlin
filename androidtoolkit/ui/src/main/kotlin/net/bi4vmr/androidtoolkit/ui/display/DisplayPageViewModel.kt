@@ -7,25 +7,13 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.component.RecordButtonState
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBScreenRecordListener
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
-import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.*
 import java.io.File
 import java.time.LocalDateTime
 import kotlin.time.Duration
@@ -169,6 +157,8 @@ class DisplayPageViewModel(
 
     /**
      * Flow：Activity 列表刷新状态（内部）。
+     *
+     * @see[activitiesRefreshStateFlow]
      */
     private val _activitiesRefreshStateFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
@@ -218,6 +208,13 @@ class DisplayPageViewModel(
                 initialValue = emptyList()
             )
 
+    /**
+     * 上一次是否开启 Activity 列表自动刷新。
+     *
+     * 页面关闭时暂停刷新并记住状态，再次显示时恢复状态。
+     */
+    var lastActivitiesAutoRefreshState: Boolean = false
+
     // 刷新触发器：Window 列表
     private val windowsRefreshTrigger = MutableStateFlow(0)
 
@@ -237,6 +234,8 @@ class DisplayPageViewModel(
 
     /**
      * Flow：Window 列表刷新状态（内部）。
+     *
+     * @see[windowsRefreshStateFlow]
      */
     private val _windowsRefreshStateFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
@@ -284,6 +283,13 @@ class DisplayPageViewModel(
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = emptyList()
             )
+
+    /**
+     * 上一次是否开启 Window 列表自动刷新。
+     *
+     * 页面关闭时暂停刷新并记住状态，再次显示时恢复状态。
+     */
+    var lastWindowsAutoRefreshState: Boolean = false
 
 
     init {

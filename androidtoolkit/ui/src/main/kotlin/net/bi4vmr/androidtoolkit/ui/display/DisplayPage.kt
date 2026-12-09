@@ -1,42 +1,11 @@
 package net.bi4vmr.androidtoolkit.ui.display
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,33 +14,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import net.bi4vmr.androidtoolkit.core.LogicManager
-import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
-import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
-import net.bi4vmr.androidtoolkit.ui.Res
+import net.bi4vmr.androidtoolkit.ui.*
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
-import net.bi4vmr.androidtoolkit.ui.component.APPOutlinedButton
-import net.bi4vmr.androidtoolkit.ui.component.APPRecordButton
-import net.bi4vmr.androidtoolkit.ui.component.DeviceSelectPanel
-import net.bi4vmr.androidtoolkit.ui.component.InfoRow
-import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
-import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
-import net.bi4vmr.androidtoolkit.ui.component.RecordButtonState
-import net.bi4vmr.androidtoolkit.ui.component.SegmentedTab
-import net.bi4vmr.androidtoolkit.ui.component.SegmentedTabRow
-import net.bi4vmr.androidtoolkit.ui.component.ToastManager
-import net.bi4vmr.androidtoolkit.ui.component.ToastType
-import net.bi4vmr.androidtoolkit.ui.component.XOutlinedButton
-import net.bi4vmr.androidtoolkit.ui.component.XOutlinedTextField
-import net.bi4vmr.androidtoolkit.ui.displayselectpanel_title
-import net.bi4vmr.androidtoolkit.ui.error_unknown
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
-import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
+import net.bi4vmr.androidtoolkit.ui.component.*
+import net.bi4vmr.tool.kotlin.external.adb.common.model.*
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration
 
 /**
  * 显示管理页面。
@@ -520,16 +470,29 @@ private fun ActivityInfo(
     val activities by viewModel.activitiesFlow.collectAsStateWithLifecycle()
     // Activity 列表刷新状态
     val refreshState by viewModel.activitiesRefreshStateFlow.collectAsStateWithLifecycle()
-    // Activity 列表是否自动刷新
-    var autoRefresh by remember { mutableStateOf(viewModel.isActivitiesAutoRefresh()) }
+    // Activity 列表自动刷新间隔
+    val refreshInterval: Duration? by viewModel.activitiesRefreshIntervalFlow.collectAsStateWithLifecycle()
+
+
+    DisposableEffect(Unit) {
+        if (viewModel.lastActivitiesAutoRefreshState) {
+            viewModel.setActivitiesAutoRefresh(true)
+        }
+
+        onDispose {
+            // 页面关闭时，取消自动刷新，避免后台继续刷新导致资源浪费。
+            viewModel.setActivitiesAutoRefresh(false)
+        }
+    }
+
 
     Column {
         RefreshHeader(
             title = "Activity 列表",
-            autoRefresh = autoRefresh,
+            autoRefresh = (refreshInterval != null),
             onAutoRefreshChange = {
-                autoRefresh = it
                 viewModel.setActivitiesAutoRefresh(it)
+                viewModel.lastActivitiesAutoRefreshState = it
             },
             refreshing = refreshState,
             onRefresh = { viewModel.refreshActivities() }
@@ -568,16 +531,29 @@ private fun WindowInfo(
     val windows by viewModel.windowsFlow.collectAsStateWithLifecycle()
     // Window 列表刷新状态
     val refreshState by viewModel.windowsRefreshStateFlow.collectAsStateWithLifecycle()
-    // Window 列表是否自动刷新
-    var autoRefresh by remember { mutableStateOf(viewModel.isWindowsAutoRefresh()) }
+    // Window 列表自动刷新间隔
+    val refreshInterval: Duration? by viewModel.windowsRefreshIntervalFlow.collectAsStateWithLifecycle()
+
+
+    DisposableEffect(Unit) {
+        if (viewModel.lastWindowsAutoRefreshState) {
+            viewModel.setWindowsAutoRefresh(true)
+        }
+
+        onDispose {
+            // 页面关闭时，取消自动刷新，避免后台继续刷新导致资源浪费。
+            viewModel.setWindowsAutoRefresh(false)
+        }
+    }
+
 
     Column {
         RefreshHeader(
             title = "Window 列表",
-            autoRefresh = autoRefresh,
+            autoRefresh = (refreshInterval != null),
             onAutoRefreshChange = {
-                autoRefresh = it
                 viewModel.setWindowsAutoRefresh(it)
+                viewModel.lastWindowsAutoRefreshState = it
             },
             refreshing = refreshState,
             onRefresh = { viewModel.refreshWindows() }
