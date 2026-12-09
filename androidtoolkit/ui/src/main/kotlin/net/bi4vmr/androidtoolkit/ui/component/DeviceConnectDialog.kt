@@ -68,7 +68,7 @@ fun DeviceConnectDialog(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("地址：")
-                    OutlinedTextField(
+                    XOutlinedTextField(
                         value = hostInput,
                         onValueChange = { hostInput = it },
                         singleLine = true,
@@ -80,7 +80,7 @@ fun DeviceConnectDialog(
                     Spacer(Modifier.width(Dimens.Layout.Space))
 
                     Text("端口：")
-                    OutlinedTextField(
+                    XOutlinedTextField(
                         value = portInput,
                         onValueChange = { portInput = it },
                         singleLine = true,

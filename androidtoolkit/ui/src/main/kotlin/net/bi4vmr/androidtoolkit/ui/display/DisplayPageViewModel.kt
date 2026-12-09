@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,8 @@ import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
 import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import java.io.File
 import java.time.LocalDateTime
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * ViewModel：显示页面。
@@ -143,8 +146,36 @@ class DisplayPageViewModel(
                 initialValue = null
             )
 
-    // 刷新触发器：Activity 列表
+    /**
+     * Flow：Activity 列表刷新触发器。
+     *
+     * 用于触发 `activitiesFlow` 整体重新订阅，实现刷新。
+     */
     private val activitiesRefreshTrigger = MutableStateFlow(0)
+
+    /**
+     * Flow：Activity 列表自动刷新间隔（内部）。
+     *
+     * 空值表示关闭自动刷新。
+     */
+    private val _activitiesRefreshIntervalFlow: MutableStateFlow<Duration?> = MutableStateFlow(null)
+
+    /**
+     * Flow：Activity 列表自动刷新间隔。
+     *
+     * 空值表示关闭自动刷新。
+     */
+    val activitiesRefreshIntervalFlow: StateFlow<Duration?> = _activitiesRefreshIntervalFlow
+
+    /**
+     * Flow：Activity 列表刷新状态（内部）。
+     */
+    private val _activitiesRefreshStateFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+    /**
+     * Flow：Activity 列表刷新状态。
+     */
+    val activitiesRefreshStateFlow: StateFlow<Boolean> = _activitiesRefreshStateFlow
 
     /**
      * Flow：Activity 列表。
@@ -152,17 +183,33 @@ class DisplayPageViewModel(
      * 跟随当前选中的屏幕，若无选中项则为空列表。
      */
     val activitiesFlow: StateFlow<List<ActivityInfo>> =
-        selectedDisplayFlow
-            .combine(activitiesRefreshTrigger) { display, _ -> display }
-            .flatMapLatest { display ->
+        combine(
+            selectedDisplayFlow,
+            activitiesRefreshIntervalFlow,
+            activitiesRefreshTrigger
+        ) { display, interval, _ -> display to interval }
+            .flatMapLatest { (display, interval) ->
                 flow {
                     if (display == null) {
                         emit(emptyList())
                         return@flow
                     }
 
-                    val activities = logicManager.getSelectedExecutor().getActivities(display.sn, display.id)
-                    emit(activities)
+                    while (true) {
+                        _activitiesRefreshStateFlow.value = true
+                        try {
+                            val activities =
+                                logicManager.getSelectedExecutor().getActivities(display.sn, display.id)
+                            emit(activities)
+                        } finally {
+                            _activitiesRefreshStateFlow.value = false
+                        }
+
+                        // 自动刷新未开启，单次查询后终止循环。
+                        if (interval == null) break
+                        // 自动刷新已开启，延时后进入下一轮循环。
+                        delay(interval)
+                    }
                 }.flowOn(Dispatchers.IO)
             }
             .stateIn(
@@ -175,22 +222,61 @@ class DisplayPageViewModel(
     private val windowsRefreshTrigger = MutableStateFlow(0)
 
     /**
+     * Flow：Window 列表自动刷新间隔（内部）。
+     *
+     * 空值表示关闭自动刷新。
+     */
+    private val _windowsRefreshIntervalFlow: MutableStateFlow<Duration?> = MutableStateFlow(null)
+
+    /**
+     * Flow：Window 列表自动刷新间隔。
+     *
+     * 空值表示关闭自动刷新。
+     */
+    val windowsRefreshIntervalFlow: StateFlow<Duration?> = _windowsRefreshIntervalFlow
+
+    /**
+     * Flow：Window 列表刷新状态（内部）。
+     */
+    private val _windowsRefreshStateFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+    /**
+     * Flow：Window 列表刷新状态。
+     */
+    val windowsRefreshStateFlow: StateFlow<Boolean> = _windowsRefreshStateFlow
+
+    /**
      * Flow：Window 列表。
      *
      * 跟随当前选中的屏幕，若无选中项则为空列表。
      */
     val windowsFlow: StateFlow<List<WindowInfo>> =
-        selectedDisplayFlow
-            .combine(windowsRefreshTrigger) { display, _ -> display }
-            .flatMapLatest { display ->
+        combine(
+            selectedDisplayFlow,
+            windowsRefreshIntervalFlow,
+            windowsRefreshTrigger
+        ) { display, interval, _ -> display to interval }
+            .flatMapLatest { (display, interval) ->
                 flow {
                     if (display == null) {
                         emit(emptyList())
                         return@flow
                     }
 
-                    val windows = logicManager.getSelectedExecutor().getWindows(display.sn, display.id)
-                    emit(windows)
+                    while (true) {
+                        _windowsRefreshStateFlow.value = true
+                        try {
+                            val windows = logicManager.getSelectedExecutor().getWindows(display.sn, display.id)
+                            emit(windows)
+                        } finally {
+                            _windowsRefreshStateFlow.value = false
+                        }
+
+                        // 自动刷新未开启，单次查询后终止循环。
+                        if (interval == null) break
+                        // 自动刷新已开启，延时后进入下一轮循环。
+                        delay(interval)
+                    }
                 }.flowOn(Dispatchers.IO)
             }
             .stateIn(
@@ -344,6 +430,34 @@ class DisplayPageViewModel(
                 onResult(e)
             }
         }
+    }
+
+    /**
+     * 刷新 Activity 列表。
+     */
+    fun refreshActivities() {
+        activitiesRefreshTrigger.update { it + 1 }
+    }
+
+    fun isActivitiesAutoRefresh(): Boolean =
+        activitiesRefreshIntervalFlow.value != null
+
+    fun setActivitiesAutoRefresh(enable: Boolean) {
+        _activitiesRefreshIntervalFlow.value = if (enable) 2.seconds else null
+    }
+
+    /**
+     * 刷新 Window 列表。
+     */
+    fun refreshWindows() {
+        windowsRefreshTrigger.update { it + 1 }
+    }
+
+    fun isWindowsAutoRefresh(): Boolean =
+        windowsRefreshIntervalFlow.value != null
+
+    fun setWindowsAutoRefresh(enable: Boolean) {
+        _windowsRefreshIntervalFlow.value = if (enable) 2.seconds else null
     }
 
     /**

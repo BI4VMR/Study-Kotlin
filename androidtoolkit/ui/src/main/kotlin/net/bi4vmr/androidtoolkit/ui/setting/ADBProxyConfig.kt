@@ -14,6 +14,7 @@ import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
+import net.bi4vmr.androidtoolkit.ui.component.XOutlinedTextField
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.PairedPeer
 import net.bi4vmr.tool.kotlin.external.adb.proxy.server.enums.ServerState
 import java.text.SimpleDateFormat
@@ -83,7 +84,7 @@ fun ADBProxyConfig() {
         SettingColumn(label = "网络配置") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("监听地址")
-                OutlinedTextField(
+                XOutlinedTextField(
                     value = interfaceText,
                     onValueChange = { new ->
                         interfaceText = new
@@ -92,7 +93,7 @@ fun ADBProxyConfig() {
                 )
 
                 Text("监听端口")
-                OutlinedTextField(
+                XOutlinedTextField(
                     value = portText,
                     onValueChange = { new ->
                         portInvalid = false

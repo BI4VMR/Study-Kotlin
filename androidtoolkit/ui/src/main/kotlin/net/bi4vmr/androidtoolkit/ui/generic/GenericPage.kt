@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -60,6 +61,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
 import net.bi4vmr.tool.kotlin.external.adb.model.LocalDevice
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration
 
 /**
  * 页面：通用（主页）。
@@ -204,8 +206,21 @@ private fun FocusInfoPanel(
     val focusInfo: FocusInfo by viewModel.focusInfoFlow.collectAsStateWithLifecycle()
     // 焦点信息刷新状态
     val focusInfoRefreshState: Boolean by viewModel.focusInfoRefreshStateFlow.collectAsStateWithLifecycle()
-    // 焦点信息是否自动刷新
-    var focusInfoAutoRefresh: Boolean by remember { mutableStateOf(viewModel.isFocusInfoAutoRefresh()) }
+    // 焦点信息自动刷新间隔
+    val focusInfoRefreshInterval: Duration? by viewModel.focusInfoRefreshIntervalFlow.collectAsStateWithLifecycle()
+
+
+    DisposableEffect(Unit) {
+        if (viewModel.lastFocusInfoAutoRefreshState) {
+            viewModel.setFocusInfoAutoRefresh(true)
+        }
+
+        onDispose {
+            // 页面关闭时，取消自动刷新，避免后台继续刷新导致资源浪费。
+            viewModel.setFocusInfoAutoRefresh(false)
+        }
+    }
+
 
     Column(modifier = modifier) {
         Row(
@@ -215,10 +230,10 @@ private fun FocusInfoPanel(
             Text("焦点信息", modifier = Modifier.weight(1F))
 
             Checkbox(
-                checked = focusInfoAutoRefresh,
+                checked = (focusInfoRefreshInterval != null),
                 onCheckedChange = {
-                    focusInfoAutoRefresh = it
                     viewModel.setFocusInfoAutoRefresh(it)
+                    viewModel.lastFocusInfoAutoRefreshState = it
                 },
                 modifier = Modifier.size(Dimens.Icon.Normal)
             )

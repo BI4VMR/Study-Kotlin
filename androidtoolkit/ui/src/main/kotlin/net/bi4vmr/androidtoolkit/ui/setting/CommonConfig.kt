@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +27,7 @@ import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.Res
 import net.bi4vmr.androidtoolkit.ui.button_save
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
+import net.bi4vmr.androidtoolkit.ui.component.XOutlinedTextField
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
 import net.bi4vmr.androidtoolkit.ui.component.APPOutlinedButton
 import net.bi4vmr.androidtoolkit.ui.component.DirectorySelectWindow
@@ -88,7 +88,7 @@ fun CommonConfig() {
             label = stringResource(Res.string.setting_common_node_name),
             description = stringResource(Res.string.setting_common_node_name_info)
         ) {
-            OutlinedTextField(
+            XOutlinedTextField(
                 value = nodeNameInput,
                 onValueChange = { newValue ->
                     nodeNameInput = newValue
@@ -104,7 +104,7 @@ fun CommonConfig() {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                OutlinedTextField(
+                XOutlinedTextField(
                     value = outputPathInput,
                     onValueChange = { newValue -> outputPathInput = newValue },
                     singleLine = true,

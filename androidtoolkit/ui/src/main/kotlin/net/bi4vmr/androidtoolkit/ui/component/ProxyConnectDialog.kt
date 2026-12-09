@@ -60,7 +60,7 @@ fun ProxyConnectDialog(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("地址：")
-                    OutlinedTextField(
+                    XOutlinedTextField(
                         value = host,
                         onValueChange = { host = it },
                         singleLine = true,
@@ -69,7 +69,7 @@ fun ProxyConnectDialog(
                     )
 
                     Text("端口：")
-                    OutlinedTextField(
+                    XOutlinedTextField(
                         value = port.toString(),
                         onValueChange = { port = it.toIntOrNull() ?: Constants.PORT_SERVER_DEFAULT },
                         singleLine = true,

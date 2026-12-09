@@ -1,7 +1,12 @@
 package net.bi4vmr.tool.kotlin.external.adb.common.util
 
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 
 /**
  * ADB 输出解析器。
@@ -121,7 +126,8 @@ object ADBOutputParser {
      * - Android 11 : Window{d16f04d mode=0 rootTaskId=1 u0 NotificationShade}
      * - Android 15 : Window{da5e969 u0 NotificationShade}
      */
-    private val focusedWindowRegex = """\bmCurrentFocus=Window\{(\S+?)(?:\s+.*?)?\s+u\d+\s+(\S+?)\}""".toRegex()
+    private val focusedWindowRegex =
+        """\b(?:mCurrentFocus|mFocusedWindow)=Window\{(\S+?)(?:\s+.*?)??\s+u-?\d+\s+(.+?)\}\s*$""".toRegex()
 
     /**
      * 正则表达式：Window 信息中焦点屏幕信息。
@@ -777,7 +783,7 @@ object ADBOutputParser {
                     val className = it.groupValues[4]
                     info = info.copy(activityHash = hash, activityPackage = packageName, activityClass = className)
                 }
-            } else if (line.contains("mCurrentFocus=")) {
+            } else if (line.contains("mCurrentFocus=") || line.contains("mFocusedWindow=")) {
                 /* 解析焦点窗口信息 */
                 focusedWindowRegex.find(line)?.let {
                     val hash = it.groupValues[1]

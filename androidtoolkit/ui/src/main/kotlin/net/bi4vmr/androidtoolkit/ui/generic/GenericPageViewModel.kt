@@ -39,6 +39,8 @@ class GenericPageViewModel(
 
     /**
      * Flow：全局焦点信息自动刷新间隔（内部）。
+     *
+     * @see[focusInfoRefreshIntervalFlow]
      */
     private val _focusInfoRefreshIntervalFlow: MutableStateFlow<Duration?> = MutableStateFlow(null)
 
@@ -54,7 +56,7 @@ class GenericPageViewModel(
      *
      * 用于触发 `focusInfoFlow` 整体重新订阅，实现刷新。
      */
-    private val focusRefreshTrigger = MutableStateFlow(0)
+    private val focusRefreshTrigger = MutableStateFlow(Long.MIN_VALUE)
 
     /**
      * Flow：全局焦点信息。
@@ -98,6 +100,8 @@ class GenericPageViewModel(
 
     /**
      * Flow：全局焦点信息刷新状态（内部）。
+     *
+     * @see[focusInfoRefreshStateFlow]
      */
     private val _focusInfoRefreshStateFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
@@ -105,6 +109,13 @@ class GenericPageViewModel(
      * Flow：全局焦点信息刷新状态。
      */
     val focusInfoRefreshStateFlow: StateFlow<Boolean> = _focusInfoRefreshStateFlow
+
+    /**
+     * 上一次是否开启全局焦点信息自动刷新。
+     *
+     * 页面关闭时暂停刷新并记住状态，再次显示时恢复状态。
+     */
+    var lastFocusInfoAutoRefreshState: Boolean = false
 
 
     /**

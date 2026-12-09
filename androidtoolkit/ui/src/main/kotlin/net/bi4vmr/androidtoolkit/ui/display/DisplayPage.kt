@@ -22,14 +22,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,16 +52,17 @@ import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
 import net.bi4vmr.androidtoolkit.ui.component.APPOutlinedButton
 import net.bi4vmr.androidtoolkit.ui.component.APPRecordButton
-import net.bi4vmr.androidtoolkit.ui.component.RecordButtonState
 import net.bi4vmr.androidtoolkit.ui.component.DeviceSelectPanel
 import net.bi4vmr.androidtoolkit.ui.component.InfoRow
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
+import net.bi4vmr.androidtoolkit.ui.component.RecordButtonState
 import net.bi4vmr.androidtoolkit.ui.component.SegmentedTab
 import net.bi4vmr.androidtoolkit.ui.component.SegmentedTabRow
 import net.bi4vmr.androidtoolkit.ui.component.ToastManager
 import net.bi4vmr.androidtoolkit.ui.component.ToastType
 import net.bi4vmr.androidtoolkit.ui.component.XOutlinedButton
+import net.bi4vmr.androidtoolkit.ui.component.XOutlinedTextField
 import net.bi4vmr.androidtoolkit.ui.displayselectpanel_title
 import net.bi4vmr.androidtoolkit.ui.error_unknown
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
@@ -81,6 +84,15 @@ fun DisplayPage() {
 
     val displays: List<DisplayInfo> by viewModel.displaysFlow.collectAsStateWithLifecycle()
     val selectedDisplay: DisplayInfo? by viewModel.selectedDisplayFlow.collectAsStateWithLifecycle()
+
+
+    DisposableEffect(Unit) {
+        onDispose {
+            // 页面关闭时，取消自动刷新，避免后台继续刷新导致资源浪费。
+            viewModel.setActivitiesAutoRefresh(false)
+            viewModel.setWindowsAutoRefresh(false)
+        }
+    }
 
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -367,7 +379,7 @@ private fun BaseInfo(
                     Text(if (currentSize.hasOverride()) "用户设置" else "系统默认")
                 }
                 Row {
-                    OutlinedTextField(
+                    XOutlinedTextField(
                         value = widthInput,
                         onValueChange = { widthInput = it.filter(Char::isDigit) },
                         label = { Text("宽度") },
@@ -376,7 +388,7 @@ private fun BaseInfo(
                         modifier = Modifier.width(120.dp)
                     )
                     Text(" x ", Modifier.padding(horizontal = Dimens.Layout.SpaceSmall))
-                    OutlinedTextField(
+                    XOutlinedTextField(
                         value = heightInput,
                         onValueChange = { heightInput = it.filter(Char::isDigit) },
                         label = { Text("高度") },
@@ -447,7 +459,7 @@ private fun BaseInfo(
                 }
 
                 Row {
-                    OutlinedTextField(
+                    XOutlinedTextField(
                         value = densityInput,
                         onValueChange = { densityInput = it.filter(Char::isDigit) },
                         label = { Text("密度") },
@@ -506,13 +518,31 @@ private fun ActivityInfo(
     viewModel: DisplayPageViewModel
 ) {
     val activities by viewModel.activitiesFlow.collectAsStateWithLifecycle()
+    // Activity 列表刷新状态
+    val refreshState by viewModel.activitiesRefreshStateFlow.collectAsStateWithLifecycle()
+    // Activity 列表是否自动刷新
+    var autoRefresh by remember { mutableStateOf(viewModel.isActivitiesAutoRefresh()) }
 
-    LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        contentPadding = PaddingValues(vertical = 8.dp)
-    ) {
-        items(activities, key = { it.hash }) { activity ->
-            ActivityListItem(activity)
+    Column {
+        RefreshHeader(
+            title = "Activity 列表",
+            autoRefresh = autoRefresh,
+            onAutoRefreshChange = {
+                autoRefresh = it
+                viewModel.setActivitiesAutoRefresh(it)
+            },
+            refreshing = refreshState,
+            onRefresh = { viewModel.refreshActivities() }
+        )
+
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
+            modifier = Modifier.weight(1F)
+        ) {
+            items(activities, key = { it.hash }) { activity ->
+                ActivityListItem(activity)
+            }
         }
     }
 }
@@ -536,12 +566,76 @@ private fun WindowInfo(
     viewModel: DisplayPageViewModel
 ) {
     val windows by viewModel.windowsFlow.collectAsStateWithLifecycle()
-    LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        contentPadding = PaddingValues(vertical = 8.dp)
+    // Window 列表刷新状态
+    val refreshState by viewModel.windowsRefreshStateFlow.collectAsStateWithLifecycle()
+    // Window 列表是否自动刷新
+    var autoRefresh by remember { mutableStateOf(viewModel.isWindowsAutoRefresh()) }
+
+    Column {
+        RefreshHeader(
+            title = "Window 列表",
+            autoRefresh = autoRefresh,
+            onAutoRefreshChange = {
+                autoRefresh = it
+                viewModel.setWindowsAutoRefresh(it)
+            },
+            refreshing = refreshState,
+            onRefresh = { viewModel.refreshWindows() }
+        )
+
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
+            modifier = Modifier.weight(1F)
+        ) {
+            items(windows, key = { it.hash }) { window ->
+                WindowListItem(window)
+            }
+        }
+    }
+}
+
+/**
+ * 列表标题栏：标题、自动刷新开关与手动刷新按钮。
+ */
+@Composable
+private fun RefreshHeader(
+    title: String,
+    autoRefresh: Boolean,
+    onAutoRefreshChange: (Boolean) -> Unit,
+    refreshing: Boolean,
+    onRefresh: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        items(windows, key = { it.hash }) { window ->
-            WindowListItem(window)
+        Text(title, modifier = Modifier.weight(1F))
+
+        Checkbox(
+            checked = autoRefresh,
+            onCheckedChange = onAutoRefreshChange,
+            modifier = Modifier.size(Dimens.Icon.Normal)
+        )
+        Spacer(Modifier.size(Dimens.Layout.SpaceSmall))
+        Text("自动刷新")
+
+        Spacer(Modifier.size(Dimens.Layout.Space))
+
+        // 手动刷新按钮或加载中动画
+        if (refreshing) {
+            CircularProgressIndicator(modifier = Modifier.size(Dimens.Icon.Normal))
+        } else {
+            IconButton(
+                modifier = Modifier.size(Dimens.Icon.Normal),
+                onClick = onRefresh
+            ) {
+                Icon(
+                    imageVector = Icons.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimens.Icon.Normal)
+                )
+            }
         }
     }
 }
