@@ -1342,9 +1342,7 @@ data class LocalDevice internal constructor(
      *
      * @return 编码后的路径。
      */
-    @Deprecated("New version of DDMLib do not need this.",
-        ReplaceWith("Unit")
-    )
+    @Deprecated("New version of DDMLib do not need this.", ReplaceWith("Unit"))
     private fun String.toDDMLibPath(): String =
         String(this.toByteArray(Charsets.UTF_8), Charsets.ISO_8859_1)
 }
