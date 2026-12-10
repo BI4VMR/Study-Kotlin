@@ -13,7 +13,12 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.ADBErrors
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper.getExecutableName
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.TerminalUtil
@@ -653,13 +658,12 @@ object ADBCLIUtil {
     @JvmOverloads
     @Throws(IOException::class, InterruptedException::class)
     fun screenshot(sn: String, displayID: String? = null): ByteArray {
-        val cmdArray = arrayOf(
-            "adb", "exec-out",
-            "screencap",
-            if (displayID != null) "-d ${getDisplayUniqueIndex(sn, displayID)}" else "",
-            "-p"
-        )
-        val cmd = cmdArray.joinToString(" ")
+        val cmds = mutableListOf("adb", "exec-out", "screencap")
+        if (displayID != null) {
+            cmds.add("-d ${getDisplayUniqueIndex(sn, displayID)}")
+        }
+        cmds.add("-p")
+        val cmd = cmds.joinToString(" ")
 
         val process = run(sn, cmd, false)
         // 丢弃错误输出，防止阻塞其他线程。
@@ -687,13 +691,12 @@ object ADBCLIUtil {
     @JvmOverloads
     @Throws(IOException::class, InterruptedException::class)
     fun screenshot(sn: String, file: File, displayID: String? = null) {
-        val cmdArray = arrayOf(
-            "adb", "exec-out",
-            "screencap",
-            if (displayID != null) "-d ${getDisplayUniqueIndex(sn, displayID)}" else "",
-            "-p"
-        )
-        val cmd = cmdArray.joinToString(" ")
+        val cmds = mutableListOf("adb", "exec-out", "screencap")
+        if (displayID != null) {
+            cmds.add("-d ${getDisplayUniqueIndex(sn, displayID)}")
+        }
+        cmds.add("-p")
+        val cmd = cmds.joinToString(" ")
 
         val process = run(sn, cmd, false)
         // 丢弃错误输出，防止阻塞其他线程。
@@ -840,7 +843,8 @@ object ADBCLIUtil {
      * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
-    @Throws(ADBException::class, IOException::class, InterruptedException::class)
+    @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun openSettings(sn: String) {
         val cmd = "am start -a android.settings.SETTINGS"
         val output = runForText(sn, cmd, true)
@@ -857,7 +861,8 @@ object ADBCLIUtil {
      * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
-    @Throws(ADBException::class, IOException::class, InterruptedException::class)
+    @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun openDevelopmentSettings(sn: String) {
         val cmd = "am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
         val output = runForText(sn, cmd, true)
@@ -886,14 +891,14 @@ object ADBCLIUtil {
     @JvmStatic
     @Throws(IOException::class, InterruptedException::class)
     fun pushFile(sn: String, local: File, remote: String): Boolean {
-        val cmdArray = arrayOf(
+        val cmds = arrayOf(
             getExecutableName(),
             "-s", sn,
             "push",
             local.absolutePath, remote
         )
 
-        val status = CLIUtil.runForStatus(*cmdArray)
+        val status = CLIUtil.runForStatus(*cmds)
         return CLIUtil.isSuccess(status)
     }
 
@@ -912,14 +917,14 @@ object ADBCLIUtil {
     @JvmStatic
     @Throws(IOException::class, InterruptedException::class)
     fun pullFile(sn: String, remote: String, local: File): Boolean {
-        val cmdArray = arrayOf(
+        val cmds = arrayOf(
             getExecutableName(),
             "-s", sn,
             "pull",
             remote, local.absolutePath
         )
 
-        val status = CLIUtil.runForStatus(*cmdArray)
+        val status = CLIUtil.runForStatus(*cmds)
         return CLIUtil.isSuccess(status)
     }
 
@@ -947,7 +952,7 @@ object ADBCLIUtil {
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
-    @Throws(ADBException::class, IOException::class, InterruptedException::class)
+    @Throws(IOException::class, InterruptedException::class)
     fun remount(sn: String) {
         // 该命令状态码始终为成功，因此需要通过输出文本判断是否成功。
         val output = CLIUtil.runForText(
@@ -995,15 +1000,16 @@ object ADBCLIUtil {
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
+    @JvmOverloads
     @Throws(IOException::class, InterruptedException::class)
     fun startRemoteControl(sn: String, port: Int = 5555): Boolean {
-        val cmdArray = arrayOf(
+        val cmds = arrayOf(
             getExecutableName(),
             "-s", sn,
             "tcpip", port.toString()
         )
 
-        val status = CLIUtil.runForStatus(*cmdArray)
+        val status = CLIUtil.runForStatus(*cmds)
         return CLIUtil.isSuccess(status)
     }
 
@@ -1018,13 +1024,13 @@ object ADBCLIUtil {
     @JvmStatic
     @Throws(IOException::class, InterruptedException::class)
     fun stopRemoteControl(sn: String): Boolean {
-        val cmdArray = arrayOf(
+        val cmds = arrayOf(
             getExecutableName(),
             "-s", sn,
             "usb"
         )
 
-        val status = CLIUtil.runForStatus(*cmdArray)
+        val status = CLIUtil.runForStatus(*cmds)
         return CLIUtil.isSuccess(status)
     }
 
@@ -1041,7 +1047,7 @@ object ADBCLIUtil {
     @JvmStatic
     @Throws(IOException::class, InterruptedException::class)
     fun startForward(sn: String, pcPort: Int, devicePort: Int): Boolean {
-        val cmdArray = arrayOf(
+        val cmds = arrayOf(
             getExecutableName(),
             "-s", sn,
             "forward",
@@ -1049,7 +1055,7 @@ object ADBCLIUtil {
             "tcp:$devicePort"
         )
 
-        val status = CLIUtil.runForStatus(*cmdArray)
+        val status = CLIUtil.runForStatus(*cmds)
         return CLIUtil.isSuccess(status)
     }
 
@@ -1065,7 +1071,7 @@ object ADBCLIUtil {
     @JvmStatic
     @Throws(IOException::class, InterruptedException::class)
     fun stopForward(sn: String, pcPort: Int): Boolean {
-        val cmdArray = arrayOf(
+        val cmds = arrayOf(
             getExecutableName(),
             "-s", sn,
             "forward",
@@ -1073,7 +1079,7 @@ object ADBCLIUtil {
             "tcp:$pcPort"
         )
 
-        val status = CLIUtil.runForStatus(*cmdArray)
+        val status = CLIUtil.runForStatus(*cmds)
         return CLIUtil.isSuccess(status)
     }
 
@@ -1090,14 +1096,14 @@ object ADBCLIUtil {
     @JvmStatic
     @Throws(IOException::class, InterruptedException::class)
     fun startForward(sn: String, pcEndPoint: String, deviceEndPoint: String): Boolean {
-        val cmdArray = arrayOf(
+        val cmds = arrayOf(
             getExecutableName(),
             "-s", sn,
             "forward",
             pcEndPoint, deviceEndPoint
         )
 
-        val status = CLIUtil.runForStatus(*cmdArray)
+        val status = CLIUtil.runForStatus(*cmds)
         return CLIUtil.isSuccess(status)
     }
 
@@ -1113,14 +1119,14 @@ object ADBCLIUtil {
     @JvmStatic
     @Throws(IOException::class, InterruptedException::class)
     fun stopForward(sn: String, pcEndPoint: String): Boolean {
-        val cmdArray = arrayOf(
+        val cmds = arrayOf(
             getExecutableName(),
             "-s", sn,
             "forward",
             "--remove", pcEndPoint
         )
 
-        val status = CLIUtil.runForStatus(*cmdArray)
+        val status = CLIUtil.runForStatus(*cmds)
         return CLIUtil.isSuccess(status)
     }
 
@@ -1135,13 +1141,13 @@ object ADBCLIUtil {
     @JvmStatic
     @Throws(IOException::class, InterruptedException::class)
     fun cleanForward(sn: String): Boolean {
-        val cmdArray = arrayOf(
+        val cmds = arrayOf(
             getExecutableName(),
             "-s", sn,
             "forward", "--remove-all"
         )
 
-        val status = CLIUtil.runForStatus(*cmdArray)
+        val status = CLIUtil.runForStatus(*cmds)
         return CLIUtil.isSuccess(status)
     }
 
@@ -1159,6 +1165,7 @@ object ADBCLIUtil {
      * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @JvmStatic
     @JvmOverloads
     @Throws(IOException::class, InterruptedException::class)
     fun listPackages(sn: String, type: PackageType = PackageType.ALL): List<String> {
@@ -1175,16 +1182,17 @@ object ADBCLIUtil {
      * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
-    @Throws(ADBException::class, IOException::class, InterruptedException::class)
+    @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun installPackage(sn: String, file: File) {
-        val cmdArray = arrayOf(
+        val cmds = arrayOf(
             getExecutableName(),
             "-s", sn,
             "install", "-r", "-t",
             file.absolutePath
         )
 
-        val error = CLIUtil.runForError(*cmdArray)
+        val error = CLIUtil.runForError(*cmds)
         // 返回非空文本表示出现错误
         if (error.isNotBlank()) {
             throw ADBException(ADBErrors.UNKNOWN.code, error.removePrefix("adb: "))
@@ -1200,7 +1208,8 @@ object ADBCLIUtil {
      * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
-    @Throws(ADBException::class, IOException::class, InterruptedException::class)
+    @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
     fun installPackage(sn: String, path: String) {
         val error = runForError(sn, "pm install -r -t '$path'")
         // 返回非空文本表示出现错误
@@ -1222,16 +1231,18 @@ object ADBCLIUtil {
      */
     @JvmStatic
     @JvmOverloads
-    @Throws(ADBException::class, IOException::class, InterruptedException::class)
+    @Throws(IOException::class, InterruptedException::class)
     fun uninstallPackage(sn: String, packageName: String, userID: String? = null, keepData: Boolean = false) {
-        val cmdArray = arrayOf(
-            "pm", "uninstall",
-            if (keepData) "-k" else "",
-            if (userID != null) "--user" else "",
-            userID ?: "",
-            "'$packageName'"
-        )
-        val cmd = cmdArray.joinToString(" ")
+        val cmds = mutableListOf("pm", "uninstall")
+        if (keepData) {
+            cmds.add("-k")
+        }
+        if (userID != null) {
+            cmds.add("--user")
+            cmds.add(userID)
+        }
+        cmds.add("'$packageName'")
+        val cmd = cmds.joinToString(" ")
 
         val error = runForError(sn, cmd)
         // 返回非空文本表示出现错误
@@ -1252,15 +1263,15 @@ object ADBCLIUtil {
      */
     @JvmStatic
     @JvmOverloads
-    @Throws(ADBException::class, IOException::class, InterruptedException::class)
+    @Throws(IOException::class, InterruptedException::class)
     fun enablePackage(sn: String, packageName: String, userID: String? = null) {
-        val cmdArray = arrayOf(
-            "pm", "enable",
-            if (userID != null) "--user" else "",
-            userID ?: "",
-            "'$packageName'"
-        )
-        val cmd = cmdArray.joinToString(" ")
+        val cmds = mutableListOf("pm", "enable")
+        if (userID != null) {
+            cmds.add("--user")
+            cmds.add(userID)
+        }
+        cmds.add("'$packageName'")
+        val cmd = cmds.joinToString(" ")
 
         val error = runForError(sn, cmd)
         // 返回非空文本表示出现错误
@@ -1283,16 +1294,16 @@ object ADBCLIUtil {
      */
     @JvmStatic
     @JvmOverloads
-    @Throws(ADBException::class, IOException::class, InterruptedException::class)
+    @Throws(IOException::class, InterruptedException::class)
     fun disablePackage(sn: String, packageName: String, userID: String? = null) {
         try {
-            val cmdArray = arrayOf(
-                "pm", "disable",
-                if (userID != null) "--user" else "",
-                userID ?: "",
-                "'$packageName'"
-            )
-            val cmd = cmdArray.joinToString(" ")
+            val cmds = mutableListOf("pm", "disable")
+            if (userID != null) {
+                cmds.add("--user")
+                cmds.add(userID)
+            }
+            cmds.add("'$packageName'")
+            val cmd = cmds.joinToString(" ")
 
             val error = runForError(sn, cmd)
             // 返回非空文本表示出现错误
@@ -1301,13 +1312,13 @@ object ADBCLIUtil {
             }
         } catch (_: ADBException) {
             // `disable-user` 是较新版本提供的命令，对于多用户系统如果 `disable` 命令执行失败，则尝试使用该命令。
-            val cmdArray = arrayOf(
-                "pm", "disable-user",
-                if (userID != null) "--user" else "",
-                userID ?: "",
-                "'$packageName'"
-            )
-            val cmd = cmdArray.joinToString(" ")
+            val cmds = mutableListOf("pm", "disable-user")
+            if (userID != null) {
+                cmds.add("--user")
+                cmds.add(userID)
+            }
+            cmds.add("'$packageName'")
+            val cmd = cmds.joinToString(" ")
 
             val error = runForError(sn, cmd)
             // 返回非空文本表示出现错误

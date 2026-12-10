@@ -52,6 +52,7 @@ enum class ADBErrors(
          * @param[code] 编码。
          * @return 枚举。若没有匹配的项，默认返回 [UNKNOWN]。
          */
+        @JvmStatic
         fun fromCode(code: Int): ADBErrors =
             entries.find { it.code == code } ?: UNKNOWN
     }

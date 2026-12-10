@@ -10,11 +10,6 @@ plugins {
     alias(privateLibJava.plugins.publish.private)
 }
 
-tasks.withType<Test> {
-    // 连接 Gradle 测试任务与 JUnit 工具
-    useJUnitPlatform()
-}
-
 dependencies {
     /* 工程组件 */
     // 本地调试
@@ -28,7 +23,7 @@ dependencies {
 
     /* 外部组件 */
     implementation(libJava.slf4j.api)
-    implementation(libKotlin.ktx.coroutines.core)
+    api(libKotlin.ktx.coroutines.core)
 
 
     /* 测试组件 */
@@ -38,6 +33,11 @@ dependencies {
     testImplementation(libJava.junit5.launcher)
     // Jupiter（JUnit5 引擎的实现）
     testImplementation(libJava.junit5.jupiter)
+}
+
+tasks.withType<Test> {
+    // 连接 Gradle 测试任务与 JUnit 工具
+    useJUnitPlatform()
 }
 
 javaVersionConfig {

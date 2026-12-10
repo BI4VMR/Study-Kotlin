@@ -177,6 +177,7 @@ object ADBOutputParser {
      * @param[sn] 设备序列号。
      * @return 地址。
      */
+    @JvmStatic
     fun getRemoteDeviceHost(sn: String): String {
         return sn.substringBefore(':')
     }
@@ -189,6 +190,7 @@ object ADBOutputParser {
      * @param[sn] 设备序列号。
      * @return 地址。
      */
+    @JvmStatic
     fun getRemoteDevicePort(sn: String): Int {
         return sn.substringAfter(':').toIntOrNull() ?: 5555
     }
@@ -207,6 +209,7 @@ object ADBOutputParser {
      * @param[input] 命令输出内容。
      * @return `true` 表示连接成功，`false` 表示连接失败。
      */
+    @JvmStatic
     fun isRemoteDeviceConnected(input: String): Boolean {
         return deviceConnectedRegex.containsMatchIn(input.trim().lowercase())
     }
@@ -409,6 +412,7 @@ object ADBOutputParser {
      * @param[uniqueID] 物理 ID 。
      * @return 索引编号。
      */
+    @JvmStatic
     fun parseDisplayUniqueIndex(uniqueID: String): String {
         return uniqueID.substringAfter(":")
     }
@@ -426,6 +430,7 @@ object ADBOutputParser {
      * @param[input] 命令输出。
      * @return 分辨率信息。若解析失败则返回空值。
      */
+    @JvmStatic
     fun parseWMSize(input: List<String>): DisplaySize? {
         var physical: MatchResult? = null
         var override: MatchResult? = null
@@ -472,6 +477,7 @@ object ADBOutputParser {
      * @param[input] 命令输出。
      * @return 像素密度信息。若解析失败则返回空值。
      */
+    @JvmStatic
     fun parseWMDensity(input: List<String>): DisplayDensity? {
         var physical: MatchResult? = null
         var override: MatchResult? = null
@@ -528,6 +534,7 @@ object ADBOutputParser {
      * @param[input] 命令输出。
      * @return Activity 列表。
      */
+    @JvmStatic
     fun parseDumpActivities(input: List<String>): List<ActivityInfo> {
         val results = mutableListOf<ActivityInfo>()
 
@@ -631,6 +638,7 @@ object ADBOutputParser {
      * @param[input] 原始命令内容（分行）。
      * @return Window 列表。
      */
+    @JvmStatic
     fun parseDumpWindows(input: List<String>): List<WindowInfo> {
         val results = mutableListOf<WindowInfo>()
 
@@ -735,6 +743,7 @@ object ADBOutputParser {
      * @param[input] 命令输出内容。
      * @return 焦点信息。
      */
+    @JvmStatic
     fun parseGlobalFocusInfo(input: List<String>): FocusInfo {
         // 各屏幕的焦点信息，键为屏幕 ID。
         val displayInfos = mutableMapOf<String, FocusInfo>()
@@ -806,6 +815,7 @@ object ADBOutputParser {
      *
      * @return 包名列表。
      */
+    @JvmStatic
     fun parsePMListPackageOutput(input: List<String>): List<String> {
         val list = mutableListOf<String>()
         input.forEach { line ->

@@ -13,6 +13,7 @@ import net.bi4vmr.tool.kotlin.external.adb.model.LocalDevice
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.io.File
+import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -386,7 +387,7 @@ object ADBController {
     @JvmStatic
     fun getDevices(): List<LocalDevice> {
         val list = synchronized(lock) {
-            deviceList
+            deviceList.toList()
         }
         return list.sortedBy { it.getSN() }
     }
@@ -416,11 +417,15 @@ object ADBController {
      * 连接远程设备。
      *
      * @param[ip] 设备 IP 地址。
+     * @param[port] 设备端口。
      * @throws[IllegalArgumentException] 端口号超出范围。
      * @throws[IllegalStateException] 连接失败。错误信息可通过异常消息读取。
+     * @throws[IOException]          进程启动失败。例如：命令的可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun connectRemoteDevice(ip: String, port: Int = 5555) {
         logger.debug("ConnectRemoteDevice. IP:[{}] Port:[{}]", ip, port)
         if (port !in 1..65535) {
@@ -429,9 +434,9 @@ object ADBController {
         }
 
         // DDM 库只能发送 ADB Shell 命令，此处直接调用 CLI 连接设备，因此不需要判断 DDM 库的状态。
-        val cmd = "adb connect $ip:$port"
-        val output = CLIUtil.runForText(cmd, true, StandardCharsets.UTF_8.name())
-            ?: throw IllegalStateException("CLI output is NULL! CMD:[$cmd]")
+        val cmds = arrayOf(ADBExecutableHelper.getExecutableName(), "connect", "$ip:$port")
+        val output = CLIUtil.runForText(cmds, true, StandardCharsets.UTF_8.name())
+            ?: throw IllegalStateException("CLI output is NULL! CMD:[${cmds.joinToString(" ")}]")
         if (!ADBOutputParser.isRemoteDeviceConnected(output)) {
             throw IllegalStateException(output.trim())
         }
@@ -441,19 +446,23 @@ object ADBController {
      * 断开远程设备。
      *
      * @param[ip] 设备 IP 地址。
-     * @return `true` 表示断开成功； `false` 表示断开失败。
+     * @param[port] 设备端口。
+     * @throws[IllegalArgumentException] 端口号超出范围。
+     * @throws[IOException]          进程启动失败。例如：命令的可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmStatic
     @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
     fun disconnectRemoteDevice(ip: String, port: Int = 5555) {
         logger.debug("DisconnectRemoteDevice. IP:[{}] Port:[{}]", ip, port)
         if (port !in 1..65535) {
             logger.warn("DisconnectRemoteDevice - Port must be in [1, 65535], ignore.")
-            return
+            throw IllegalArgumentException("Port must be in [1, 65535], ignore.")
         }
 
-        val cmd = "adb disconnect $ip:$port"
-        val output = CLIUtil.runForText(cmd)
+        val cmds = arrayOf(ADBExecutableHelper.getExecutableName(), "disconnect", "$ip:$port")
+        val output = CLIUtil.runForText(cmds, true, StandardCharsets.UTF_8.name())
         logger.info("DisconnectRemoteDevice - CLIOutput:[{}]", output)
     }
 

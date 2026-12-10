@@ -15,7 +15,7 @@ abstract class ADBScreenRecordListener {
     private var stopped: Boolean = false
 
     // 取消任务回调，由录屏方法内部设置。
-    private var stopNotifier: (() -> Unit)? = null
+    private var stopNotifier: Runnable? = null
 
 
     /**
@@ -59,7 +59,7 @@ abstract class ADBScreenRecordListener {
             stopNotifier
         }
 
-        notifier?.invoke()
+        notifier?.run()
     }
 
     /**
@@ -72,7 +72,7 @@ abstract class ADBScreenRecordListener {
      *
      * 仅供录屏方法内部使用，用户无需调用。
      */
-    fun setStopNotifier(stopNotifier: () -> Unit) {
+    fun setStopNotifier(stopNotifier: Runnable) {
         val hasStopped = synchronized(this) {
             this.stopNotifier = stopNotifier
             stopped
@@ -80,7 +80,7 @@ abstract class ADBScreenRecordListener {
 
         // 注册时立即回调，防止用户先发出停止指令才开始录制导致无法停止。
         if (hasStopped) {
-            stopNotifier.invoke()
+            stopNotifier.run()
         }
     }
 }

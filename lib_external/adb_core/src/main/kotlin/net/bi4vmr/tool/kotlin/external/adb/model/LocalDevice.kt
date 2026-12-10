@@ -28,7 +28,6 @@ import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminals
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
-import java.nio.charset.StandardCharsets
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -43,7 +42,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * @author bi4vmr@outlook.com
  * @since 1.0.0
  */
-data class LocalDevice(
+@ConsistentCopyVisibility
+data class LocalDevice internal constructor(
 
     /**
      * 设备状态。
@@ -390,6 +390,7 @@ data class LocalDevice(
      * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @JvmOverloads
     @Throws(IOException::class, InterruptedException::class)
     fun getDisplaySize(displayID: String = "0"): DisplaySize? =
         ADBCLIUtil.getDisplaySize(getSN(), displayID)
@@ -585,6 +586,7 @@ data class LocalDevice(
      * @param[dir] 父节点。若为空值表示使用根节点。
      * @return 文件节点数组。
      */
+    @JvmOverloads
     fun listFiles(dir: FileListingService.FileEntry? = null): Array<FileListingService.FileEntry> {
         val fService = ddmDevice.fileListingService
         val target = dir ?: fService.root
@@ -608,6 +610,7 @@ data class LocalDevice(
      * @throws[SyncException] 传输失败或用户取消任务。具体错误类型可通过 [SyncException.SyncError] 获取。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @JvmOverloads
     fun pushFile(
         local: String,
         remote: String,
@@ -753,6 +756,7 @@ data class LocalDevice(
      * @throws[SyncException] 传输失败或用户取消推送。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @JvmOverloads
     fun pushFolder(local: String, remote: String, listener: ADBFolderTransferListener? = null) {
         /* 参数校验 */
         if (local.isBlank()) {
@@ -883,6 +887,7 @@ data class LocalDevice(
      * @throws[SyncException] 传输失败或用户取消任务。具体错误类型可通过 [SyncException.SyncError] 获取。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @JvmOverloads
     fun pullFile(remote: String, local: String, listener: ADBFileTransferListener? = null) {
         /* 参数校验 */
         if (remote.isBlank()) {
@@ -1020,6 +1025,7 @@ data class LocalDevice(
      * @throws[SyncException] 传输失败或用户取消任务。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
+    @JvmOverloads
     fun pullFolder(remote: String, local: String, listener: ADBFolderTransferListener? = null) {
         /* 参数校验 */
         if (remote.isBlank()) {
@@ -1336,6 +1342,9 @@ data class LocalDevice(
      *
      * @return 编码后的路径。
      */
+    @Deprecated("New version of DDMLib do not need this.",
+        ReplaceWith("Unit")
+    )
     private fun String.toDDMLibPath(): String =
-        String(this.toByteArray(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1)
+        String(this.toByteArray(Charsets.UTF_8), Charsets.ISO_8859_1)
 }

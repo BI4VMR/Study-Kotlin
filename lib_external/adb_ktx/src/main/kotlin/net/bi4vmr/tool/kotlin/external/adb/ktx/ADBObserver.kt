@@ -32,6 +32,8 @@ class ADBObserver {
 
     /**
      * ADB 服务状态（内部）。
+     *
+     * @see[serviceStateFlow]
      */
     private val _serviceStateFlow: MutableStateFlow<ServiceState> = MutableStateFlow(ServiceState.INIT)
 
@@ -42,6 +44,8 @@ class ADBObserver {
 
     /**
      * ADB 服务错误（内部）。
+     *
+     * @see[serviceErrorFlow]
      */
     private val _serviceErrorFlow: MutableStateFlow<Exception?> = MutableStateFlow(null)
 
@@ -50,7 +54,7 @@ class ADBObserver {
      *
      * ADB 服务初始化失败时的错误信息，如果为空表示没有错误出现。
      */
-    val serviceErrorStateFlow: StateFlow<Exception?> = _serviceErrorFlow
+    val serviceErrorFlow: StateFlow<Exception?> = _serviceErrorFlow
 
     /**
      * ADB 设备列表。
@@ -91,6 +95,7 @@ class ADBObserver {
      *
      * 停止监听相关状态，若要恢复监听可以再次调用 [init] 方法。
      */
+    @Synchronized
     fun terminate() {
         logger.debug("Terminate.")
         if (!initialized) {
@@ -114,11 +119,15 @@ class ADBObserver {
     private val serviceListener = object : ADBServiceListener {
 
         override fun onStateChange(state: ServiceState) {
-            _serviceStateFlow.value = state
+            if (initialized) {
+                _serviceStateFlow.value = state
+            }
         }
 
         override fun onInitFail(error: Exception?) {
-            _serviceErrorFlow.value = error
+            if (initialized) {
+                _serviceErrorFlow.value = error
+            }
         }
     }
 
@@ -128,7 +137,9 @@ class ADBObserver {
     private val eventListener = object : ADBDeviceListener {
 
         override fun onDeviceListChange(devices: List<ADBDevice>) {
-            _devicesFlow.value = ADBController.getDevices()
+            if (initialized) {
+                _devicesFlow.value = ADBController.getDevices()
+            }
         }
     }
 }

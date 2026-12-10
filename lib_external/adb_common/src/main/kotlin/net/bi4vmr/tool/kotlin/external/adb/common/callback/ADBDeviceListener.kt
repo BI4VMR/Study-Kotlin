@@ -17,6 +17,7 @@ interface ADBDeviceListener {
      *
      * @param[devices] 设备列表。
      */
+    @JvmSuppressWildcards
     fun onDeviceListChange(devices: List<ADBDevice>) {
         // 默认不作任何操作
     }

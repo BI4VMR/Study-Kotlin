@@ -15,7 +15,7 @@ abstract class ADBFolderTransferListener {
     private var cancelled: Boolean = false
 
     // 取消任务回调，由文件传输方法内部设置。
-    private var cancelNotifier: (() -> Unit)? = null
+    private var cancelNotifier: Runnable? = null
 
 
     /**
@@ -80,7 +80,7 @@ abstract class ADBFolderTransferListener {
             cancelNotifier
         }
 
-        notifier?.invoke()
+        notifier?.run()
     }
 
     /**
@@ -95,7 +95,7 @@ abstract class ADBFolderTransferListener {
      *
      * 仅供文件传输方法内部使用，用户无需调用。
      */
-    fun setCancelNotifier(cancelNotifier: () -> Unit) {
+    fun setCancelNotifier(cancelNotifier: Runnable) {
         val hasCancelled = synchronized(this) {
             this.cancelNotifier = cancelNotifier
             cancelled
@@ -103,7 +103,7 @@ abstract class ADBFolderTransferListener {
 
         // 注册时立即回调，防止用户先设置取消任务才开始导致无法取消。
         if (hasCancelled) {
-            cancelNotifier.invoke()
+            cancelNotifier.run()
         }
     }
 }

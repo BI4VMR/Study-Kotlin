@@ -8,7 +8,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.ADBErrors
  * @author bi4vmr@outlook.com
  * @since 1.0.0
  */
-class ADBException(
+class ADBException @JvmOverloads constructor(
 
     /**
      * 异常编码。
@@ -21,4 +21,4 @@ class ADBException(
      * 异常消息。
      */
     message: String = ADBErrors.UNKNOWN.message
-) : Exception(message)
+) : RuntimeException(message)

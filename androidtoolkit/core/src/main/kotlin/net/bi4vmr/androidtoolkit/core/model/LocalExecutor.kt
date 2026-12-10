@@ -66,7 +66,7 @@ object LocalExecutor : ADBExecutor {
 
     override fun getStateFlow(): StateFlow<ServiceState> = adbObserver.serviceStateFlow
 
-    override fun getExceptionFlow(): StateFlow<Exception?> = adbObserver.serviceErrorStateFlow
+    override fun getExceptionFlow(): StateFlow<Exception?> = adbObserver.serviceErrorFlow
 
     override fun getDevicesFlow(): StateFlow<List<ADBDevice>> = adbObserver.devicesFlow
 

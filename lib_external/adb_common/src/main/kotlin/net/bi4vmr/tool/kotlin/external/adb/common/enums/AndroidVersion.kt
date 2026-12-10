@@ -15,20 +15,23 @@ enum class AndroidVersion(
      *
      * 例如：`8.1`、`16.1`、`17`。
      */
+    @get:JvmName("getVersion")
     val version: String,
 
     /**
-     * API Level。
+     * 完整 API Level。
      *
      * 早期版本为整数，例如：Android 10 对应 `27`；自从 Android 16 开始可能带有子版本号，例如：`36.1`、`37.0`。
      */
-    val apiLevel: String,
+    @get:JvmName("getAPILevelFull")
+    val apiLevelFull: String,
 
     /**
      * 标准名称。
      *
      * 例如：`Android 8.0`。
      */
+    @get:JvmName("getStandardName")
     val standardName: String,
 
     /**
@@ -36,8 +39,10 @@ enum class AndroidVersion(
      *
      * 例如：`Oreo`、`Pie`、`Tiramisu`。
      */
+    @get:JvmName("getCodeName")
     val codeName: String
 ) {
+
     /**
      * 未知版本。
      */
@@ -46,7 +51,7 @@ enum class AndroidVersion(
     /**
      * Android 1.0。
      */
-    V_1_0("1.0", "1", "Android 1.0", "Base"),
+    V_1_0("1", "1", "Android 1.0", "Base"),
 
     /**
      * Android 1.1。
@@ -66,7 +71,7 @@ enum class AndroidVersion(
     /**
      * Android 2.0。
      */
-    V_2_0("2.0", "5", "Android 2.0", "Eclair"),
+    V_2_0("2", "5", "Android 2.0", "Eclair"),
 
     /**
      * Android 2.0.1。
@@ -96,7 +101,7 @@ enum class AndroidVersion(
     /**
      * Android 3.0。
      */
-    V_3_0("3.0", "11", "Android 3.0", "Honeycomb"),
+    V_3_0("3", "11", "Android 3.0", "Honeycomb"),
 
     /**
      * Android 3.1。
@@ -111,7 +116,7 @@ enum class AndroidVersion(
     /**
      * Android 4.0。
      */
-    V_4_0("4.0", "14", "Android 4.0", "Ice Cream Sandwich"),
+    V_4_0("4", "14", "Android 4.0", "Ice Cream Sandwich"),
 
     /**
      * Android 4.0.3。
@@ -148,7 +153,7 @@ enum class AndroidVersion(
     /**
      * Android 5.0。
      */
-    V_5_0("5.0", "21", "Android 5.0", "Lollipop"),
+    V_5_0("5", "21", "Android 5.0", "Lollipop"),
 
     /**
      * Android 5.1。
@@ -158,12 +163,12 @@ enum class AndroidVersion(
     /**
      * Android 6.0。
      */
-    V_6_0("6.0", "23", "Android 6.0", "Marshmallow"),
+    V_6_0("6", "23", "Android 6.0", "Marshmallow"),
 
     /**
      * Android 7.0。
      */
-    V_7_0("7.0", "24", "Android 7.0", "Nougat"),
+    V_7_0("7", "24", "Android 7.0", "Nougat"),
 
     /**
      * Android 7.1。
@@ -173,12 +178,12 @@ enum class AndroidVersion(
     /**
      * Android 8.0。
      */
-    V_8_0("8.0", "26", "Android 8.0", "Oreo"),
+    V_8_0("8", "26", "Android 8.0", "Oreo"),
 
     /**
      * Android 8.1。
      */
-    V_8_1("8.1.0", "27", "Android 8.1", "Oreo"),
+    V_8_1("8.1", "27", "Android 8.1", "Oreo"),
 
     /**
      * Android 9。
@@ -235,10 +240,26 @@ enum class AndroidVersion(
     /**
      * Android 17。
      */
-    V_17("17", "37.0", "Android 17", "Cinnamon Bun");
+    V_17("17", "37", "Android 17", "Cinnamon Bun");
+
+
+    /**
+     * 主要 API Level。
+     *
+     * 仅包含主版本号的整数部分，例如：`36`、`37`。完整版本请使用 [apiLevelFull]。
+     */
+    @get:JvmName("getAPILevel")
+    val apiLevel: String
+        get() = apiLevelFull.substringBefore('.')
 
 
     companion object {
+
+        /**
+         * 数字点分格式的版本号，例如：`8.1.0`、`12`。
+         */
+        private val NUMERIC_VERSION_REGEX = Regex("""^\d+(\.\d+)*$""")
+
 
         /**
          * 根据版本号查找枚举。
@@ -246,7 +267,10 @@ enum class AndroidVersion(
          * @param[input] Android 版本号。
          * @return 枚举。未匹配时将返回空值。
          */
-        fun fromVersion(input: String): AndroidVersion = entries.firstOrNull { it.version == input } ?: UNKNOWN
+        fun fromVersion(input: String): AndroidVersion {
+            val target = normalizeVersion(input)
+            return entries.firstOrNull { normalizeVersion(it.version) == target } ?: UNKNOWN
+        }
 
         /**
          * 根据 API Level 查找枚举。
@@ -254,7 +278,32 @@ enum class AndroidVersion(
          * @param[input] API Level。
          * @return 枚举。未匹配时将返回空值。
          */
-        fun fromAPILevel(input: String): AndroidVersion = entries.firstOrNull { it.apiLevel == input } ?: UNKNOWN
+        fun fromAPILevel(input: String): AndroidVersion {
+            val target = normalizeVersion(input)
+            return entries.firstOrNull { normalizeVersion(it.apiLevelFull) == target } ?: UNKNOWN
+        }
+
+
+        /**
+         * 归一化版本号，移除末尾多余的 `.0` 段。
+         *
+         * 例如：`8.0` 返回 `8`、`36.1` 返回 `36.1`、`37.0` 返回 `37`；非数字点分格式原样返回。
+         *
+         * @param[level] API Level。
+         * @return 归一化后的 API Level。
+         */
+        private fun normalizeVersion(level: String): String {
+            if (!NUMERIC_VERSION_REGEX.matches(level)) {
+                return level
+            }
+
+            val parts = level.split('.')
+            var end = parts.size
+            while (end > 1 && parts[end - 1] == "0") {
+                end--
+            }
+            return parts.subList(0, end).joinToString(".")
+        }
     }
 
 
@@ -270,8 +319,8 @@ enum class AndroidVersion(
      * @return 完整版本号。例如：`27` 返回 `2700000`，`36.1` 返回 `3600001`。
      */
     fun getAPILevelFull(): Int {
-        val major = apiLevel.substringBefore('.').toInt()
-        val minor = apiLevel.substringAfter('.', "0").toInt()
+        val major = apiLevel.toInt()
+        val minor = apiLevelFull.substringAfter('.', "0").toInt()
         return major * 100000 + minor
     }
 
