@@ -5,20 +5,10 @@ package net.bi4vmr.androidtoolkit.ui.files
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
 import net.bi4vmr.androidtoolkit.core.LogicManager
-import net.bi4vmr.androidtoolkit.core.model.DeviceFile
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
+import java.io.File
 
 /**
  * ViewModel : 文件管理页面。
@@ -45,7 +35,7 @@ class FilesPageViewModel(
         data class Error(val path: String) : ListState
 
         /** 加载成功。 */
-        data class Success(val files: List<DeviceFile>) : ListState
+        data class Success(val files: List<FileNode>) : ListState
     }
 
     private val backStack: ArrayDeque<String> = ArrayDeque()
@@ -146,6 +136,20 @@ class FilesPageViewModel(
 
     fun refresh() {
         refreshTrigger.update { it + 1 }
+    }
+
+    suspend fun pullFile(file: FileNode) {
+        val outputDir = logicManager.getOutputPath()
+        val localFile = File(outputDir, file.name)
+        val device = logicManager.getSelectedDevice() ?: return
+        val executor = logicManager.getSelectedExecutor()
+        executor.pullFile(device.getSN(), file.path, localFile.absolutePath, listener = null)
+    }
+
+    suspend fun pushFile(localPath: String, remoteDir: FileNode) {
+        val device = logicManager.getSelectedDevice() ?: return
+        val executor = logicManager.getSelectedExecutor()
+        executor.pushFile(device.getSN(), localPath, remoteDir.path, listener = null)
     }
 
     private fun updateHistoryState() {

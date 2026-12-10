@@ -47,10 +47,10 @@ data class FileNode(
     /**
      * 文件大小。
      *
-     * 单位：字节。特数值 `-1` 表示解析失败。
+     * 单位：字节。特殊值 `-1` 表示解析失败。
      */
     @get:JvmName("getSize")
-    val size: Int = -1,
+    val size: Long = -1,
 
     /**
      * 修改时间。
@@ -59,6 +59,14 @@ data class FileNode(
      */
     @get:JvmName("getUserID")
     val dateTime: String = "",
+
+    /**
+     * 链接目标。
+     *
+     * 仅在类型为 [FileNodeType.LINK] 时有效，若解析失败或不是链接则为空字符串。
+     */
+    @get:JvmName("getLinkTarget")
+    val linkTarget: String = ""
 ) {
 
     /**

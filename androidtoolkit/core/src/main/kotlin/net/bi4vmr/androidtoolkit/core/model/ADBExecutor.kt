@@ -8,13 +8,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ServiceState
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.*
 import java.io.File
 
 /**
@@ -302,19 +296,26 @@ interface ADBExecutor {
      */
 
     /**
-     * 获取目录下的文件列表。
+     * 列出目录内容。
      *
      * @param[sn] 设备序列号。
-     * @param[path] 目录的绝对路径。
-     * @return 文件列表。若路径不存在或不是目录则返回空值。
+     * @param[path] 目录节点。默认值为根目录 `/`。
+     * @return 文件节点列表。
      */
-    suspend fun listFiles(sn: String, path: String): List<DeviceFile>?
+    suspend fun listFiles(sn: String, path: String = "/"): List<FileNode>
 
     suspend fun pushFile(
         sn: String,
         local: String,
         remote: String,
         refreshMediaDB: Boolean = true,
+        listener: ADBFileTransferListener? = null
+    )
+
+    suspend fun pullFile(
+        sn: String,
+        remote: String,
+        local: String,
         listener: ADBFileTransferListener? = null
     )
 

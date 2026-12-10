@@ -1,12 +1,8 @@
 package net.bi4vmr.tool.kotlin.external.adb.common.util
 
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
+import net.bi4vmr.tool.kotlin.external.adb.common.model.*
 
 /**
  * ADB 输出解析器。
@@ -167,6 +163,25 @@ object ADBOutputParser {
      * 正则表达式：窗口可见状态。
      */
     private val windowVisibleRegex = """\bisVisible=(true|false)\b""".toRegex()
+
+    /**
+     * 正则表达式：`ls -l` 命令输出中的字段分隔符。
+     *
+     * 兼容单或多个空格，以及制表符。
+     */
+    private val listFileSeparatorRegex = """\s+""".toRegex()
+
+    /**
+     * 正则表达式：`ls -l` 命令输出中的权限标记。
+     *
+     * 固定 10 个字符，部分实现可能追加 `+`（ACL）、`.`（SELinux）或 `@`（扩展属性）后缀。
+     */
+    private val listFilePermissionsRegex = """^[dlcbsp-][rwxsStT-]{9}[.+@]?$""".toRegex()
+
+    /**
+     * `ls -l` 命令输出中软链接名称与目标路径的分隔符。
+     */
+    private const val FILE_LINK_SEPARATOR = " -> "
 
 
     /**
@@ -808,6 +823,81 @@ object ADBOutputParser {
         // Android 10 及更高版本应当有 `mTopFocusedDisplayId` 指明全局焦点屏幕；若该字段不存在则返回主屏焦点；若主屏信息不存在则返回无效值。
         val display = focusedDisplayID ?: "0"
         return displayInfos[display] ?: FocusInfo()
+    }
+
+    /**
+     * 解析 `ls -al` 命令输出。
+     *
+     * 命令输出示例：
+     *
+     * ```text
+     * ls: /init: Permission denied
+     * total 2684
+     * drwxr-xr-x 22 root root 4096 2025-12-09 16:50 .
+     * drwxr-xr-x 22 root root 4096 2025-12-09 16:50 ..
+     * drwxr-xr-x  2 root root 4096 2025-12-09 16:50 acct
+     * lrwxrwxrwx  1 root root   11 2025-12-09 16:50 bin -> /system/bin
+     * -rw-r--r--  1 root root   12 2025-12-09 16:50 my file.txt
+     * ```
+     *
+     * @param[input] 命令输出内容。
+     * @param[parent] 父路径。
+     * @return 文件节点列表。
+     */
+    @JvmStatic
+    fun parseListFileOutput(input: List<String>, parent: String): List<FileNode> {
+        // 如果父路径不为根且包含尾部斜杠，则去除尾部斜杠。
+        val parentPath = parent.trimEnd('/')
+
+        val results = mutableListOf<FileNode>()
+        input.forEach { line ->
+            val trimmed = line.trim()
+            if (trimmed.isEmpty()) return@forEach
+
+            // 有效内容固定为 7 个分隔符及 8 个元素。
+            val parts = trimmed.split(listFileSeparatorRegex, limit = 8)
+            val permissions = parts.first()
+            // 拆分元素数量不足 8 或不匹配权限格式的行，属于无效信息。
+            if (parts.size < 8 || !listFilePermissionsRegex.matches(permissions)) {
+                return@forEach
+            }
+
+            // 名称部分可能包含链接信息 `名称 -> 目标路径`，稍后需要解析。
+            val rawName = parts[7]
+
+            // 判断是否为软链接
+            val isLink = (permissions[0].toString() == FileNodeType.LINK.cli)
+            // 提取文件名
+            val name = if (isLink) {
+                rawName.substringBefore(FILE_LINK_SEPARATOR)
+            } else {
+                rawName
+            }
+            // 提取链接目标
+            val linkTarget = if (isLink) {
+                rawName.substringAfter(FILE_LINK_SEPARATOR, "")
+            } else {
+                ""
+            }
+
+            // 过滤当前目录与上级目录的别名。
+            if (name.isEmpty() || name == "." || name == "..") return@forEach
+
+            results.add(
+                FileNode(
+                    name = name,
+                    parent = parentPath,
+                    owner = parts[2],
+                    group = parts[3],
+                    permissions = permissions,
+                    size = parts[4].toLongOrNull() ?: -1,
+                    dateTime = "${parts[5]} ${parts[6]}",
+                    linkTarget = linkTarget
+                )
+            )
+        }
+
+        return results
     }
 
     /**

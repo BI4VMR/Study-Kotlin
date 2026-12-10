@@ -13,12 +13,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.ADBErrors
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.*
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper.getExecutableName
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.TerminalUtil
@@ -875,6 +870,23 @@ object ADBCLIUtil {
     /*
      * ----- 文件系统 -----
      */
+
+    /**
+     * 列出目录内容。
+     *
+     * @param[sn] 设备序列号。
+     * @param[path] 目录节点。默认值为根目录 `/`。
+     * @return 文件节点列表。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
+     */
+    @JvmStatic
+    @JvmOverloads
+    @Throws(IOException::class, InterruptedException::class)
+    fun listFiles(sn: String, path: String = "/"): List<FileNode> {
+        val lines = runForLines(sn, "ls -al '$path'")
+        return ADBOutputParser.parseListFileOutput(lines, path)
+    }
 
     /**
      * 推送文件到 Android 设备。

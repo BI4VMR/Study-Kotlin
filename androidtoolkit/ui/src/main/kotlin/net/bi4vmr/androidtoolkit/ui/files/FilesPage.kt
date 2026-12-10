@@ -24,11 +24,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import net.bi4vmr.androidtoolkit.core.LogicManager
-import net.bi4vmr.androidtoolkit.core.model.DeviceFile
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
+import net.bi4vmr.androidtoolkit.ui.component.XOutlinedButton
+import net.bi4vmr.androidtoolkit.ui.component.XOutlinedTextField
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
 
 /**
  * 文件管理页面。
@@ -62,9 +67,36 @@ fun FilesPage(globalStateManager: GlobalStateManager) {
 
         FileList(
             state = listState,
-            onOpen = { file -> if (file.isDirectory) viewModel.navigateTo(file.path) },
+            onOpen = { file ->
+                if (file.getType() == FileNodeType.DIRECTORY) viewModel.navigateTo(file.path)
+                if (file.getType() == FileNodeType.FILE) runBlocking { viewModel.pullFile(file) }
+            },
             modifier = Modifier.weight(1F).fillMaxWidth()
         )
+
+        HorizontalDivider()
+
+        Row {
+            var uploadInput by remember { mutableStateOf("") }
+
+            Text("上传本地文件路径（目标路径跟随选中状态）：")
+            Spacer(Modifier.width(Dimens.Layout.Space))
+            XOutlinedTextField(
+                value = uploadInput,
+                onValueChange = { uploadInput = it },
+                modifier = Modifier.weight(1F),
+            )
+            Spacer(Modifier.width(Dimens.Layout.Space))
+            XOutlinedButton(
+                onClick = {
+                    scope.launch {
+                        // viewModel.pushFile(uploadInput)
+                    }
+                }
+            ) {
+                Text("上传")
+            }
+        }
     }
 }
 
@@ -160,7 +192,7 @@ private fun Breadcrumb(path: String, onNavigate: (String) -> Unit, onBlankClick:
             segments.forEachIndexed { index, name ->
                 if (index > 0) {
                     Icon(
-                        Icons.ScreenShot,
+                        Icons.Forward_2,
                         contentDescription = null,
                         modifier = Modifier.size(Dimens.Icon.Small)
                     )
@@ -236,7 +268,7 @@ private fun PathEditor(path: String, onConfirm: (String) -> Unit, onCancel: () -
  * 文件列表：双击目录进入。
  */
 @Composable
-private fun FileList(state: FilesPageViewModel.ListState, onOpen: (DeviceFile) -> Unit, modifier: Modifier = Modifier) {
+private fun FileList(state: FilesPageViewModel.ListState, onOpen: (FileNode) -> Unit, modifier: Modifier = Modifier) {
     when (state) {
         FilesPageViewModel.ListState.NoDevice -> CenterHint("请先选择设备", modifier)
         FilesPageViewModel.ListState.Loading -> Box(modifier, contentAlignment = Alignment.Center) {
@@ -295,7 +327,7 @@ private fun FileHeader() {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FileRow(file: DeviceFile, selected: Boolean, onClick: () -> Unit, onDoubleClick: () -> Unit) {
+private fun FileRow(file: FileNode, selected: Boolean, onClick: () -> Unit, onDoubleClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -305,25 +337,25 @@ private fun FileRow(file: DeviceFile, selected: Boolean, onClick: () -> Unit, on
             .padding(horizontal = Dimens.Layout.Padding, vertical = Dimens.Layout.ListItemPadding)
     ) {
         Icon(
-            imageVector = if (file.isDirectory) Icons.Folder else Icons.File,
+            imageVector = if (file.getType() == FileNodeType.DIRECTORY) Icons.Folder else Icons.File,
             contentDescription = null,
-            tint = if (file.isDirectory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(Dimens.Icon.Small)
         )
         Spacer(Modifier.width(Dimens.Layout.Space))
         Text(
-            text = if (file.isLink && file.linkTarget != null) "${file.name} → ${file.linkTarget}" else file.name,
-            fontStyle = if (file.isLink) FontStyle.Italic else FontStyle.Normal,
+            text = file.name,
+            fontStyle = if (file.getType() == FileNodeType.LINK) FontStyle.Italic else FontStyle.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1F)
         )
         Text(
-            text = if (file.isDirectory) "-" else formatSize(file.size),
+            text = if (file.getType() == FileNodeType.DIRECTORY) "-" else formatSize(file.size),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.width(100.dp)
         )
-        Text(file.modifyTime, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(140.dp))
+        Text(file.dateTime, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(140.dp))
         Text(file.permissions, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(110.dp))
     }
 }

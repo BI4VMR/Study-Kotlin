@@ -1,6 +1,5 @@
 package net.bi4vmr.tool.kotlin.external.adb.model
 
-import com.android.ddmlib.FileListingService
 import com.android.ddmlib.IDevice
 import com.android.ddmlib.SyncException
 import com.android.ddmlib.SyncService
@@ -15,13 +14,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.*
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminals
@@ -555,16 +548,14 @@ data class LocalDevice internal constructor(
      * @throws[ADBException] 录屏进程返回错误消息。
      */
     @JvmOverloads
-    @Throws(IOException::class, InterruptedException::class, ADBException::class)
+    @Throws(IOException::class, InterruptedException::class)
     fun screenrecord(
         file: File,
         displayID: String? = null,
         duration: Int = 180,
         bitRate: Int = 20_000_000,
         listener: ADBScreenRecordListener? = null
-    ) {
-        ADBCLIUtil.screenrecord(getSN(), file, displayID, duration, bitRate, listener)
-    }
+    ) = ADBCLIUtil.screenrecord(getSN(), file, displayID, duration, bitRate, listener)
 
 
     /*
@@ -572,26 +563,20 @@ data class LocalDevice internal constructor(
      */
 
     /**
-     * 获取根文件节点。
+     * 列出目录内容。
      *
-     * @return 根节点。
-     */
-    fun getFilesRoot(): FileListingService.FileEntry = ddmDevice.fileListingService.root
-
-    /**
-     * 获取子文件节点。
+     * DDMLib 的 FileListingService 不支持显示隐藏文件，且需要逐级访问目录，对于外层目录无权限、内层目录有权限的情况无法访问，因此本工具单独实现
+     * `ls -al` 命令解析功能。
      *
-     * DDMLib 内部固定使用 `ls -l` 查询目录内容，无法看到隐藏文件；若要处理隐藏文件，应自行实现命令输出解析。
-     *
-     * @param[dir] 父节点。若为空值表示使用根节点。
-     * @return 文件节点数组。
+     * @param[path] 目录节点。默认值为根目录 `/`。
+     * @return 文件节点列表。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
      */
     @JvmOverloads
-    fun listFiles(dir: FileListingService.FileEntry? = null): Array<FileListingService.FileEntry> {
-        val fService = ddmDevice.fileListingService
-        val target = dir ?: fService.root
-        return fService.getChildrenSync(target)
-    }
+    @Throws(IOException::class, InterruptedException::class)
+    fun listFiles(path: String = "/"): List<FileNode> =
+        ADBCLIUtil.listFiles(getSN(), path)
 
     /**
      * 推送文件到设备。
