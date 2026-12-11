@@ -86,42 +86,51 @@ class ADBCoreModule : ADBProxyModule {
             }
 
             post(APIs.ADB_EXEC_STATUS) {
+                /* 参数校验 */
                 val params: ADBExecRequest = try {
                     call.receive()
                 } catch (e: Exception) {
-                    call.respondText("Invalid request body.", status = HttpStatusCode.BadRequest)
+                    logger.error("${APIs.ADB_EXEC_STATUS} - Failed to parse request body. Reason:[${e.message}]", e)
+                    call.respondText("Invalid request body!", status = HttpStatusCode.BadRequest)
                     return@post
                 }
 
+                logger.debug("${APIs.ADB_EXEC_STATUS} - Request body received. Content:{}", params)
                 if (params.sn.isBlank()) {
-                    call.respondText("Parameter [sn] is required.", status = HttpStatusCode.BadRequest)
+                    call.respondText("Parameter [sn] is required!", status = HttpStatusCode.BadRequest)
                     return@post
                 }
 
-                val code = onADBExecForStatus(params)
+                /* 业务逻辑 */
+                val status = withContext(Dispatchers.IO) { service.runForStatus(params.sn, params.command) }
 
-                call.respondText(code.toString(), ContentType.Text.Plain)
+                /* 返回数据 */
+                val response = BaseResponse(data = status)
+                call.respond(response)
             }
 
-            post(APIs.ADB_EXEC_TEXT) {
+            post(APIs.ADB_EXEC_LINES) {
+                /* 参数校验 */
                 val params: ADBExecRequest = try {
                     call.receive()
                 } catch (e: Exception) {
-                    call.respondText("Invalid request body.", status = HttpStatusCode.BadRequest)
+                    logger.error("${APIs.ADB_EXEC_LINES} - Failed to parse request body. Reason:[${e.message}]", e)
+                    call.respondText("Invalid request body!", status = HttpStatusCode.BadRequest)
                     return@post
                 }
 
+                logger.debug("${APIs.ADB_EXEC_LINES} - Request body received. Content:{}", params)
                 if (params.sn.isBlank()) {
-                    call.respondText("Parameter [sn] is required.", status = HttpStatusCode.BadRequest)
+                    call.respondText("Parameter [sn] is required!", status = HttpStatusCode.BadRequest)
                     return@post
                 }
 
-                val text = onADBExecForText(params)
-                if (text == null) {
-                    call.respondText("Failed to run command.", status = HttpStatusCode.InternalServerError)
-                } else {
-                    call.respondText(text, ContentType.Text.Plain)
-                }
+                /* 业务逻辑 */
+                val lines = withContext(Dispatchers.IO) { service.runForLines(params.sn, params.command) }
+
+                /* 返回数据 */
+                val response = BaseResponse(data = lines)
+                call.respond(response)
             }
 
             post(APIs.ADB_ROOT) {
@@ -281,17 +290,6 @@ class ADBCoreModule : ADBProxyModule {
         )
     }
 
-    private suspend fun onADBExecForStatus(params: ADBExecRequest): Int {
-        return withContext(Dispatchers.IO) {
-            ADBCLIUtil.runForStatus(params.sn, params.command)
-        }
-    }
-
-    private suspend fun onADBExecForText(params: ADBExecRequest): String? {
-        return withContext(Dispatchers.IO) {
-            ADBCLIUtil.runForText(params.sn, params.command, params.redirectError)
-        }
-    }
 
     private suspend fun onADBEventsWSConnect(session: DefaultWebSocketServerSession, jsonTool: Json) {
 

@@ -1,24 +1,70 @@
 package net.bi4vmr.androidtoolkit.ui.display
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import net.bi4vmr.androidtoolkit.core.LogicManager
-import net.bi4vmr.androidtoolkit.ui.*
+import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
+import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
+import net.bi4vmr.androidtoolkit.ui.Res
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
-import net.bi4vmr.androidtoolkit.ui.component.*
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.androidtoolkit.ui.component.APPOutlinedButton
+import net.bi4vmr.androidtoolkit.ui.component.APPRecordButton
+import net.bi4vmr.androidtoolkit.ui.component.DeviceSelectPanel
+import net.bi4vmr.androidtoolkit.ui.component.InfoRow
+import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
+import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
+import net.bi4vmr.androidtoolkit.ui.component.RecordButtonState
+import net.bi4vmr.androidtoolkit.ui.component.SegmentedTab
+import net.bi4vmr.androidtoolkit.ui.component.SegmentedTabRow
+import net.bi4vmr.androidtoolkit.ui.component.ToastManager
+import net.bi4vmr.androidtoolkit.ui.component.ToastType
+import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XCard
+import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedButton
+import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedTextField
+import net.bi4vmr.androidtoolkit.ui.displayselectpanel_title
+import net.bi4vmr.androidtoolkit.ui.error_unknown
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
@@ -159,25 +205,13 @@ private fun DisplayListItem(
     selected: Boolean,
     onClick: (display: DisplayInfo) -> Unit
 ) {
-    val shape = CardDefaults.shape
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(
-                if (selected) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceVariant
-            )
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                shape = shape
-            )
-            .clickable { onClick(display) }
+    XCard(
+        selected = selected,
+        onClick = { onClick(display) },
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(Dimens.Layout.Space)
+            modifier = Modifier.padding(Dimens.Layout.PaddingSmall)
         ) {
             val icon = if (display.isMirrorDevice()) Icons.ScreenCast else Icons.Screen
             Icon(icon, null, modifier = Modifier.size(Dimens.Icon.Small))
@@ -628,10 +662,7 @@ private fun WindowListItem(window: WindowInfo) {
 
 @Composable
 private fun ComponentCard(displayID: String, title: String, subtitle: String, extra: String) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    XCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(Dimens.Layout.Padding)

@@ -25,7 +25,7 @@ import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.Res
 import net.bi4vmr.androidtoolkit.ui.button_save
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
-import net.bi4vmr.androidtoolkit.ui.component.XOutlinedTextField
+import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedTextField
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper
 import org.jetbrains.compose.resources.stringResource

@@ -9,7 +9,7 @@ media_exif = "1.0.0"
 
 external_adb = "1.0.0"
 
-gui_interaction = "0.0.1"
+ui_interaction = "0.0.1"
 
 userdata = "0.0.1"
 
@@ -40,7 +40,7 @@ external_adb-proxy-server-cast = { group = "net.bi4vmr.tool.kotlin", name = "ext
 external_adb-proxy-server-pair = { group = "net.bi4vmr.tool.kotlin", name = "external-adb-proxy-server-pair", version.ref = "external_adb" }
 external_adb-proxy-client = { group = "net.bi4vmr.tool.kotlin", name = "external-adb-proxy-client", version.ref = "external_adb" }
 
-gui_interaction = { group = "net.bi4vmr.tool.kotlin", name = "gui-interaction", version.ref = "gui_interaction" }
+ui_interaction = { group = "net.bi4vmr.tool.kotlin", name = "gui-interaction", version.ref = "ui_interaction" }
 
 file_userdata-core = { group = "net.bi4vmr.tool.kotlin", name = "userdata-core", version.ref = "userdata" }
 file_userdata-desktop-home = { group = "net.bi4vmr.tool.kotlin", name = "userdata-desktop-home", version.ref = "userdata" }

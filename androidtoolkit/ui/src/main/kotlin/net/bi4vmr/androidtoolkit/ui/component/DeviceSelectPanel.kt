@@ -1,7 +1,6 @@
 package net.bi4vmr.androidtoolkit.ui.component
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,8 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +55,8 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ServiceState
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBOutputParser
+import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XCard
+import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedButton
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -321,21 +320,14 @@ private fun DeviceListItem(
     }
 
 
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceVariant
-        ),
-        border = BorderStroke(
-            if (selected) 2.dp else 1.dp,
-            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-        ),
-        modifier = Modifier.fillMaxWidth(),
-        onClick = { onClick(device) }
+    XCard(
+        selected = selected,
+        onClick = { onClick(device) },
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(Dimens.Layout.ListItemPadding)
+            modifier = Modifier.padding(Dimens.Layout.PaddingSmallest)
         ) {
             Box {
                 // 伪设备需显示加载中动画或特殊图标
@@ -360,7 +352,7 @@ private fun DeviceListItem(
                 )
             }
 
-            Spacer(Modifier.width(Dimens.Layout.ListItemPadding))
+            Spacer(Modifier.width(Dimens.Layout.PaddingSmallest))
 
             Column(modifier = Modifier.weight(1F)) {
                 // 设备名称

@@ -25,9 +25,10 @@
     <!-- 公共 -->
     <string name="common_home">主页</string>
     <string name="common_display">显示</string>
-    <string name="common_apps">应用</string>
     <string name="common_files">文件</string>
+    <string name="common_apps">应用</string>
     <string name="common_setting">设置</string>
+    <string name="common_about">关于</string>
 
 
     <!-- 通用 -->

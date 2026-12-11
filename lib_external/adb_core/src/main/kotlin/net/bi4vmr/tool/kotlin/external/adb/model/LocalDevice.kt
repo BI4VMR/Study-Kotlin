@@ -16,8 +16,8 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
 import net.bi4vmr.tool.kotlin.external.adb.common.model.*
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil
-import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminal
-import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminals
+import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminal
+import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminals
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException

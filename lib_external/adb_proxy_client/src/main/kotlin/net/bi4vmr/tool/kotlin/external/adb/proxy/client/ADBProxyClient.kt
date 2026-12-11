@@ -1,21 +1,41 @@
 package net.bi4vmr.tool.kotlin.external.adb.proxy.client
 
-import io.ktor.client.*
-import io.ktor.client.call.*
-import io.ktor.client.engine.cio.*
-import io.ktor.client.plugins.contentnegotiation.*
-import io.ktor.client.plugins.logging.*
-import io.ktor.client.plugins.websocket.*
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
-import io.ktor.http.*
-import io.ktor.network.tls.*
-import io.ktor.serialization.kotlinx.json.*
-import io.ktor.websocket.*
-import kotlinx.coroutines.*
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
+import io.ktor.client.plugins.websocket.WebSockets
+import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.plugins.websocket.wss
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.URLBuilder
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import io.ktor.http.path
+import io.ktor.network.tls.addKeyStore
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.websocket.Frame
+import io.ktor.websocket.close
+import io.ktor.websocket.readBytes
+import io.ktor.websocket.readText
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -30,10 +50,20 @@ import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListen
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFolderTransferListener
 import net.bi4vmr.tool.kotlin.external.adb.common.constants.Intents
 import net.bi4vmr.tool.kotlin.external.adb.common.constants.Propertys
-import net.bi4vmr.tool.kotlin.external.adb.common.enums.*
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.ADBErrors
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.ServiceState
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.RPCException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBOutputParser
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.constants.APIs
@@ -41,14 +71,23 @@ import net.bi4vmr.tool.kotlin.external.adb.proxy.common.constants.Constants
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.FileTransferEvent
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.RemoteDevice
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.ServerInfo
-import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.*
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBCastStartRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBDeviceRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBExecRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBFileTransferRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBPropertyRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.BaseResponse
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.security.SSLConfig
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.serializer.DisplayInfoSerializer
-import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminal
-import net.bi4vmr.tool.kotlin.gui.interaction.terminal.TerminalUtil
-import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminals
+import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminal
+import net.bi4vmr.tool.kotlin.ui.interaction.terminal.TerminalUtil
+import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminals
 import org.slf4j.LoggerFactory
-import java.io.*
+import java.io.DataInputStream
+import java.io.EOFException
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
 import java.net.ConnectException
 import java.net.ServerSocket
 import kotlin.coroutines.EmptyCoroutineContext
@@ -267,7 +306,9 @@ class ADBProxyClient(
     fun canStop(): Boolean = (getServiceState() == ServiceState.READY)
 
 
-    /* ----- 基础功能 ----- */
+    /*
+     * ----- 基础功能 -----
+     */
 
     /**
      * 获取服务端信息。
@@ -331,10 +372,13 @@ class ADBProxyClient(
     /**
      * 执行 ADB Shell 命令并获取状态码。
      *
+     * 挂起调用协程，直到目标进程完成，返回状态码。
+     *
      * @param[sn] 设备序列号。
-     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
-     * 非预期的结果。
-     * @return 状态码。特殊值 `-1` 表示 ADB 进程启动失败，例如：ADB 可执行文件不存在。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保语句中仅有单引号或转义双引号，防止解析异常产生非预期的
+     * 结果。
+     * @return 状态码。
+     * @throws[ADBException] ADB 操作失败。
      */
     suspend fun runForStatus(sn: String, command: String): Int {
         logger.debug("RunForStatus - Invoked. SN:[$sn] Command:[$command]")
@@ -367,53 +411,68 @@ class ADBProxyClient(
     }
 
     /**
-     * 在远程设备上执行 ADB 命令并获取文本消息。
+     * 执行 ADB Shell 命令并获取文本输出。
+     *
+     * 阻塞调用线程，直到目标进程完成，返回以行分隔的输出文本。
      *
      * @param[sn] 设备序列号。
-     * @param[command] 命令语句，与本地 `ADBUtil.runForText()` 的规则一致。
-     * @param[redirectError] 是否将错误输出重定向到标准输出。默认为 `true` 。
-     * @return 命令输出文本。若出现异常则返回空值。
-     */
-    suspend fun runForText(
-        sn: String,
-        command: String,
-        redirectError: Boolean = true
-    ): String? {
-        return try {
-            val response = requireClient().post(buildURL(APIs.ADB_EXEC_TEXT)) {
-                contentType(ContentType.Application.Json)
-                setBody(ADBExecRequest(sn, command, redirectError))
-            }
-
-            if (response.status.isSuccess()) {
-                response.bodyAsText()
-            } else {
-                logger.warn("Failed to run command. Reason:[${response.bodyAsText()}]")
-                null
-            }
-        } catch (e: Exception) {
-            logger.warn("Failed to run command. Reason:[${e.message}]")
-            null
-        }
-    }
-
-    /**
-     * 在远程设备上执行 ADB 命令并获取文本行。
-     *
-     * @param[sn] 设备序列号。
-     * @param[command] 命令语句，与本地 `ADBUtil.runForLines()` 的规则一致。
-     * @param[redirectError] 是否将错误输出重定向到标准输出。默认为 `true` 。
-     * @return 命令输出的文本行。若出现异常则返回空值。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保语句中仅有单引号或转义双引号，防止解析异常产生非预期的
+     * 结果。
+     * @param[redirectError] 是否重定向错误输出。默认不重定向。
+     * @return 命令输出文本，按行分隔。永不为空值，出错时将抛出异常。
+     * @throws[ADBException] ADB 操作失败。
      */
     suspend fun runForLines(
         sn: String,
         command: String,
-        redirectError: Boolean = true
-    ): List<String>? {
-        val text = runForText(sn, command, redirectError) ?: return null
-        // 与按行读取的语义保持一致：末尾换行符不产生空行。
-        return text.lineSequence().toList()
+        redirectError: Boolean = false
+    ): List<String> {
+        logger.debug("RunForLines - Invoked. SN:[$sn] Command:[$command] RedirectError:[$redirectError]")
+        /* 构建请求参数 */
+        val url = buildURL(APIs.ADB_EXEC_LINES)
+        val params = ADBExecRequest(sn, command)
+
+        /* 发起 HTTP 请求 */
+        val call = requireClient().post(url) {
+            contentType(ContentType.Application.Json)
+            setBody(params)
+        }
+
+        /* 检查 HTTP 响应 */
+        if (!call.status.isSuccess()) {
+            throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        }
+
+        /* 检查业务结果 */
+        val callResponse: BaseResponse<List<String>> = call.body()
+        if (callResponse.isFailure()) {
+            throw ADBException(ADBErrors.UNKNOWN.code, callResponse.message)
+        }
+
+        // 该接口状态为成功时必须返回非空数据，否则视为通信异常。
+        val data = callResponse.data
+            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        return data
     }
+
+    /**
+     * 执行 ADB Shell 命令并获取文本输出。
+     *
+     * 挂起调用协程，直到目标进程完成，返回输出文本（可能带有换行符）。
+     *
+     * @param[sn] 设备序列号。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保语句中仅有单引号或转义双引号，防止解析异常产生非预期的
+     * 结果。
+     * @param[redirectError] 是否重定向错误输出。默认不重定向。
+     * @return 命令输出文本。永不为空值，出错时将抛出异常。
+     * @throws[ADBException] ADB 操作失败。
+     */
+    suspend fun runForText(
+        sn: String,
+        command: String,
+        redirectError: Boolean = false
+    ): String =
+        runForLines(sn, command, redirectError).joinToString("\n")
 
     /**
      * 打开交互式 ADB Shell。
@@ -983,7 +1042,19 @@ class ADBProxyClient(
      * ----- 文件系统 -----
      */
 
-    @JvmOverloads
+    /**
+     * 列出目录内容。
+     *
+     * @param[sn] 设备序列号。
+     * @param[path] 目录节点。默认值为根目录 `/`。
+     * @return 文件节点列表。
+     * @throws[ADBException] ADB 操作失败。
+     */
+    suspend fun listFiles(sn: String, path: String = "/"): List<FileNode> {
+        val lines = runForLines(sn, "ls -al '$path'")
+        return ADBOutputParser.parseListFileOutput(lines, path)
+    }
+
     suspend fun pushFile(
         sn: String,
         local: String,

@@ -26,6 +26,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import net.bi4vmr.androidtoolkit.ui.about.AboutPage
 import net.bi4vmr.androidtoolkit.ui.apps.AppsPage
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.Pages
@@ -90,6 +91,7 @@ fun App() {
                         Pages.APP -> AppsPage(globalStateManager)
                         Pages.FILE -> FilesPage(globalStateManager)
                         Pages.SETTING -> SettingPage()
+                        Pages.ABOUT -> AboutPage()
                     }
                 }
 

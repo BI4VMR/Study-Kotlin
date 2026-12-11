@@ -18,7 +18,7 @@ tasks.withType<Test> {
 dependencies {
     /* 工程组件 */
     // 本地调试
-    api(project(":lib_gui:interaction"))
+    api(project(":lib_ui:interaction"))
 
     // 依赖传递
     // api(privateLibKotlin.gui.interaction)

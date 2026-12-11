@@ -1,4 +1,4 @@
-val depInTOML: MinimalExternalModuleDependency = privateLibKotlin.gui.interaction.get()
+val depInTOML: MinimalExternalModuleDependency = privateLibKotlin.ui.interaction.get()
 val mvnGroupID: String = requireNotNull(depInTOML.group)
 val mvnArtifactID: String = depInTOML.name
 val mvnVersion: String = requireNotNull(depInTOML.version)
@@ -6,6 +6,7 @@ val mvnVersion: String = requireNotNull(depInTOML.version)
 
 plugins {
     alias(libKotlin.plugins.core)
+
     alias(privateLibJava.plugins.java.version)
     alias(privateLibJava.plugins.publish.private)
 }

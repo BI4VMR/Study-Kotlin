@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalUuidApi::class)
 
-package net.bi4vmr.tool.kotlin.gui.interaction.terminal
+package net.bi4vmr.tool.kotlin.ui.interaction.terminal
 
 import net.bi4vmr.tool.java.common.base.system.OSType
 import net.bi4vmr.tool.java.common.base.system.SystemUtil

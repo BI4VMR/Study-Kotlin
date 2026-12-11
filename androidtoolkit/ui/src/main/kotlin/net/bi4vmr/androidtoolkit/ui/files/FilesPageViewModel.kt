@@ -147,9 +147,13 @@ class FilesPageViewModel(
     }
 
     suspend fun pushFile(localPath: String, remoteDir: FileNode) {
+        pushFile(localPath, remoteDir.path)
+    }
+
+    suspend fun pushFile(localPath: String, remoteDir: String) {
         val device = logicManager.getSelectedDevice() ?: return
         val executor = logicManager.getSelectedExecutor()
-        executor.pushFile(device.getSN(), localPath, remoteDir.path, listener = null)
+        executor.pushFile(device.getSN(), localPath, remoteDir, listener = null)
     }
 
     private fun updateHistoryState() {

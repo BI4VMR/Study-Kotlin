@@ -15,6 +15,7 @@ dependencies {
     /* 工程组件 */
     implementation(project(":androidtoolkit:base"))
     implementation(project(":androidtoolkit:core"))
+    implementation(project(":lib_ui:compose_material3_nopadding"))
 
 
     /* 私有组件 */

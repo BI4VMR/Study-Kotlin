@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
+import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XCard
 
 /**
  * 设置片段。
@@ -26,7 +27,7 @@ fun SettingSection(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(modifier = modifier) {
+    XCard(modifier = modifier) {
         Column(
             verticalArrangement = Arrangement.spacedBy(Dimens.Layout.Space),
             modifier = Modifier.padding(Dimens.Layout.Padding)

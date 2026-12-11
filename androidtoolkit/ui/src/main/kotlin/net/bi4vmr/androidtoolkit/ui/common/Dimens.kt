@@ -10,6 +10,12 @@ object Dimens {
         // 通用布局边距
         val Padding = 12.dp
 
+        // 通用布局边距（较小）
+        val PaddingSmall = 8.dp
+
+        // 通用布局边距（最小）
+        val PaddingSmallest = 4.dp
+
         // 图标与文字之间的间距
         val Space = 8.dp
 
@@ -21,9 +27,6 @@ object Dimens {
 
         // 弹窗圆角
         val DialogCorner = 8.dp
-
-        // 表项边距
-        val ListItemPadding = 4.dp
     }
 
     object Text {

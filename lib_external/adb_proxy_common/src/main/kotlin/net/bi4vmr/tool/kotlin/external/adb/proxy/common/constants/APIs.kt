@@ -4,6 +4,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.enums.PairResult
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.ServerInfo
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBDeviceRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBExecRequest
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBFileTransferRequest
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.BaseResponse
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.PairCommitRequest
@@ -54,18 +55,22 @@ object APIs {
     const val ADB_DEVICES: String = "/adb/devices"
 
     /**
-     * 执行 ADB Shell 命令并返回状态码。
+     * 执行 ADB Shell 命令并获取状态码。
      *
-     * 请求方式为 HTTP POST ，请求体为 [net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBExecRequest] ；返回纯文本，内容为命令的状态码。
+     * 请求方式为 HTTP POST，请求体为 [ADBExecRequest]。
+     *
+     * 返回 [BaseResponse] JSON 文本，数据载荷为 [Int]，内容为命令的状态码。
      */
     const val ADB_EXEC_STATUS: String = "/adb/exec/status"
 
     /**
-     * 执行 ADB Shell 命令并返回文本。
+     * 执行 ADB Shell 命令并获取文本输出。
      *
-     * 请求方式为 HTTP POST ，请求体为 [net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBExecRequest] ；返回纯文本，内容为命令的输出文本。
+     * 请求方式为 HTTP POST，请求体为 [ADBExecRequest]。
+     *
+     * 返回 [BaseResponse] JSON 文本，数据载荷为 [List]，内容为分行文本。
      */
-    const val ADB_EXEC_TEXT: String = "/adb/exec/text"
+    const val ADB_EXEC_LINES: String = "/adb/exec/lines"
 
     /**
      * 切换为 Root 权限。

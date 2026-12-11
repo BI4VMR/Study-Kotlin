@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
+import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedButton
 
 /**
  * 按钮（描边）。

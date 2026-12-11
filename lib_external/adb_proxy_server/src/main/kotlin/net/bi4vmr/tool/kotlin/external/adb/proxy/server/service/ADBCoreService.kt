@@ -44,6 +44,11 @@ class ADBCoreService(
         adbObserver.terminate()
     }
 
+
+    /*
+     * ----- 基础功能 -----
+     */
+
     fun getServerInfo(): ServerInfo {
         val conf = server.getRunningConfig()
         requireNotNull(conf) { "Running config not found! have you call `start()` at first?" }
@@ -57,6 +62,17 @@ class ADBCoreService(
                 device.getState()
             )
         }
+
+
+    /*
+     * ----- 常用命令 -----
+     */
+
+    fun runForStatus(sn: String, command: String): Int =
+        ADBCLIUtil.runForStatus(sn, command)
+
+    fun runForLines(sn: String, command: String): List<String> =
+        ADBCLIUtil.runForLines(sn, command)
 
     fun getDeviceName(sn: String): BaseResponse<String> {
         return try {
@@ -97,6 +113,11 @@ class ADBCoreService(
             BaseResponse(code = BaseResponse.CODE_FAILURE, message = e.message ?: ADBErrors.UNKNOWN.message)
         }
     }
+
+
+    /*
+     * ----- 文件系统 -----
+     */
 
     fun openFilePushPipe(request: ADBFileTransferRequest): FilePushPipe {
         val device = requireDevice(request.sn)
@@ -149,15 +170,14 @@ class ADBCoreService(
     }
 
 
-    private fun requireDevice(sn: String): LocalDevice {
-        return ADBController.getDevice(sn) ?: throw IllegalStateException("Device not found for sn: $sn")
-    }
-
     /**
-     * 为 Shell 参数添加单引号。
+     * 获取指定设备。
      *
-     * @param[value] 原始文本。
-     * @return 转义后的文本。
+     * @param[sn] 序列号。
+     * @return 设备。
+     * @throws[IllegalStateException] 设备不存在。
      */
-    private fun quote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
+    private fun requireDevice(sn: String): LocalDevice {
+        return ADBController.getDevice(sn) ?: throw IllegalStateException("Device [$sn] not found!")
+    }
 }

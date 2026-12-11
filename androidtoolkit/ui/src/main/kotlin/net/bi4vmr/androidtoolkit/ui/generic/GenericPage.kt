@@ -52,7 +52,7 @@ import net.bi4vmr.androidtoolkit.ui.component.MultiLineInfoRow
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
 import net.bi4vmr.androidtoolkit.ui.component.ToastManager
-import net.bi4vmr.androidtoolkit.ui.component.XOutlinedButton
+import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedButton
 import net.bi4vmr.androidtoolkit.ui.error_unknown
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
@@ -402,7 +402,7 @@ private fun ControlPanel(
                         viewModel.getSelectedExecutor().reboot(device.getSN(), "recovery")
                     }
                 }
-            ) { Text("重启至 Recovery") }
+            ) { Text("Recovery") }
 
             XOutlinedButton(
                 onClick = {
@@ -410,7 +410,7 @@ private fun ControlPanel(
                         viewModel.getSelectedExecutor().reboot(device.getSN(), "bootloader")
                     }
                 }
-            ) { Text("重启至 Bootloader") }
+            ) { Text("Bootloader") }
         }
     }
 

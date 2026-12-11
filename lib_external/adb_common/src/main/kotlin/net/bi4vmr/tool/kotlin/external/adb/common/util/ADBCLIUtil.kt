@@ -15,9 +15,9 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
 import net.bi4vmr.tool.kotlin.external.adb.common.model.*
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper.getExecutableName
-import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminal
-import net.bi4vmr.tool.kotlin.gui.interaction.terminal.TerminalUtil
-import net.bi4vmr.tool.kotlin.gui.interaction.terminal.Terminals
+import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminal
+import net.bi4vmr.tool.kotlin.ui.interaction.terminal.TerminalUtil
+import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminals
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.io.File
@@ -81,8 +81,8 @@ object ADBCLIUtil {
      * 阻塞调用线程，直到目标进程完成，返回状态码。
      *
      * @param[sn] 设备序列号。
-     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
-     * 非预期的结果。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保语句中仅有单引号或转义双引号，防止解析异常产生非预期的
+     * 结果。
      * @return 状态码。
      * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
@@ -100,8 +100,8 @@ object ADBCLIUtil {
      * 阻塞调用线程，直到目标进程完成，返回以行分隔的输出文本。
      *
      * @param[sn] 设备序列号。
-     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
-     * 非预期的结果。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保语句中仅有单引号或转义双引号，防止解析异常产生非预期的
+     * 结果。
      * @param[redirectError] 是否重定向错误输出。默认不重定向。
      * @return 命令输出文本，按行分隔。永不为空值，出错时将抛出异常。
      * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
@@ -126,8 +126,8 @@ object ADBCLIUtil {
      * 阻塞调用线程，直到目标进程完成，返回输出文本（可能带有换行符）。
      *
      * @param[sn] 设备序列号。
-     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
-     * 非预期的结果。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保语句中仅有单引号或转义双引号，防止解析异常产生非预期的
+     * 结果。
      * @param[redirectError] 是否重定向错误输出。默认不重定向。
      * @return 命令输出文本。永不为空值，出错时将抛出异常。
      * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
@@ -152,8 +152,8 @@ object ADBCLIUtil {
      * 阻塞调用线程，直到目标进程完成，返回错误输出文本（可能带有换行符）。
      *
      * @param[sn] 设备序列号。
-     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保 [command] 中仅有单引号或转义双引号，防止解析异常引起
-     * 非预期的结果。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保语句中仅有单引号或转义双引号，防止解析异常产生非预期的
+     * 结果。
      * @return 命令错误输出文本。永不为空值，出错时将抛出异常。
      * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
      * @throws[InterruptedException] 等待目标进程完成时收到中断信号。

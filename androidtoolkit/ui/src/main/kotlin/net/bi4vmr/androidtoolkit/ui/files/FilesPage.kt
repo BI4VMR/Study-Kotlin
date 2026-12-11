@@ -1,21 +1,51 @@
 package net.bi4vmr.androidtoolkit.ui.files
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -24,14 +54,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
-import net.bi4vmr.androidtoolkit.ui.component.XOutlinedButton
-import net.bi4vmr.androidtoolkit.ui.component.XOutlinedTextField
+import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
+import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
+import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedButton
+import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedTextField
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
 
@@ -66,6 +97,7 @@ fun FilesPage(globalStateManager: GlobalStateManager) {
         HorizontalDivider()
 
         FileList(
+            viewModel = viewModel,
             state = listState,
             onOpen = { file ->
                 if (file.getType() == FileNodeType.DIRECTORY) viewModel.navigateTo(file.path)
@@ -73,30 +105,6 @@ fun FilesPage(globalStateManager: GlobalStateManager) {
             },
             modifier = Modifier.weight(1F).fillMaxWidth()
         )
-
-        HorizontalDivider()
-
-        Row {
-            var uploadInput by remember { mutableStateOf("") }
-
-            Text("上传本地文件路径（目标路径跟随选中状态）：")
-            Spacer(Modifier.width(Dimens.Layout.Space))
-            XOutlinedTextField(
-                value = uploadInput,
-                onValueChange = { uploadInput = it },
-                modifier = Modifier.weight(1F),
-            )
-            Spacer(Modifier.width(Dimens.Layout.Space))
-            XOutlinedButton(
-                onClick = {
-                    scope.launch {
-                        // viewModel.pushFile(uploadInput)
-                    }
-                }
-            ) {
-                Text("上传")
-            }
-        }
     }
 }
 
@@ -268,17 +276,22 @@ private fun PathEditor(path: String, onConfirm: (String) -> Unit, onCancel: () -
  * 文件列表：双击目录进入。
  */
 @Composable
-private fun FileList(state: FilesPageViewModel.ListState, onOpen: (FileNode) -> Unit, modifier: Modifier = Modifier) {
+private fun FileList(
+    viewModel: FilesPageViewModel,
+    state: FilesPageViewModel.ListState,
+    onOpen: (FileNode) -> Unit,
+    modifier: Modifier = Modifier
+) {
     when (state) {
-        FilesPageViewModel.ListState.NoDevice -> CenterHint("请先选择设备", modifier)
+        FilesPageViewModel.ListState.NoDevice -> PlaceHolder(PlaceHolderType.Info, "请先选择设备")
         FilesPageViewModel.ListState.Loading -> Box(modifier, contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
 
-        is FilesPageViewModel.ListState.Error -> CenterHint("无法打开目录：${state.path}", modifier)
+        is FilesPageViewModel.ListState.Error -> PlaceHolder(PlaceHolderType.Info, "无法打开目录：${state.path}")
         is FilesPageViewModel.ListState.Success -> {
             if (state.files.isEmpty()) {
-                CenterHint("目录为空", modifier)
+                PlaceHolder(PlaceHolderType.Info, "目录为空")
                 return
             }
 
@@ -297,15 +310,34 @@ private fun FileList(state: FilesPageViewModel.ListState, onOpen: (FileNode) -> 
                         )
                     }
                 }
+
+                HorizontalDivider()
+                Row {
+                    var uploadInput by remember { mutableStateOf("") }
+
+                    Text("上传本地文件路径（目标路径跟随选中状态）：")
+                    Spacer(Modifier.width(Dimens.Layout.Space))
+                    XOutlinedTextField(
+                        value = uploadInput,
+                        onValueChange = { uploadInput = it },
+                        modifier = Modifier.weight(1F),
+                    )
+                    Spacer(Modifier.width(Dimens.Layout.Space))
+                    XOutlinedButton(
+                        onClick = {
+                            if (uploadInput.isBlank()) return@XOutlinedButton
+                            val target = selected ?: return@XOutlinedButton
+                            val targetDir = if (!target.endsWith('/')) "$target/" else target
+                            runBlocking {
+                                viewModel.pushFile(uploadInput, targetDir)
+                            }
+                        }
+                    ) {
+                        Text("上传")
+                    }
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun CenterHint(text: String, modifier: Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Text(text, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -325,16 +357,21 @@ private fun FileHeader() {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+
 @Composable
-private fun FileRow(file: FileNode, selected: Boolean, onClick: () -> Unit, onDoubleClick: () -> Unit) {
+private fun FileRow(
+    file: FileNode,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onDoubleClick: () -> Unit
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
             .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick)
-            .padding(horizontal = Dimens.Layout.Padding, vertical = Dimens.Layout.ListItemPadding)
+            .padding(horizontal = Dimens.Layout.Padding, vertical = Dimens.Layout.PaddingSmallest)
     ) {
         Icon(
             imageVector = if (file.getType() == FileNodeType.DIRECTORY) Icons.Folder else Icons.File,
