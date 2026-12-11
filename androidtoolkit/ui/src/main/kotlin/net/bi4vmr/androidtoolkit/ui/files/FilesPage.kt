@@ -61,8 +61,8 @@ import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
-import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedButton
-import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedTextField
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlinedTextField
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
 
@@ -323,10 +323,10 @@ private fun FileList(
                         modifier = Modifier.weight(1F),
                     )
                     Spacer(Modifier.width(Dimens.Layout.Space))
-                    XOutlinedButton(
+                    XOutlineButton(
                         onClick = {
-                            if (uploadInput.isBlank()) return@XOutlinedButton
-                            val target = selected ?: return@XOutlinedButton
+                            if (uploadInput.isBlank()) return@XOutlineButton
+                            val target = selected ?: return@XOutlineButton
                             val targetDir = if (!target.endsWith('/')) "$target/" else target
                             runBlocking {
                                 viewModel.pushFile(uploadInput, targetDir)

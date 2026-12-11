@@ -16,7 +16,7 @@ import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.constants.Constants
-import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedTextField
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlinedTextField
 
 /**
  * 窗口：添加远程 ADB 转发器。

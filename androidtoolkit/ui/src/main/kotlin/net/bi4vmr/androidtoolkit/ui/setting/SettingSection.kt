@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
-import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XCard
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XCard
 
 /**
  * 设置片段。

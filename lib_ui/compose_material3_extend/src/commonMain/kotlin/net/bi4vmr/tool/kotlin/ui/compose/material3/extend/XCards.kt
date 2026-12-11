@@ -1,15 +1,13 @@
-package net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding
+package net.bi4vmr.tool.kotlin.ui.compose.material3.extend
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -24,8 +22,10 @@ import androidx.compose.ui.unit.dp
  * @param[selected] 选中状态。默认为未选中。
  * @param[onClick] 点击事件回调。默认为空值，此时不响应点击事件。
  * @param[style] 样式。默认为 [XCardDefaults.style]。
+ * @param[verticalArrangement] 内容垂直对齐规则。默认居中。
+ * @param[horizontalAlignment] 内容水平对齐规则。默认居中。
  * @param[contentPadding] 容器与内容之间的空白区域。默认无间隙。
- * @param[content] 卡片内容。
+ * @param[content] 卡片内容。布局容器为 [Column]。
  */
 @Composable
 fun XCard(
@@ -33,22 +33,25 @@ fun XCard(
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
     style: XCardStyle = XCardDefaults.style(),
+    verticalArrangement: Arrangement.Vertical = Arrangement.Center,
+    horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     content: @Composable (ColumnScope.() -> Unit)
 ) {
+    val backgroundColor = if (selected) style.selectedBackgroundColor else style.backgroundColor
+    val borderWidth = if (selected) style.selectedBorderWidth else style.borderWidth
+    val borderColor = if (selected) style.selectedBorderColor else style.borderColor
+
     val clickableModifier = onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier
 
+
     Column(
+        verticalArrangement = verticalArrangement,
+        horizontalAlignment = horizontalAlignment,
         modifier = modifier
             .clip(style.shape)
-            .background(
-                if (selected) style.selectedBackgroundColor else style.backgroundColor
-            )
-            .border(
-                width = if (selected) style.selectedBorderWidth else style.borderWidth,
-                color = if (selected) style.selectedBorderColor else style.borderColor,
-                shape = style.shape
-            )
+            .background(backgroundColor)
+            .border(width = borderWidth, color = borderColor, shape = style.shape)
             .then(clickableModifier)
             .padding(contentPadding),
         content = content

@@ -138,7 +138,7 @@ include(":lib_file:userdata_core")
 include(":lib_file:userdata_desktop_home")
 include(":lib_file:userdata_desktop_spec")
 include(":lib_ui:interaction")
-include(":lib_ui:compose_material3_nopadding")
+include(":lib_ui:compose_material3_extend")
 
 include(":demo_external:adb_cast_compose_local")
 include(":demo_external:adb_cast_compose_remote")

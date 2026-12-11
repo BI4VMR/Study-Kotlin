@@ -55,9 +55,9 @@ import net.bi4vmr.androidtoolkit.ui.component.SegmentedTab
 import net.bi4vmr.androidtoolkit.ui.component.SegmentedTabRow
 import net.bi4vmr.androidtoolkit.ui.component.ToastManager
 import net.bi4vmr.androidtoolkit.ui.component.ToastType
-import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XCard
-import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedButton
-import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedTextField
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XCard
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlinedTextField
 import net.bi4vmr.androidtoolkit.ui.displayselectpanel_title
 import net.bi4vmr.androidtoolkit.ui.error_unknown
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
@@ -381,20 +381,20 @@ private fun BaseInfo(
                         modifier = Modifier.width(120.dp)
                     )
 
-                    XOutlinedButton(
+                    XOutlineButton(
                         onClick = {
                             val widthNumber = widthInput.toIntOrNull()
                             if (widthNumber == null) {
                                 widthInvalid = true
                                 toastManager.show("尺寸必须为整数！", ToastType.ERROR)
-                                return@XOutlinedButton
+                                return@XOutlineButton
                             }
 
                             val heightNumber = heightInput.toIntOrNull()
                             if (heightNumber == null) {
                                 heightInvalid = true
                                 toastManager.show("尺寸必须为整数！", ToastType.ERROR)
-                                return@XOutlinedButton
+                                return@XOutlineButton
                             }
 
                             viewModel.setDisplaySize(widthNumber, heightNumber) { error ->
@@ -411,7 +411,7 @@ private fun BaseInfo(
                         Text("修改")
                     }
                     Spacer(Modifier.width(Dimens.Layout.Space))
-                    XOutlinedButton(
+                    XOutlineButton(
                         onClick = {
                             viewModel.resetDisplaySize { error ->
                                 if (error != null) {
@@ -452,13 +452,13 @@ private fun BaseInfo(
                         modifier = Modifier.width(120.dp)
                     )
 
-                    XOutlinedButton(
+                    XOutlineButton(
                         onClick = {
                             val densityNumber = densityInput.toIntOrNull()
                             if (densityNumber == null) {
                                 densityInvalid = true
                                 toastManager.show("密度必须为整数！", ToastType.ERROR)
-                                return@XOutlinedButton
+                                return@XOutlineButton
                             }
 
                             viewModel.setDisplayDensity(densityNumber) { error ->
@@ -474,7 +474,7 @@ private fun BaseInfo(
                         Text("修改")
                     }
                     Spacer(Modifier.width(Dimens.Layout.Space))
-                    XOutlinedButton(
+                    XOutlineButton(
                         onClick = {
                             viewModel.resetDisplayDensity { error ->
                                 if (error != null) {

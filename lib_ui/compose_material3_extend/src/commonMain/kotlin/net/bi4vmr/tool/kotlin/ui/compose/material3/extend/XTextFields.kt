@@ -1,4 +1,4 @@
-package net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding
+package net.bi4vmr.tool.kotlin.ui.compose.material3.extend
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState

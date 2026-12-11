@@ -52,7 +52,7 @@ import net.bi4vmr.androidtoolkit.ui.component.MultiLineInfoRow
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
 import net.bi4vmr.androidtoolkit.ui.component.ToastManager
-import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedButton
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
 import net.bi4vmr.androidtoolkit.ui.error_unknown
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
@@ -298,25 +298,25 @@ private fun ControlPanel(
     ) {
         Text("快捷操作")
         Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Layout.SpaceSmall)) {
-            XOutlinedButton(
+            XOutlineButton(
                 onClick = {
                     viewModel.startCast()
                 }
             ) { Text("远程控制") }
 
-            XOutlinedButton(
+            XOutlineButton(
                 onClick = {
                     // TODO
                 }
             ) { Text("截屏") }
 
-            XOutlinedButton(
+            XOutlineButton(
                 onClick = {
                     logicManager.selectedExecutorFlow.value.openShell(device.getSN())
                 }
             ) { Text("打开 Shell") }
 
-            XOutlinedButton(
+            XOutlineButton(
                 onClick = {
                     if (device is LocalDevice) {
                         val state = device.startRemoteControl()
@@ -347,7 +347,7 @@ private fun ControlPanel(
                 }
             )
 
-            XOutlinedButton(
+            XOutlineButton(
                 onClick = {
                     runBlocking {
                         runCatching {
@@ -360,7 +360,7 @@ private fun ControlPanel(
                 }
             ) { Text("Remount") }
 
-            XOutlinedButton(
+            XOutlineButton(
                 onClick = {
                     runBlocking {
                         runCatching {
@@ -373,7 +373,7 @@ private fun ControlPanel(
                 }
             ) { Text("系统设置") }
 
-            XOutlinedButton(
+            XOutlineButton(
                 onClick = {
                     runBlocking {
                         runCatching {
@@ -388,7 +388,7 @@ private fun ControlPanel(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            XOutlinedButton(
+            XOutlineButton(
                 onClick = {
                     runBlocking {
                         viewModel.getSelectedExecutor().reboot(device.getSN())
@@ -396,7 +396,7 @@ private fun ControlPanel(
                 }
             ) { Text("重启") }
 
-            XOutlinedButton(
+            XOutlineButton(
                 onClick = {
                     runBlocking {
                         viewModel.getSelectedExecutor().reboot(device.getSN(), "recovery")
@@ -404,7 +404,7 @@ private fun ControlPanel(
                 }
             ) { Text("Recovery") }
 
-            XOutlinedButton(
+            XOutlineButton(
                 onClick = {
                     runBlocking {
                         viewModel.getSelectedExecutor().reboot(device.getSN(), "bootloader")
@@ -431,7 +431,7 @@ private fun ControlPanel(
 
                     Text(errorMessage)
 
-                    XOutlinedButton(
+                    XOutlineButton(
                         modifier = Modifier.align(Alignment.End),
                         onClick = { taskError = null }
                     ) { Text(stringResource(Res.string.button_close)) }

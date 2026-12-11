@@ -55,8 +55,8 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ServiceState
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBOutputParser
-import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XCard
-import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedButton
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XCard
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -197,7 +197,7 @@ private fun DeviceList(
                             textAlign = TextAlign.Center
                         )
                     }
-                    XOutlinedButton(onClick = { executor.init() }) {
+                    XOutlineButton(onClick = { executor.init() }) {
                         Icon(Icons.Refresh, null)
                         Text("重新初始化")
                     }
@@ -246,7 +246,7 @@ private fun DeviceList(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                XOutlinedButton(
+                XOutlineButton(
                     onClick = { connectDeviceDialogState = true }
                 ) {
                     Icon(Icons.Add, null, Modifier.size(Dimens.Icon.Small))

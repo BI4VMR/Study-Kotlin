@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
-import net.bi4vmr.tool.kotlin.ui.compose.material3.nopadding.XOutlinedButton
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
 
 /**
  * 按钮（描边）。
@@ -35,7 +35,7 @@ fun APPOutlinedButton(
     enabled: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
 ) {
-    XOutlinedButton(
+    XOutlineButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled && !loading,
