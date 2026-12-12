@@ -11,12 +11,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
+import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.component.InfoRow
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 
 
 @Composable
-fun AppsPage(globalStateManager: GlobalStateManager) {
+fun AppsPage() {
+    val globalStateManager: GlobalStateManager = LocalGlobalStateManager.current
+
     Box(contentAlignment = Alignment.Center) {
         val e = globalStateManager.logicManager.getSelectedExecutor()
         val d = globalStateManager.logicManager.getSelectedDevice()

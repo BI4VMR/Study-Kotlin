@@ -1,79 +1,52 @@
 package net.bi4vmr.androidtoolkit.ui.files
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
+import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
-import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
-import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlinedTextField
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlinedTextField
 
 /**
  * 文件管理页面。
- *
- * 交互方式参考 Dolphin ：顶部为路径导航栏（面包屑 / 可编辑文本框），下方为当前目录的文件列表。
  */
 @Composable
-fun FilesPage(globalStateManager: GlobalStateManager) {
+fun FilesPage() {
+    val globalStateManager: GlobalStateManager = LocalGlobalStateManager.current
     val logicManager: LogicManager = globalStateManager.logicManager
+
     val viewModel: FilesPageViewModel = viewModel { FilesPageViewModel(logicManager) }
 
     val currentPath: String by viewModel.currentPathFlow.collectAsStateWithLifecycle()
@@ -100,8 +73,21 @@ fun FilesPage(globalStateManager: GlobalStateManager) {
             viewModel = viewModel,
             state = listState,
             onOpen = { file ->
-                if (file.getType() == FileNodeType.DIRECTORY) viewModel.navigateTo(file.path)
-                if (file.getType() == FileNodeType.FILE) runBlocking { viewModel.pullFile(file) }
+                when (file.getType()) {
+                    FileNodeType.FILE -> {
+                        runBlocking { viewModel.pullFile(file) }
+                    }
+
+                    FileNodeType.DIRECTORY -> {
+                        viewModel.navigateTo(file.path)
+                    }
+
+                    FileNodeType.LINK -> {
+                        scope.launch { viewModel.openSymbolLink(file) }
+                    }
+
+                    else -> Unit
+                }
             },
             modifier = Modifier.weight(1F).fillMaxWidth()
         )
@@ -302,12 +288,14 @@ private fun FileList(
                 HorizontalDivider()
                 LazyColumn(Modifier.weight(1F).fillMaxWidth()) {
                     items(state.files, key = { it.path }) { file ->
-                        FileRow(
-                            file = file,
-                            selected = (file.path == selected),
-                            onClick = { selected = file.path },
-                            onDoubleClick = { onOpen(file) }
-                        )
+                        SelectionContainer {
+                            FileListItem(
+                                file = file,
+                                selected = (file.path == selected),
+                                onClick = { selected = file.path },
+                                onDoubleClick = { onOpen(file) }
+                            )
+                        }
                     }
                 }
 
@@ -351,20 +339,36 @@ private fun FileHeader() {
         val style = MaterialTheme.typography.labelMedium
         Spacer(Modifier.width(Dimens.Icon.Small + Dimens.Layout.Space))
         Text("名称", style = style, modifier = Modifier.weight(1F))
-        Text("大小", style = style, modifier = Modifier.width(100.dp))
+        Text("大小", style = style, modifier = Modifier.width(75.dp))
         Text("修改时间", style = style, modifier = Modifier.width(140.dp))
-        Text("权限", style = style, modifier = Modifier.width(110.dp))
     }
 }
 
 
+/**
+ * 文件列表表项。
+ */
 @Composable
-private fun FileRow(
+private fun FileListItem(
     file: FileNode,
     selected: Boolean,
     onClick: () -> Unit,
     onDoubleClick: () -> Unit
 ) {
+    val icon: ImageVector = when (file.getType()) {
+        FileNodeType.FILE -> Icons.File
+        FileNodeType.DIRECTORY -> Icons.Folder
+        FileNodeType.LINK -> Icons.Link
+        else -> Icons.File
+    }
+
+    val size: String = if (file.getType() == FileNodeType.FILE) {
+        if (file.size >= 0L) formatSize(file.size) else "-"
+    } else {
+        "-"
+    }
+
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -374,28 +378,40 @@ private fun FileRow(
             .padding(horizontal = Dimens.Layout.Padding, vertical = Dimens.Layout.PaddingSmallest)
     ) {
         Icon(
-            imageVector = if (file.getType() == FileNodeType.DIRECTORY) Icons.Folder else Icons.File,
+            imageVector = icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(Dimens.Icon.Small)
         )
+
         Spacer(Modifier.width(Dimens.Layout.Space))
-        Text(
-            text = file.name,
-            fontStyle = if (file.getType() == FileNodeType.LINK) FontStyle.Italic else FontStyle.Normal,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1F)
-        )
-        Text(
-            text = if (file.getType() == FileNodeType.DIRECTORY) "-" else formatSize(file.size),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.width(100.dp)
-        )
-        Text(file.dateTime, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(140.dp))
-        Text(file.permissions, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(110.dp))
+
+        // 名称与附加信息列占据剩余空间
+        Column(Modifier.weight(1F)) {
+            Text(
+                text = file.name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            // 如果是链接，显示链接目标。
+            if (file.getType() == FileNodeType.LINK) {
+                Text(
+                    text = file.linkTarget,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        // 文件大小
+        Text(text = size, modifier = Modifier.width(75.dp))
+
+        // 修改时间
+        Text(text = file.dateTime, modifier = Modifier.width(140.dp))
     }
 }
+
 
 private fun formatSize(size: Long): String {
     if (size < 1024) return "$size B"

@@ -579,6 +579,19 @@ data class LocalDevice internal constructor(
         ADBCLIUtil.listFiles(getSN(), path)
 
     /**
+     * 解析符号链接。
+     *
+     * @param[link] 链接节点。
+     * @return 目标节点。
+     * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
+     */
+    @Throws(IOException::class, InterruptedException::class)
+    fun resolveSymbolLink(link: FileNode): FileNode =
+        ADBCLIUtil.resolveSymbolLink(getSN(), link)
+
+    /**
      * 推送文件到设备。
      *
      * DDMLib 封装，适用于需要获取进度或随时取消的场景。

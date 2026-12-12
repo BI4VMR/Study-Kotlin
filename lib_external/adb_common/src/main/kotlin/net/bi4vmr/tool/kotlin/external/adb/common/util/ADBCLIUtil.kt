@@ -2,6 +2,8 @@
 
 package net.bi4vmr.tool.kotlin.external.adb.common.util
 
+import net.bi4vmr.tool.java.common.base.file.FilePathType
+import net.bi4vmr.tool.java.common.base.file.FilePathUtil
 import net.bi4vmr.tool.java.common.base.io.BaseIOUtil
 import net.bi4vmr.tool.java.common.base.io.FileIOUtil
 import net.bi4vmr.tool.java.common.base.io.IOUtil
@@ -11,6 +13,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.constants.Intents
 import net.bi4vmr.tool.kotlin.external.adb.common.constants.Propertys
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ADBErrors
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
 import net.bi4vmr.tool.kotlin.external.adb.common.model.*
@@ -886,6 +889,43 @@ object ADBCLIUtil {
     fun listFiles(sn: String, path: String = "/"): List<FileNode> {
         val lines = runForLines(sn, "ls -al '$path'")
         return ADBOutputParser.parseListFileOutput(lines, path)
+    }
+
+    /**
+     * 解析符号链接。
+     *
+     * TODO 完善 ADBCLIUtil resolveSymbolLink 方法，我发现有的链接指向目标仍是链接，我需要解析到最后一个不是链接的目标并返回
+     * 可用的测试目录是当前唯一连接设备的 /sdcard
+     *
+     * @param[sn] 设备序列号。
+     * @param[link] 链接节点。
+     * @return 目标节点。
+     * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
+     */
+    @JvmStatic
+    @Throws(IOException::class, InterruptedException::class)
+    fun resolveSymbolLink(sn: String, link: FileNode): FileNode {
+        // 如果输入不是符号链接，则返回原节点。
+        if (link.getType() != FileNodeType.LINK) {
+            return link
+        }
+
+        val relative = (FilePathUtil.getType(link.linkTarget) == FilePathType.RELATIVE)
+        // ADB Shell 参考目录为根，如果目标是相对路径，需要加上当前父目录前缀。
+        val target =
+            if (relative) {
+                File(link.parent, link.linkTarget).absolutePath
+            } else {
+                link.linkTarget
+            }
+        val targetParent = FilePathUtil.getParent(target)
+
+        val lines = runForLines(sn, "ls -ald '$target'")
+        val targetNode = ADBOutputParser.parseListFileOutput(lines, targetParent)
+            .firstOrNull()
+        return targetNode ?: throw ADBException(ADBErrors.UNKNOWN.code, "Failed to resolve link target [$target]!")
     }
 
     /**

@@ -33,6 +33,7 @@ object Icons {
 
     val File = draft
     val Folder = folder
+    val Link = link_2
     val Picture = image
 
     val Home = home

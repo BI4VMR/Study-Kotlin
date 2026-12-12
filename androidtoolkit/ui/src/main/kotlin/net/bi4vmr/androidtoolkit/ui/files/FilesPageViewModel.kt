@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import net.bi4vmr.androidtoolkit.core.LogicManager
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
 import java.io.File
 
@@ -136,6 +137,17 @@ class FilesPageViewModel(
 
     fun refresh() {
         refreshTrigger.update { it + 1 }
+    }
+
+    suspend fun openSymbolLink(link: FileNode) {
+        val device = logicManager.getSelectedDevice() ?: return
+        val t = logicManager.getSelectedExecutor().resolveSymbolLink(device.getSN(), link)
+        println("openSymbolLink -> $t")
+        if (t.getType() == FileNodeType.DIRECTORY) {
+            navigateTo(link.path)
+        } else {
+            pullFile(t)
+        }
     }
 
     suspend fun pullFile(file: FileNode) {

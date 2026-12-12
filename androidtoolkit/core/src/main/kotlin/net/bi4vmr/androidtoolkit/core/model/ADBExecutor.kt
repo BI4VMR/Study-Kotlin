@@ -10,6 +10,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.ServiceState
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
 import net.bi4vmr.tool.kotlin.external.adb.common.model.*
 import java.io.File
+import java.io.IOException
 
 /**
  * ADB 执行器公共能力接口。
@@ -303,6 +304,18 @@ interface ADBExecutor {
      * @return 文件节点列表。
      */
     suspend fun listFiles(sn: String, path: String = "/"): List<FileNode>
+
+    /**
+     * 解析符号链接。
+     *
+     * @param[sn] 设备序列号。
+     * @param[link] 链接节点。
+     * @return 目标节点。
+     * @throws[ADBException] 操作失败。
+     * @throws[IOException] ADB 进程启动失败。例如：ADB 可执行文件不存在。
+     * @throws[InterruptedException] 等待目标进程完成时收到中断信号。
+     */
+    suspend fun resolveSymbolLink(sn: String, link: FileNode): FileNode
 
     suspend fun pushFile(
         sn: String,

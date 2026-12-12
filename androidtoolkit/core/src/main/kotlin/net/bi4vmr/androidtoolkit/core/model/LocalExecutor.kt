@@ -177,6 +177,10 @@ object LocalExecutor : ADBExecutor {
         return@withContext device.listFiles(path)
     }
 
+    override suspend fun resolveSymbolLink(sn: String, link: FileNode): FileNode = withContext(Dispatchers.IO) {
+        return@withContext ADBCLIUtil.resolveSymbolLink(sn, link)
+    }
+
     override suspend fun pushFile(
         sn: String,
         local: String,
