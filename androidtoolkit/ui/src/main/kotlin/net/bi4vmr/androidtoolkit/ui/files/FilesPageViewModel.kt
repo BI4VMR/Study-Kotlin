@@ -121,6 +121,12 @@ class FilesPageViewModel(
         }
     }
 
+    fun goHome() {
+        if (currentPathFlow.value != ROOT) {
+            navigateTo(ROOT)
+        }
+    }
+
     fun goBack() {
         val prev = backStack.removeLastOrNull() ?: return
         forwardStack.addLast(_currentPathFlow.value)
@@ -141,12 +147,11 @@ class FilesPageViewModel(
 
     suspend fun openSymbolLink(link: FileNode) {
         val device = logicManager.getSelectedDevice() ?: return
-        val t = logicManager.getSelectedExecutor().resolveSymbolLink(device.getSN(), link)
-        println("openSymbolLink -> $t")
-        if (t.getType() == FileNodeType.DIRECTORY) {
-            navigateTo(link.path)
+        val target = logicManager.getSelectedExecutor().resolveSymbolLink(device.getSN(), link)
+        if (target.getType() == FileNodeType.DIRECTORY) {
+            navigateTo(target.path)
         } else {
-            pullFile(t)
+            pullFile(target)
         }
     }
 

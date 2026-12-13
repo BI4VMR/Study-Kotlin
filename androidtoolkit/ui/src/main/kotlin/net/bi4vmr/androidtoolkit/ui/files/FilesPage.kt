@@ -60,6 +60,7 @@ fun FilesPage() {
             path = currentPath,
             canGoBack = canGoBack,
             canGoForward = canGoForward,
+            onGoHome = viewModel::goHome,
             onBack = viewModel::goBack,
             onForward = viewModel::goForward,
             onUp = viewModel::goUp,
@@ -96,13 +97,14 @@ fun FilesPage() {
 
 
 /**
- * 顶部导航栏：历史按钮 + 路径栏 + 模式切换按钮。
+ * 导航栏。
  */
 @Composable
 private fun NavigationBar(
     path: String,
     canGoBack: Boolean,
     canGoForward: Boolean,
+    onGoHome: () -> Unit,
     onBack: () -> Unit,
     onForward: () -> Unit,
     onUp: () -> Unit,
@@ -117,6 +119,9 @@ private fun NavigationBar(
         modifier = Modifier.fillMaxWidth()
             .padding(horizontal = Dimens.Layout.Space, vertical = Dimens.Layout.SpaceSmall)
     ) {
+        IconButton(onClick = onGoHome) {
+            Icon(Icons.Home, contentDescription = "主页")
+        }
         IconButton(onClick = onBack, enabled = canGoBack) {
             Icon(Icons.Back, contentDescription = "后退")
         }
@@ -386,7 +391,7 @@ private fun FileListItem(
 
         Spacer(Modifier.width(Dimens.Layout.Space))
 
-        // 名称与附加信息列占据剩余空间
+        // 名称列占据剩余空间
         Column(Modifier.weight(1F)) {
             Text(
                 text = file.name,

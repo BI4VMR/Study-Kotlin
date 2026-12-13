@@ -42,6 +42,13 @@ import kotlin.uuid.Uuid
 object ADBCLIUtil {
 
     /**
+     * 符号链接最大层数。
+     *
+     * 两个符号链接可以相互指向对方，形成循环引用。为避免解析符号链接时无限循环，我们规定最多解析 40 次，若目标仍为符号链接则报错提示用户。
+     */
+    private const val SYMBOL_LINK_MAX_DEPTH: Int = 40
+
+    /**
      * 正则表达式：ADB 命令。
      */
     private val adbCMDRegex: Regex = """^adb\s+(?:-s\s+\S+\s+)?(shell|exec-out)\s*""".toRegex()
@@ -50,13 +57,6 @@ object ADBCLIUtil {
      * 日志工具。
      */
     private val logger: Logger = LoggerFactory.getLogger(ADBCLIUtil::class.java)
-
-    /**
-     * 符号链接最大解析层级。
-     *
-     * 与 Linux 内核的 `MAXSYMLINKS` 保持一致，层级超过该值时视为循环链接。
-     */
-    private const val MAX_LINK_DEPTH = 40
 
 
     /*
@@ -899,7 +899,28 @@ object ADBCLIUtil {
     }
 
     /**
+     * 查询节点信息。
+     *
+     * @param[sn] 设备序列号。
+     * @param[path] 远程路径。
+     * @return 文件节点。路径不存在时返回空值。
+     */
+    @JvmStatic
+    fun queryFileNode(sn: String, path: String): FileNode? {
+        val lines = runForLines(sn, "ls -ald '$path'")
+
+        // `ls -d` 文件名位置将显示绝对路径与指向目标，因此需要单独设置文件名。
+        val name = FilePathUtil.getFileName(path) ?: ""
+        val parent = FilePathUtil.getParent(path) ?: "/"
+        val node = ADBOutputParser.parseListFileOutput(lines, parent)
+            .firstOrNull() ?: return null
+        return node.copy(name = name)
+    }
+
+    /**
      * 解析符号链接。
+     *
+     * 如果输入节点不是符号链接，默认返回原节点。
      *
      * @param[sn] 设备序列号。
      * @param[link] 链接节点。
@@ -916,25 +937,30 @@ object ADBCLIUtil {
             return link
         }
 
-        var current = link
-        // 已访问过的链接，用于提前发现循环链接。
-        val visited = mutableSetOf(link.path)
-        // 逐级解析，直到目标不再是符号链接。
-        repeat(MAX_LINK_DEPTH) {
-            val target = getLinkTargetPath(current)
+        // 逐级解析符号链接，直到目标不再是符号链接时返回。
+        var current: FileNode = link
+        repeat(SYMBOL_LINK_MAX_DEPTH) {
+            // ADB Shell 参考目录为根，如果目标是相对路径，需要加上当前父目录前缀。
+            val relative = (FilePathUtil.getType(current.linkTarget) == FilePathType.RELATIVE)
+            val target =
+                if (relative) {
+                    "${current.parent ?: ""}/${current.linkTarget}"
+                } else {
+                    current.linkTarget
+                }
+
             val node = queryFileNode(sn, target)
                 ?: throw ADBException(ADBErrors.UNKNOWN.code, "Failed to resolve link target [$target]!")
 
+            // 如果已解析到非符号链接节点，则返回该节点；否则更新当前节点由下一轮循环继续解析。
             if (node.getType() != FileNodeType.LINK) {
                 return node
+            } else {
+                current = node
             }
-            // 目标链接已访问过，说明存在循环链接。
-            if (!visited.add(node.path)) {
-                throw ADBException(ADBErrors.UNKNOWN.code, "Too many levels of symbolic links [${link.path}]!")
-            }
-            current = node
         }
 
+        // 在最大循环次数内未解析到非符号链接节点，视为循环链接。
         throw ADBException(ADBErrors.UNKNOWN.code, "Too many levels of symbolic links [${link.path}]!")
     }
 
@@ -1425,74 +1451,6 @@ object ADBCLIUtil {
     /*
      * ----- 内部方法 -----
      */
-
-    /**
-     * 获取符号链接的绝对目标路径。
-     *
-     * 链接目标为相对路径时，以链接所在的目录为基准拼接，并解析 `.` 与 `..` 。
-     *
-     * @param[link] 链接节点。
-     * @return 目标路径。
-     * @throws[ADBException] 链接目标无效。
-     */
-    @JvmStatic
-    private fun getLinkTargetPath(link: FileNode): String {
-        val target = link.linkTarget.trim()
-        if (target.isEmpty()) {
-            throw ADBException(ADBErrors.UNKNOWN.code, "Invalid link target [${link.path}]!")
-        }
-
-        val absolute = if (FilePathUtil.getType(target) == FilePathType.RELATIVE) {
-            "${link.parent.orEmpty()}/$target"
-        } else {
-            target
-        }
-        return normalizePath(absolute)
-    }
-
-    /**
-     * 查询远程路径的节点信息。
-     *
-     * @param[sn] 设备序列号。
-     * @param[path] 远程路径。
-     * @return 文件节点。路径不存在时返回空值。
-     */
-    @JvmStatic
-    private fun queryFileNode(sn: String, path: String): FileNode? {
-        val lines = runForLines(sn, "ls -ald '$path'")
-        /*
-         * `ls` 输出中保留着命令传入的完整路径，而不是文件名称，因此解析时需要补充父路径与名称。
-         *
-         * 对于根目录，`getParent` 与 `getFileName` 均返回空值，此时直接使用解析结果。
-         */
-        val parent = FilePathUtil.getParent(path)?.trimEnd('/')
-        val name = FilePathUtil.getFileName(path)
-        val parentForParse = parent ?: "/"
-        val node = ADBOutputParser.parseListFileOutput(lines, parentForParse)
-            .firstOrNull() ?: return null
-        return if (name == null) node else node.copy(name = name, parent = parent)
-    }
-
-    /**
-     * 规范化远程路径。
-     *
-     * 解析 `.` 、`..` 与重复的分隔符，返回 Unix 风格的绝对路径。
-     *
-     * @param[path] 远程路径。
-     * @return 规范化后的路径。
-     */
-    @JvmStatic
-    private fun normalizePath(path: String): String {
-        val segments = ArrayDeque<String>()
-        path.split("/").forEach { segment ->
-            when (segment) {
-                "", "." -> {}
-                ".." -> segments.removeLastOrNull()
-                else -> segments.addLast(segment)
-            }
-        }
-        return "/" + segments.joinToString("/")
-    }
 
     /**
      * 构建 ADB Shell 命令。
