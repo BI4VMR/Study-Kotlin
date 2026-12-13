@@ -20,7 +20,9 @@ import net.bi4vmr.androidtoolkit.ui.common_ic_app
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-
+/**
+ * 页面：关于。
+ */
 @Composable
 fun AboutPage() {
     val uriHandler = LocalUriHandler.current

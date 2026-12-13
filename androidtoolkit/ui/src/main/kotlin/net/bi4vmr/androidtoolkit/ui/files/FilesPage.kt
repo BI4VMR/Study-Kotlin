@@ -26,8 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import net.bi4vmr.androidtoolkit.core.LogicManager
+import net.bi4vmr.androidtoolkit.core.task.TaskInfo
+import net.bi4vmr.androidtoolkit.ui.task.TaskDialog
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
@@ -54,6 +55,7 @@ fun FilesPage() {
     val canGoBack: Boolean by viewModel.canGoBackFlow.collectAsStateWithLifecycle()
     val canGoForward: Boolean by viewModel.canGoForwardFlow.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    var shownTask: TaskInfo? by remember { mutableStateOf(null) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         NavigationBar(
@@ -76,7 +78,7 @@ fun FilesPage() {
             onOpen = { file ->
                 when (file.getType()) {
                     FileNodeType.FILE -> {
-                        runBlocking { viewModel.pullFile(file) }
+                        scope.launch { viewModel.pullFile(file)?.let { shownTask = it } }
                     }
 
                     FileNodeType.DIRECTORY -> {
@@ -84,14 +86,19 @@ fun FilesPage() {
                     }
 
                     FileNodeType.LINK -> {
-                        scope.launch { viewModel.openSymbolLink(file) }
+                        scope.launch { viewModel.openSymbolLink(file)?.let { shownTask = it } }
                     }
 
                     else -> Unit
                 }
             },
+            onTaskCreated = { shownTask = it },
             modifier = Modifier.weight(1F).fillMaxWidth()
         )
+    }
+
+    shownTask?.let { task ->
+        TaskDialog(task = task, onDismiss = { shownTask = null })
     }
 }
 
@@ -271,6 +278,7 @@ private fun FileList(
     viewModel: FilesPageViewModel,
     state: FilesPageViewModel.ListState,
     onOpen: (FileNode) -> Unit,
+    onTaskCreated: (TaskInfo) -> Unit,
     modifier: Modifier = Modifier
 ) {
     when (state) {
@@ -321,9 +329,7 @@ private fun FileList(
                             if (uploadInput.isBlank()) return@XOutlineButton
                             val target = selected ?: return@XOutlineButton
                             val targetDir = if (!target.endsWith('/')) "$target/" else target
-                            runBlocking {
-                                viewModel.pushFile(uploadInput, targetDir)
-                            }
+                            viewModel.pushFile(uploadInput, targetDir)?.let { onTaskCreated(it) }
                         }
                     ) {
                         Text("上传")

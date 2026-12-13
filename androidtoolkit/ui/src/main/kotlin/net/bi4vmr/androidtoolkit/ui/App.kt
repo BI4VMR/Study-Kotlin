@@ -17,6 +17,7 @@ import net.bi4vmr.androidtoolkit.ui.display.DisplayPage
 import net.bi4vmr.androidtoolkit.ui.files.FilesPage
 import net.bi4vmr.androidtoolkit.ui.generic.GenericPage
 import net.bi4vmr.androidtoolkit.ui.setting.SettingPage
+import net.bi4vmr.androidtoolkit.ui.task.TaskPage
 import net.bi4vmr.androidtoolkit.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
@@ -70,6 +71,7 @@ fun App() {
                         Pages.DISPLAY -> DisplayPage()
                         Pages.APP -> AppsPage()
                         Pages.FILE -> FilesPage()
+                        Pages.TASK -> TaskPage()
                         Pages.SETTING -> SettingPage()
                         Pages.ABOUT -> AboutPage()
                     }

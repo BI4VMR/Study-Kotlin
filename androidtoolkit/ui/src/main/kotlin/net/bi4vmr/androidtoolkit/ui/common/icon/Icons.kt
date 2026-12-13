@@ -35,9 +35,11 @@ object Icons {
     val Folder = folder
     val Link = link_2
     val Picture = image
+    val APK = apk_document
 
     val Home = home
     val Apps = apps
+    val Tasks = list_alt
     val Settings = settings
 
     val Phone = mobile

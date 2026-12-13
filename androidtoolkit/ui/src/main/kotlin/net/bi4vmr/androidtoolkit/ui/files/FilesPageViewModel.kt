@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import net.bi4vmr.androidtoolkit.core.LogicManager
+import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
 import java.io.File
@@ -145,32 +146,35 @@ class FilesPageViewModel(
         refreshTrigger.update { it + 1 }
     }
 
-    suspend fun openSymbolLink(link: FileNode) {
-        val device = logicManager.getSelectedDevice() ?: return
+    suspend fun openSymbolLink(link: FileNode): TaskInfo? {
+        val device = logicManager.getSelectedDevice() ?: return null
         val target = logicManager.getSelectedExecutor().resolveSymbolLink(device.getSN(), link)
         if (target.getType() == FileNodeType.DIRECTORY) {
             navigateTo(target.path)
-        } else {
-            pullFile(target)
+            return null
         }
+        return pullFile(target)
     }
 
-    suspend fun pullFile(file: FileNode) {
-        val outputDir = logicManager.getOutputPath()
-        val localFile = File(outputDir, file.name)
-        val device = logicManager.getSelectedDevice() ?: return
-        val executor = logicManager.getSelectedExecutor()
-        executor.pullFile(device.getSN(), file.path, localFile.absolutePath, listener = null)
+    /**
+     * 新建文件下载任务。
+     *
+     * @return 任务实例；未选择设备时返回 `null` 。
+     */
+    suspend fun pullFile(file: FileNode): TaskInfo? {
+        val device = logicManager.getSelectedDevice() ?: return null
+        val localFile = File(logicManager.getOutputPath(), file.name)
+        return logicManager.pullFile(device.getSN(), file.path, localFile.absolutePath)
     }
 
-    suspend fun pushFile(localPath: String, remoteDir: FileNode) {
-        pushFile(localPath, remoteDir.path)
-    }
-
-    suspend fun pushFile(localPath: String, remoteDir: String) {
-        val device = logicManager.getSelectedDevice() ?: return
-        val executor = logicManager.getSelectedExecutor()
-        executor.pushFile(device.getSN(), localPath, remoteDir, listener = null)
+    /**
+     * 新建文件上传任务。
+     *
+     * @return 任务实例；未选择设备时返回 `null` 。
+     */
+    fun pushFile(localPath: String, remoteDir: String): TaskInfo? {
+        val device = logicManager.getSelectedDevice() ?: return null
+        return logicManager.pushFile(device.getSN(), localPath, remoteDir)
     }
 
     private fun updateHistoryState() {

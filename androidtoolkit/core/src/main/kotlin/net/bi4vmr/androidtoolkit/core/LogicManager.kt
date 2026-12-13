@@ -9,11 +9,11 @@ import net.bi4vmr.androidtoolkit.base.enums.ADBExecFileMode
 import net.bi4vmr.androidtoolkit.base.enums.DarkMode
 import net.bi4vmr.androidtoolkit.base.model.DeviceRecord
 import net.bi4vmr.androidtoolkit.base.model.ExecutorRecord
-import net.bi4vmr.androidtoolkit.core.LogicManager.activeTasksFlow
 import net.bi4vmr.androidtoolkit.core.model.ADBExecutor
 import net.bi4vmr.androidtoolkit.core.model.DummyDevice
 import net.bi4vmr.androidtoolkit.core.model.LocalExecutor
 import net.bi4vmr.androidtoolkit.core.model.RemoteExecutor
+import net.bi4vmr.androidtoolkit.core.task.FileTransferTask
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.data.config.ConfigManager
 import net.bi4vmr.androidtoolkit.data.file.FileManager
@@ -285,15 +285,14 @@ object LogicManager {
     /**
      * Flow：后台任务（内部）。
      *
-     * @see[activeTasksFlow]
+     * @see[tasksFlow]
      */
-    private val _activeTasksFlow: MutableStateFlow<List<TaskInfo>> =
-        MutableStateFlow(emptyList())
+    private val _tasksFlow: MutableStateFlow<List<TaskInfo>> = MutableStateFlow(emptyList())
 
     /**
      * Flow：后台任务。
      */
-    val activeTasksFlow: StateFlow<List<TaskInfo>> = _activeTasksFlow
+    val tasksFlow: StateFlow<List<TaskInfo>> = _tasksFlow
 
 
     /* ----- 配置项 ----- */
@@ -572,6 +571,58 @@ object LogicManager {
     }
 
     suspend fun getOutputPath(): File = outputPathFlow.first()
+
+
+    /* ----- 后台任务 ----- */
+
+    /**
+     * 新建文件下载任务（设备 -> 本地）。
+     *
+     * 任务在全局作用域中执行，不受页面生命周期影响。
+     *
+     * @return 任务实例。
+     */
+    fun pullFile(sn: String, remote: String, local: String): FileTransferTask {
+        val task = FileTransferTask(FileTransferTask.Direction.PULL, sn, remote, local)
+        val executor = getSelectedExecutor()
+        launchTask(task) {
+            executor.pullFile(sn, remote, local, listener = task)
+        }
+        return task
+    }
+
+    /**
+     * 新建文件上传任务（本地 -> 设备）。
+     *
+     * @return 任务实例。
+     */
+    fun pushFile(sn: String, local: String, remote: String): FileTransferTask {
+        val task = FileTransferTask(FileTransferTask.Direction.PUSH, sn, remote, local)
+        val executor = getSelectedExecutor()
+        launchTask(task) {
+            executor.pushFile(sn, local, remote, listener = task)
+        }
+        return task
+    }
+
+    private fun launchTask(task: FileTransferTask, block: suspend () -> Unit) {
+        _tasksFlow.update { it + task }
+        task.job = taskScope.launch {
+            task.markRunning()
+            runCatching { block() }
+                .onSuccess {
+                    if (task.isCancelled()) task.markCancelled() else task.markSuccess()
+                }
+                .onFailure {
+                    if (it is CancellationException) {
+                        task.markCancelled()
+                        throw it
+                    }
+                    logger.warn("Task failed: ${task.title}", it)
+                    task.markFailed(it.message ?: it.javaClass.simpleName)
+                }
+        }
+    }
 
     fun saveOutputPath(path: File) {
         taskScope.launch {
