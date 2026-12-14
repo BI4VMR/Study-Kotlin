@@ -39,6 +39,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import net.bi4vmr.androidtoolkit.core.LogicManager
+import net.bi4vmr.androidtoolkit.core.task.ScreenRecordTask
+import net.bi4vmr.androidtoolkit.ui.task.TaskDialog
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.Res
@@ -300,19 +302,19 @@ private fun DisplayDetailPanel(
             )
 
             val recordState: RecordButtonState by viewModel.recordStateFlow.collectAsStateWithLifecycle()
+            var shownRecordTask: ScreenRecordTask? by remember { mutableStateOf(null) }
             APPRecordButton(
                 state = recordState,
                 onClick = {
-                    viewModel.toggleScreenRecord { file, error ->
-                        if (error != null) {
-                            val message = error.message ?: "未知错误"
-                            toastManager.show("录像 -> 失败\n$message", ToastType.ERROR)
-                        } else {
-                            toastManager.show("录像 -> 成功\n${file?.absolutePath}", ToastType.SUCCESS)
-                        }
+                    taskScope.launch {
+                        viewModel.toggleScreenRecord()?.let { shownRecordTask = it }
                     }
                 }
             )
+
+            shownRecordTask?.let { task ->
+                TaskDialog(task = task, onDismiss = { shownRecordTask = null })
+            }
         }
     }
 }

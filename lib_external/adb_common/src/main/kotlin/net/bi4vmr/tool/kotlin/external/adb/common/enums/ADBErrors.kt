@@ -35,6 +35,13 @@ enum class ADBErrors(
      */
     ADB_INVALID(1001, "Failed to create ADB process!"),
 
+    /**
+     * 任务被取消。
+     *
+     * 工作线程或协程等待 ADB 进程执行完毕时，收到中断或取消指令。
+     */
+    ADB_CANCELD(1002, "Task has been canceled!"),
+
 
     /**
      * 远程调用失败。

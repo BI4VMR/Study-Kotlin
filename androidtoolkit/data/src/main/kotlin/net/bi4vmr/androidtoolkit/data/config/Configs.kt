@@ -12,6 +12,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
  */
 object Configs {
 
+    /*
+     * ----- 用户设置 -----
+     */
+
     val COMMON_DARK_MODE = intPreferencesKey("common_dark_mode")
 
     val COMMON_NODE_NAME = stringPreferencesKey("common_node_name")
@@ -31,6 +35,15 @@ object Configs {
     val PROXY_TLS = booleanPreferencesKey("proxy_tls")
 
 
+    /*
+     * ----- 内部配置 -----
+     */
+
+    /**
+     * 用户上次选择的设备。
+     */
+    val INTERNAL_PREFERRED_SN = stringPreferencesKey("internal_preferred_sn")
+
     /**
      * 最近读取的文件目录。
      *
@@ -44,6 +57,16 @@ object Configs {
      * 用于设置文件选择器的初始路径，便于用户操作。
      */
     val INTERNAL_PATH_LAST_USE_SAVE = stringPreferencesKey("internal_path_last_use_save")
+
+    /**
+     * 文件上传：本地路径。
+     */
+    val INTERNAL_PATH_PUSH_LOCAL = stringPreferencesKey("internal_path_push_local")
+
+    /**
+     * 文件上传：目标路径。
+     */
+    val INTERNAL_PATH_PUSH_REMOTE = stringPreferencesKey("internal_path_push_remote")
 
     /**
      * 窗口宽度（单位：`dp`）。

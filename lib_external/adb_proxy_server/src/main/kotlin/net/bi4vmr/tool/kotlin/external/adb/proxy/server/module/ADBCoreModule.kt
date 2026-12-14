@@ -71,18 +71,16 @@ class ADBCoreModule : ADBProxyModule {
 
         routing {
             post(APIs.SERVER_INFO) {
-                val response = service.getServerInfo()
-                val responseWrapper = BaseResponse(data = response)
-                call.respond(responseWrapper)
+                // 此处由 HTTP 请求触发该接口，服务未启动则收不到请求，因此忽略 IllegalArgumentException。
+                val info = service.getServerInfo()
+                val response = BaseResponse(data = info)
+                call.respond(response)
             }
 
             post(APIs.ADB_DEVICES) {
                 val list = service.getDeviceList()
-                val json = server.jsonTool.encodeToString(
-                    ListSerializer(RemoteDevice.serializer()),
-                    list
-                )
-                call.respondText(json, ContentType.Application.Json)
+                val response = BaseResponse(data = list)
+                call.respond(response)
             }
 
             post(APIs.ADB_EXEC_STATUS) {

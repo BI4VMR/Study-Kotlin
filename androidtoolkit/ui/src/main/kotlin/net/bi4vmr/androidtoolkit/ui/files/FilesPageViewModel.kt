@@ -5,30 +5,40 @@ package net.bi4vmr.androidtoolkit.ui.files
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.*
-import net.bi4vmr.androidtoolkit.core.LogicManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
+import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
 import java.io.File
 
 /**
- * ViewModel : 文件管理页面。
+ * ViewModel：文件管理页面。
  *
  * @author bi4vmr@outlook.com
  * @since 1.0.0
  */
 class FilesPageViewModel(
-    private val logicManager: LogicManager
+    private val globalStateManager: GlobalStateManager
 ) : ViewModel() {
+
+    private val logicManager = globalStateManager.logicManager
 
     /**
      * 目录加载状态。
      */
     sealed interface ListState {
-
-        /** 未选择设备。 */
-        data object NoDevice : ListState
 
         /** 正在加载。 */
         data object Loading : ListState
@@ -50,6 +60,18 @@ class FilesPageViewModel(
      */
     val currentPathFlow: StateFlow<String> = _currentPathFlow
 
+    /**
+     * Flow：用户选中的节点（内部）。
+     *
+     * @see[selectedNodeFlow]
+     */
+    private val _selectedNodeFlow: MutableStateFlow<FileNode?> = MutableStateFlow(null)
+
+    /**
+     * Flow：用户选中的节点。
+     */
+    val selectedNodeFlow: StateFlow<FileNode?> = _selectedNodeFlow
+
     private val _canGoBackFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
     val canGoBackFlow: StateFlow<Boolean> = _canGoBackFlow
 
@@ -68,18 +90,19 @@ class FilesPageViewModel(
         }.flatMapLatest { (device, path) ->
             flow {
                 if (device == null) {
-                    emit(ListState.NoDevice)
+                    emit(ListState.Loading)
                     return@flow
                 }
                 emit(ListState.Loading)
                 val files = logicManager.selectedExecutorFlow.value.listFiles(device.getSN(), path)
-                emit(if (files == null) ListState.Error(path) else ListState.Success(files))
+                emit(ListState.Success(files))
             }
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = ListState.NoDevice
+            initialValue = ListState.Error("")
         )
+
 
     init {
         // 切换设备后回到根目录并清空历史
@@ -144,6 +167,19 @@ class FilesPageViewModel(
 
     fun refresh() {
         refreshTrigger.update { it + 1 }
+    }
+
+    fun selectNode(node: FileNode?) {
+        _selectedNodeFlow.value = node
+    }
+
+    suspend fun getPathPushLocal() = logicManager.getPathPushLocal()
+
+    suspend fun getPathPushRemote() = logicManager.getPathPushRemote()
+
+    fun uploader(localPath: String, remotePath: String) {
+        logicManager.savePathPushLocal(localPath)
+        logicManager.savePathPushRemote(remotePath)
     }
 
     suspend fun openSymbolLink(link: FileNode): TaskInfo? {

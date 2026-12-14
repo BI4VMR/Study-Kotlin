@@ -2,7 +2,6 @@ package net.bi4vmr.androidtoolkit.ui
 
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.component.ToastManager
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 全局状态管理。
@@ -28,6 +27,9 @@ class GlobalStateManager {
     val toastManager = ToastManager()
 
 
+    /**
+     * 释放资源。
+     */
     fun release() {
         logicManager.release()
     }

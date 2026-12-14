@@ -361,7 +361,15 @@ class ADBProxyClient(
             throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
         }
 
-        return call.body()
+        /* 检查业务结果 */
+        val callResponse: BaseResponse<List<RemoteDevice>> = call.body()
+        if (callResponse.isFailure()) {
+            throw ADBException(ADBErrors.UNKNOWN.code, callResponse.message)
+        }
+
+        // 该接口状态为成功时必须返回非空数据，否则视为通信异常。
+        return callResponse.data
+            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
     }
 
 
@@ -407,7 +415,7 @@ class ADBProxyClient(
         val data = callResponse.data
             ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
         val status = data.toIntOrNull()
-        return status ?: throw ADBException(ADBErrors.UNKNOWN.code, "Invalid status code: [$data]")
+        return status ?: throw ADBException(ADBErrors.UNKNOWN.code, "Invalid status code. Data:[$data]")
     }
 
     /**
@@ -853,7 +861,7 @@ class ADBProxyClient(
             "wm size -d $displayID"
         }
 
-        val lines = runForLines(sn, cmd) ?: return null
+        val lines = runForLines(sn, cmd)
         return ADBOutputParser.parseWMSize(lines)
     }
 
@@ -1497,11 +1505,9 @@ class ADBProxyClient(
 
         /* 获取源目录中的所有目录与文件 */
         val dirs: List<String> = runForLines(sn, "find '$remoteRoot' -type d", false)
-            ?.filter { it.isNotBlank() }
-            ?: throw IOException("Can not access remote directory! Path:[$remoteRoot]")
+            .filter { it.isNotBlank() }
         val files: List<String> = runForLines(sn, "find '$remoteRoot' -type f", false)
-            ?.filter { it.isNotBlank() }
-            ?: throw IOException("Can not access remote directory! Path:[$remoteRoot]")
+            .filter { it.isNotBlank() }
 
         // 获取当前路径相对于参考目录的相对路径
         fun relativeOf(path: String): String =

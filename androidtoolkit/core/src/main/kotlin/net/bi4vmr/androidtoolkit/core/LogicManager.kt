@@ -2,9 +2,28 @@
 
 package net.bi4vmr.androidtoolkit.core
 
-import io.ktor.network.tls.certificates.*
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
+import io.ktor.network.tls.certificates.generateCertificate
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import net.bi4vmr.androidtoolkit.base.enums.ADBExecFileMode
 import net.bi4vmr.androidtoolkit.base.enums.DarkMode
 import net.bi4vmr.androidtoolkit.base.model.DeviceRecord
@@ -14,6 +33,7 @@ import net.bi4vmr.androidtoolkit.core.model.DummyDevice
 import net.bi4vmr.androidtoolkit.core.model.LocalExecutor
 import net.bi4vmr.androidtoolkit.core.model.RemoteExecutor
 import net.bi4vmr.androidtoolkit.core.task.FileTransferTask
+import net.bi4vmr.androidtoolkit.core.task.ScreenRecordTask
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.data.config.ConfigManager
 import net.bi4vmr.androidtoolkit.data.file.FileManager
@@ -40,7 +60,6 @@ import net.bi4vmr.tool.kotlin.external.adb.proxy.server.ADBProxyServer
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.net.ConnectException
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 业务逻辑入口。
@@ -101,16 +120,6 @@ object LogicManager {
     private val pairedPeerDAO: PairedPeerDAO by lazy {
         MainDB.pairedPeerDAO
     }
-
-
-    /**
-     * 集合：屏幕录制任务状态。
-     *
-     * 每个屏幕同一时刻仅应有一个任务，在此处记录状态以便各 UI 组件共享。
-     *
-     * 键的第一元素为设备序号值对
-     */
-    private val screenRecordStates: ConcurrentHashMap<Pair<String, String>, Int> = ConcurrentHashMap()
 
 
     private val _pendingPairingsFlow: MutableStateFlow<List<PairRequest>> = MutableStateFlow(emptyList())
@@ -277,7 +286,9 @@ object LogicManager {
     val selectedDeviceFlow: StateFlow<ADBDevice?> = _selectedDeviceFlow
 
     /**
-     * 用户上次主动选择的设备序列号。
+     * 用户主动选择的设备序列号。
+     *
+     * 仅记录用户主动进行的选择操作，系统自动选中列表首项等情况不应当写入本字段。
      */
     @Volatile
     private var preferredSN: String? = null
@@ -313,9 +324,15 @@ object LogicManager {
 
     val proxyTLSFlow: Flow<Boolean> = configManager.proxyTLSFlow
 
+    val preferredSNFlow: Flow<String?> = configManager.preferredSNFlow
+
     val pathLastUseReadFlow: Flow<File> = configManager.pathLastUseReadFlow
 
     val pathLastUseSaveFlow: Flow<File> = configManager.pathLastUseSaveFlow
+
+    val pathPushLocalFlow: Flow<String> = configManager.pathPushLocalFlow
+
+    val pathPushRemoteFlow: Flow<String> = configManager.pathPushRemoteFlow
 
 
     /* ----- 生命周期 ----- */
@@ -551,11 +568,6 @@ object LogicManager {
 
     fun stopProxyServer() = adbProxyServer.stop()
 
-    fun startRecord() {
-
-    }
-
-
     /* ----- 配置项 ----- */
 
     fun saveDarkMode(mode: DarkMode) {
@@ -624,6 +636,55 @@ object LogicManager {
         }
     }
 
+    /**
+     * 获取指定屏幕当前未结束的录屏任务。
+     */
+    fun getScreenRecordTask(sn: String, displayID: String): ScreenRecordTask? =
+        _tasksFlow.value.filterIsInstance<ScreenRecordTask>()
+            .lastOrNull { it.sn == sn && it.displayID == displayID && !it.state.value.isFinished }
+
+    /**
+     * Flow：指定屏幕最近一次创建的录屏任务（可能已结束），没有任务时为空值。
+     *
+     * 上层应监听任务状态判断是否正在录制。
+     */
+    fun screenRecordTaskFlow(sn: String, displayID: String): Flow<ScreenRecordTask?> =
+        _tasksFlow
+            .map { tasks ->
+                tasks.filterIsInstance<ScreenRecordTask>().lastOrNull { it.sn == sn && it.displayID == displayID }
+            }
+            .distinctUntilChanged()
+
+    /**
+     * 新建录屏任务。
+     *
+     * 每个屏幕同一时刻仅能存在一个未结束的录屏任务，若已存在则直接返回该任务。
+     *
+     * @return 任务实例。
+     */
+    @Synchronized
+    fun startScreenRecord(sn: String, displayID: String, local: File): ScreenRecordTask {
+        getScreenRecordTask(sn, displayID)?.let { return it }
+
+        val task = ScreenRecordTask(sn, displayID, local.absolutePath)
+        val executor = getSelectedExecutor()
+        _tasksFlow.update { it + task }
+        task.job = taskScope.launch {
+            task.markRunning()
+            runCatching { executor.screenrecord(sn, local, displayID, task) }
+                .onSuccess { task.markSuccess() }
+                .onFailure {
+                    if (it is CancellationException) {
+                        task.markCancelled()
+                        throw it
+                    }
+                    logger.warn("Task failed: ${task.title}", it)
+                    task.markFailed(it.message ?: it.javaClass.simpleName)
+                }
+        }
+        return task
+    }
+
     fun saveOutputPath(path: File) {
         taskScope.launch {
             configManager.setOutputPath(path)
@@ -676,11 +737,19 @@ object LogicManager {
         }
     }
 
-    suspend fun getPathLastUseSave(): File = pathLastUseSaveFlow.first()
+    suspend fun getPathPushLocal(): String = pathPushLocalFlow.first()
 
-    fun savePathLastUseSave(file: File) {
+    fun savePathPushLocal(path: String) {
         taskScope.launch {
-            configManager.setPathLastUseSave(file)
+            configManager.setPathPushLocal(path)
+        }
+    }
+
+    suspend fun getPathPushRemote(): String = pathPushRemoteFlow.first()
+
+    fun savePathPushRemote(path: String) {
+        taskScope.launch {
+            configManager.setPathPushRemote(path)
         }
     }
 

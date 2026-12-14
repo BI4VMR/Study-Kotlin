@@ -14,17 +14,19 @@ object Icons {
     val Close = close
     val Close_Outline = cancel
     val Delete = delete
+    val Edit = edit_line
     val Save = save
     val Refresh = autorenew
-    val Upload = upload
-    val Download = download
     val Forward = arrow_forward
     val Forward_2 = arrow_forward_ios
     val Back = arrow_back
     val Back_2 = arrow_back_ios
+    val Up = arrow_upward
     val Search = search
     val Copy = content_copy
     val Paste = content_paste
+    val Upload = upload
+    val Download = download
 
     val Info = info
     val Warning = warning
@@ -50,4 +52,7 @@ object Icons {
     val ScreenCast = cast
     val ScreenRecord = videocam
     val ScreenRecordStop = stop_circle
+
+    val Android = android
+    val ADB = adb
 }

@@ -47,6 +47,8 @@ class ConfigManager(
     }
 
 
+    /* ----- 用户设置 ----- */
+
     val darkModeFlow: Flow<DarkMode> =
         dataStore.data.map {
             val code = it[Configs.COMMON_DARK_MODE] ?: DarkMode.AUTO.code
@@ -97,6 +99,13 @@ class ConfigManager(
         }
 
 
+    /* ----- 内部配置 ----- */
+
+    val preferredSNFlow: Flow<String?> =
+        dataStore.data.map {
+            it[Configs.INTERNAL_PREFERRED_SN]
+        }
+
     val pathLastUseReadFlow: Flow<File> =
         dataStore.data.map {
             val path = it[Configs.INTERNAL_PATH_LAST_USE_READ] ?: ConfigDefaults.INTERNAL_PATH_LAST_USE
@@ -107,6 +116,16 @@ class ConfigManager(
         dataStore.data.map {
             val path = it[Configs.INTERNAL_PATH_LAST_USE_SAVE] ?: ConfigDefaults.INTERNAL_PATH_LAST_USE
             File(path)
+        }
+
+    val pathPushLocalFlow: Flow<String> =
+        dataStore.data.map {
+            it[Configs.INTERNAL_PATH_PUSH_LOCAL] ?: ""
+        }
+
+    val pathPushRemoteFlow: Flow<String> =
+        dataStore.data.map {
+            it[Configs.INTERNAL_PATH_PUSH_REMOTE] ?: ""
         }
 
     val windowWidthFlow: Flow<Int> =
@@ -144,6 +163,8 @@ class ConfigManager(
         }
     }
 
+
+    /* ----- 用户设置 ----- */
 
     suspend fun getDarkMode(): DarkMode = darkModeFlow.first()
 
@@ -205,6 +226,20 @@ class ConfigManager(
     suspend fun getProxyTLS(): Boolean = proxyTLSFlow.first()
 
 
+    /* ----- 内部配置 ----- */
+
+    suspend fun getPreferredSN(): String? = preferredSNFlow.first()
+
+    suspend fun setPreferredSN(sn: String?) {
+        dataStore.edit {
+            if (sn == null) {
+                it.remove(Configs.INTERNAL_PREFERRED_SN)
+            } else {
+                it[Configs.INTERNAL_PREFERRED_SN] = sn
+            }
+        }
+    }
+
     suspend fun getPathLastUseRead(): File = pathLastUseReadFlow.first()
 
     suspend fun setPathLastUseRead(file: File) {
@@ -219,6 +254,18 @@ class ConfigManager(
         dataStore.edit {
             it[Configs.INTERNAL_PATH_LAST_USE_SAVE] = file.absolutePath
         }
+    }
+
+    suspend fun getPathPushLocal(): String = pathPushLocalFlow.first()
+
+    suspend fun setPathPushLocal(path: String) {
+        dataStore.edit { it[Configs.INTERNAL_PATH_PUSH_LOCAL] = path }
+    }
+
+    suspend fun getPathPushRemote(): String = pathPushRemoteFlow.first()
+
+    suspend fun setPathPushRemote(path: String) {
+        dataStore.edit { it[Configs.INTERNAL_PATH_PUSH_REMOTE] = path }
     }
 
     suspend fun getWindowWidth(): Int = windowWidthFlow.first()

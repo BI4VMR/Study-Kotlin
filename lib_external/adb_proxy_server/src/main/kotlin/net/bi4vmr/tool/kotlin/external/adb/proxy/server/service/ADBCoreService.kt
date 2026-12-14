@@ -49,19 +49,29 @@ class ADBCoreService(
      * ----- 基础功能 -----
      */
 
+    /**
+     * 获取服务端信息。
+     *
+     * @return 服务端信息。
+     * @throws[IllegalArgumentException] 服务端未启动。
+     */
     fun getServerInfo(): ServerInfo {
         val conf = server.getRunningConfig()
         requireNotNull(conf) { "Running config not found! have you call `start()` at first?" }
         return ServerInfo(conf.name, Constants.PROTOCOL_VERSION)
     }
 
-    fun getDeviceList(): List<RemoteDevice> = ADBController.getDevices()
-        .map { device ->
-            RemoteDevice(
-                device.getSN(),
-                device.getState()
-            )
-        }
+    /**
+     * 获取设备列表。
+     *
+     * @return 设备列表。
+     */
+    fun getDeviceList(): List<RemoteDevice> =
+        ADBController
+            .getDevices()
+            .map { device ->
+                RemoteDevice(device.getSN(), device.getState())
+            }
 
 
     /*

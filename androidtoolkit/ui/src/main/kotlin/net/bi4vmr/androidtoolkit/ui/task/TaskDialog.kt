@@ -13,6 +13,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.bi4vmr.androidtoolkit.core.task.FileTransferTask
+import net.bi4vmr.androidtoolkit.core.task.ScreenRecordTask
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.core.task.TaskState
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
@@ -53,7 +54,9 @@ fun TaskDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (!state.isFinished) {
-                        TextButton(onClick = task::cancel) { Text("取消任务") }
+                        TextButton(onClick = task::cancel) {
+                            Text(if (task is ScreenRecordTask) "停止录制" else "取消任务")
+                        }
                     }
                     Button(onClick = onDismiss) { Text(if (state.isFinished) "关闭" else "后台运行") }
                 }
@@ -110,6 +113,13 @@ private fun stateText(task: TaskInfo, state: TaskState, progress: Double): Strin
                 val total: Long by task.totalSize.collectAsStateWithLifecycle()
                 val sizeText = if (total > 0) "${formatSize(done)} / ${formatSize(total)}" else formatSize(done)
                 "$percent  $sizeText".trim()
+            }
+
+            is ScreenRecordTask -> {
+                val phase: ScreenRecordTask.Phase by task.phase.collectAsStateWithLifecycle()
+                val seconds: Int by task.duration.collectAsStateWithLifecycle()
+                val time = "%02d:%02d".format(seconds / 60, seconds % 60)
+                if (phase == ScreenRecordTask.Phase.RECORDING) "正在录制  $time" else "正在保存  $time"
             }
         }
     }
