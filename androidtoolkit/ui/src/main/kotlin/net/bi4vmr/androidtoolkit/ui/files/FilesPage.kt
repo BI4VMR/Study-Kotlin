@@ -1,56 +1,31 @@
 package net.bi4vmr.androidtoolkit.ui.files
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -72,6 +47,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
 import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
 import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlinedTextField
 import java.io.File
+import kotlin.math.roundToInt
 
 /**
  * 文件管理页面。
@@ -402,11 +378,71 @@ private fun FileListItem(
         "-"
     }
 
+    var expanded by remember { mutableStateOf(false) }
+    var menuPosition by remember { mutableStateOf(Offset.Zero) }
+
+    Box {
+    // 零尺寸锚点，放在鼠标点击处，菜单将紧贴该点弹出。
+    Box(
+        Modifier
+            .offset { IntOffset(menuPosition.x.roundToInt(), menuPosition.y.roundToInt()) }
+            .size(0.dp)
+    ) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            val itemModifier = Modifier.height(32.dp)
+            val itemPadding = PaddingValues(horizontal = 12.dp)
+
+            DropdownMenuItem(
+                text = { Text("复制") },
+                modifier = itemModifier,
+                contentPadding = itemPadding,
+                onClick = {
+                    expanded = false
+                    // 执行复制
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("重命名") },
+                enabled = false,
+                modifier = itemModifier,
+                contentPadding = itemPadding,
+                onClick = {
+                    expanded = false
+                    // 执行重命名
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("删除") },
+                modifier = itemModifier,
+                contentPadding = itemPadding,
+                onClick = {
+                    expanded = false
+                    // 执行删除
+                }
+            )
+        }
+    }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            // 放在 padding 之前，使坐标相对于整行而非内容区。
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                            menuPosition = event.changes.first().position
+                            expanded = true
+                            event.changes.forEach { it.consume() }
+                        }
+                    }
+                }
+            }
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
             .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick)
             .padding(horizontal = Dimens.Layout.Padding, vertical = Dimens.Layout.PaddingSmallest)
@@ -443,6 +479,7 @@ private fun FileListItem(
 
         // 修改时间
         Text(text = file.dateTime, modifier = Modifier.width(140.dp))
+    }
     }
 }
 
