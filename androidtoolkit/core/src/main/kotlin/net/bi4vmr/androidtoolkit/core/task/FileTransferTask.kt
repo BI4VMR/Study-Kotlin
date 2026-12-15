@@ -19,7 +19,7 @@ class FileTransferTask(
     /**
      * 传输方向。
      */
-    val direction: Direction,
+    val direction: TransferDirection,
 
     /**
      * 设备序列号。
@@ -40,28 +40,18 @@ class FileTransferTask(
         get() = MutableStateFlow("")
     override val errorHint: StateFlow<String>
         get() = MutableStateFlow("")
-    /**
-     * 传输方向。
-     */
-    enum class Direction {
 
-        /** 设备 -> 本地。 */
-        PULL,
-
-        /** 本地 -> 设备。 */
-        PUSH
-    }
 
     override val id: String = UUID.randomUUID().toString()
 
     override val title: String = when (direction) {
-        Direction.PULL -> "下载：${remotePath.substringAfterLast('/')}"
-        Direction.PUSH -> "上传：${localPath.substringAfterLast('/').substringAfterLast('\\')}"
+        TransferDirection.PULL -> "下载：${remotePath.substringAfterLast('/')}"
+        TransferDirection.PUSH -> "上传：${localPath.substringAfterLast('/').substringAfterLast('\\')}"
     }
 
     override val detail: String = when (direction) {
-        Direction.PULL -> "$sn:$remotePath -> $localPath"
-        Direction.PUSH -> "$localPath -> $sn:$remotePath"
+        TransferDirection.PULL -> "$sn:$remotePath -> $localPath"
+        TransferDirection.PUSH -> "$localPath -> $sn:$remotePath"
     }
 
     private val _progress: MutableStateFlow<Double> = MutableStateFlow(0.0)

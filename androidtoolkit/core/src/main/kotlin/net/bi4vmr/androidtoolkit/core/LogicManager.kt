@@ -35,6 +35,7 @@ import net.bi4vmr.androidtoolkit.core.model.RemoteExecutor
 import net.bi4vmr.androidtoolkit.core.task.FileTransferTask
 import net.bi4vmr.androidtoolkit.core.task.ScreenRecordTask
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
+import net.bi4vmr.androidtoolkit.core.task.TransferDirection
 import net.bi4vmr.androidtoolkit.data.config.ConfigManager
 import net.bi4vmr.androidtoolkit.data.file.FileManager
 import net.bi4vmr.androidtoolkit.data.sql.MainDB
@@ -620,7 +621,7 @@ object LogicManager {
      * @return 任务实例。
      */
     fun pullFile(sn: String, remote: String, local: String): FileTransferTask {
-        val task = FileTransferTask(FileTransferTask.Direction.PULL, sn, remote, local)
+        val task = FileTransferTask(TransferDirection.PULL, sn, remote, local)
         val executor = getSelectedExecutor()
         launchTask(task) {
             executor.pullFile(sn, remote, local, listener = task)
@@ -634,7 +635,7 @@ object LogicManager {
      * @return 任务实例。
      */
     fun pushFile(sn: String, local: String, remote: String): FileTransferTask {
-        val task = FileTransferTask(FileTransferTask.Direction.PUSH, sn, remote, local)
+        val task = FileTransferTask(TransferDirection.PUSH, sn, remote, local)
         val executor = getSelectedExecutor()
         launchTask(task) {
             executor.pushFile(sn, local, remote, listener = task)

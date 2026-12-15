@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.bi4vmr.androidtoolkit.core.LogicManager
+import net.bi4vmr.androidtoolkit.core.task.FileTransferTask
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.ui.about.AboutPage
 import net.bi4vmr.androidtoolkit.ui.apps.AppsPage
@@ -40,6 +41,7 @@ import net.bi4vmr.androidtoolkit.ui.display.DisplayPage
 import net.bi4vmr.androidtoolkit.ui.files.FilesPage
 import net.bi4vmr.androidtoolkit.ui.generic.GenericPage
 import net.bi4vmr.androidtoolkit.ui.setting.SettingPage
+import net.bi4vmr.androidtoolkit.ui.task.FileTransferTaskDialog
 import net.bi4vmr.androidtoolkit.ui.task.TaskDialog
 import net.bi4vmr.androidtoolkit.ui.task.TaskPage
 import net.bi4vmr.androidtoolkit.ui.theme.AppTheme
@@ -109,7 +111,12 @@ fun App() {
             /* 前台任务窗口 */
             val foregroundTask: TaskInfo? by logicManager.foregroundTaskFlow.collectAsStateWithLifecycle()
             foregroundTask?.let { task ->
-                TaskDialog(task = task, onDismiss = { logicManager.setForegroundTask(null) })
+                when (task) {
+                    is FileTransferTask -> {
+                        FileTransferTaskDialog(task = task, onDismiss = { logicManager.setForegroundTask(null) })
+                    }
+                    else -> TaskDialog(task = task, onDismiss = { logicManager.setForegroundTask(null) })
+                }
             }
 
             /* 配对申请确认：多个申请按顺序逐个展示 */

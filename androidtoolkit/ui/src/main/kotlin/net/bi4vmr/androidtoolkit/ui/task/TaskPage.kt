@@ -27,6 +27,7 @@ import net.bi4vmr.androidtoolkit.core.task.FileTransferTask
 import net.bi4vmr.androidtoolkit.core.task.ScreenRecordTask
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.core.task.TaskState
+import net.bi4vmr.androidtoolkit.core.task.TransferDirection
 import net.bi4vmr.androidtoolkit.core.task.isFinished
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
@@ -82,8 +83,8 @@ private fun TaskListItem(task: TaskInfo, onClick: () -> Unit) {
     ) {
         val icon = when (task) {
             is FileTransferTask -> when (task.direction) {
-                FileTransferTask.Direction.PULL -> Icons.Download
-                FileTransferTask.Direction.PUSH -> Icons.Upload
+                TransferDirection.PULL -> Icons.Download
+                TransferDirection.PUSH -> Icons.Upload
             }
 
             is ScreenRecordTask -> Icons.ScreenRecord
