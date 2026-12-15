@@ -95,6 +95,13 @@ class ScreenRecordTask(
         _phase.value = Phase.SAVING
     }
 
+    override fun updateState(state: TaskState) {
+        TODO("Not yet implemented")
+    }
+
+    override fun updateErrorHint(message: String) {
+        TODO("Not yet implemented")
+    }
     /**
      * 停止录制并保存文件。
      */

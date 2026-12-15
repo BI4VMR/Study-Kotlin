@@ -4,7 +4,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
-import java.util.UUID
+import java.util.*
 
 /**
  * 文件传输任务。
@@ -38,8 +38,6 @@ class FileTransferTask(
 ) : ADBFileTransferListener(), TaskInfo {
     override val progressHint: StateFlow<String>
         get() = MutableStateFlow("")
-    override val errorHint: StateFlow<String>
-        get() = MutableStateFlow("")
 
 
     override val id: String = UUID.randomUUID().toString()
@@ -59,6 +57,11 @@ class FileTransferTask(
 
     private val _state: MutableStateFlow<TaskState> = MutableStateFlow(TaskState.INIT)
     override val state: StateFlow<TaskState> = _state
+
+    private val _errorHint: MutableStateFlow<String> = MutableStateFlow("")
+
+    override val errorHint: StateFlow<String>
+        get() = _errorHint
 
     private val _totalSize: MutableStateFlow<Long> = MutableStateFlow(-1L)
 
@@ -99,6 +102,15 @@ class FileTransferTask(
         if (_state.value.isFinished()) return
         notifyCancel()
         job?.cancel()
+    }
+
+    override fun updateState(state: TaskState) {
+        _state.value = state
+    }
+
+    override fun updateErrorHint(message: String) {
+        _state.value = TaskState.FAILED
+        (errorHint as MutableStateFlow).value = message
     }
 
     internal fun markRunning() {

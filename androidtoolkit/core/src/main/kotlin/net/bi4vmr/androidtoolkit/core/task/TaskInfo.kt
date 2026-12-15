@@ -48,6 +48,20 @@ sealed interface TaskInfo {
 
 
     /**
+     * 更新任务状态。
+     *
+     * @param[state] 状态。
+     */
+    fun updateState(state: TaskState)
+
+    /**
+     * 更新错误提示。
+     *
+     * @param[message] 提示文本。
+     */
+    fun updateErrorHint(message: String)
+
+    /**
      * 取消任务。
      */
     fun cancel()

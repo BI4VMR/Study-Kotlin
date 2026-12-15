@@ -6,6 +6,7 @@ import net.bi4vmr.androidtoolkit.core.common.ExecutorType
 import net.bi4vmr.tool.java.common.base.id.IDUtil
 import net.bi4vmr.tool.kotlin.external.adb.ADBController
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
+import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFolderTransferListener
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBScreenRecordListener
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
@@ -192,6 +193,16 @@ object LocalExecutor : ADBExecutor {
         device.pushFile(local, remote, refreshMediaDB, listener)
     }
 
+    override suspend fun pushFolder(
+        sn: String,
+        local: String,
+        remote: String,
+        listener: ADBFolderTransferListener?
+    ) {
+        val device = ADBController.requireDevice(sn)
+        device.pushFolder(local, remote, listener)
+    }
+
     override suspend fun pullFile(
         sn: String,
         remote: String,
@@ -200,6 +211,16 @@ object LocalExecutor : ADBExecutor {
     ) {
         val device = ADBController.requireDevice(sn)
         device.pullFile(remote, local, listener)
+    }
+
+    override suspend fun pullFolder(
+        sn: String,
+        remote: String,
+        local: String,
+        listener: ADBFolderTransferListener?
+    ) {
+        val device = ADBController.requireDevice(sn)
+        device.pullFolder(remote, local, listener)
     }
 
     override suspend fun remount(sn: String) = withContext(Dispatchers.IO) {

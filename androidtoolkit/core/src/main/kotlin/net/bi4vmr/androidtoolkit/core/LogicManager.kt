@@ -2,40 +2,20 @@
 
 package net.bi4vmr.androidtoolkit.core
 
-import io.ktor.network.tls.certificates.generateCertificate
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import io.ktor.network.tls.certificates.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 import net.bi4vmr.androidtoolkit.base.enums.ADBExecFileMode
 import net.bi4vmr.androidtoolkit.base.enums.DarkMode
 import net.bi4vmr.androidtoolkit.base.model.DeviceRecord
 import net.bi4vmr.androidtoolkit.base.model.ExecutorRecord
+import net.bi4vmr.androidtoolkit.core.LogicManager.foregroundTaskFlow
+import net.bi4vmr.androidtoolkit.core.LogicManager.tasksFlow
 import net.bi4vmr.androidtoolkit.core.model.ADBExecutor
 import net.bi4vmr.androidtoolkit.core.model.DummyDevice
 import net.bi4vmr.androidtoolkit.core.model.LocalExecutor
 import net.bi4vmr.androidtoolkit.core.model.RemoteExecutor
-import net.bi4vmr.androidtoolkit.core.task.FileTransferTask
-import net.bi4vmr.androidtoolkit.core.task.ScreenRecordTask
-import net.bi4vmr.androidtoolkit.core.task.TaskInfo
-import net.bi4vmr.androidtoolkit.core.task.TransferDirection
+import net.bi4vmr.androidtoolkit.core.task.*
 import net.bi4vmr.androidtoolkit.data.config.ConfigManager
 import net.bi4vmr.androidtoolkit.data.file.FileManager
 import net.bi4vmr.androidtoolkit.data.sql.MainDB
@@ -44,7 +24,9 @@ import net.bi4vmr.androidtoolkit.data.sql.dao.ExecutorRecordDAO
 import net.bi4vmr.androidtoolkit.data.sql.dao.PairedPeerDAO
 import net.bi4vmr.tool.kotlin.external.adb.ADBController
 import net.bi4vmr.tool.kotlin.external.adb.cast.util.ScrcpyServerHelper
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper
 import net.bi4vmr.tool.kotlin.external.adb.proxy.client.ADBPairClient
 import net.bi4vmr.tool.kotlin.external.adb.proxy.client.ADBProxyClient
@@ -658,6 +640,58 @@ object LogicManager {
                     }
                     logger.warn("Task failed: ${task.title}", it)
                     task.markFailed(it.message ?: it.javaClass.simpleName)
+                }
+        }
+    }
+
+    fun pullFileNode(sn: String, remote: FileNode, local: String = "") {
+        val executor = getSelectedExecutor()
+        taskScope.launch {
+            // 如果未指定本地路径，则使用默认路径。
+            val localPath = local.ifBlank {
+                "${getOutputPath()}/${remote.name}"
+            }
+
+            if (remote.getType() == FileNodeType.FILE) {
+                val task = FileTransferTask(TransferDirection.PULL, sn, remote.path, localPath)
+                setForegroundTask(task)
+                runTask(task) {
+                    executor.pullFile(sn, remote.path, localPath, listener = task)
+                }
+            } else if (remote.getType() == FileNodeType.DIRECTORY) {
+                val task = FolderTransferTask(TransferDirection.PULL, sn, remote.path, localPath)
+                setForegroundTask(task)
+                runTask(task) {
+                    executor.pullFolder(sn, remote.path, localPath, listener = task)
+                }
+            } else {
+                logger.warn("Unsupported file node. Type:[${remote.getType()}]")
+            }
+        }
+    }
+
+    private fun runTask(task: TaskInfo, block: suspend () -> Unit) {
+        _tasksFlow.update { it + task }
+        taskScope.launch {
+            logger.debug("Task start. Title:[${task.title}]")
+            task.updateState(TaskState.RUNNING)
+            runCatching {
+                block()
+            }
+                .onSuccess {
+                    task.updateState(TaskState.SUCCESS)
+                    logger.debug("Task end. Title:[${task.title}]")
+                }
+                .onFailure {
+                    if (it is CancellationException) {
+                        task.updateState(TaskState.CANCELED)
+                        logger.warn("Task canceled. Title:[${task.title}]")
+                        throw it
+                    }
+
+                    logger.warn("Task failed. Title:[${task.title}]", it)
+                    task.updateState(TaskState.FAILED)
+                    task.updateErrorHint(it.message ?: it.javaClass.simpleName)
                 }
         }
     }

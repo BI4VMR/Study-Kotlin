@@ -5,18 +5,7 @@ package net.bi4vmr.androidtoolkit.ui.files
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
@@ -220,9 +209,10 @@ class FilesPageViewModel(
         _selectedNodeFlow.value = node
     }
 
-    suspend fun getPathPushLocal() = logicManager.getPathPushLocal()
-
-    suspend fun getPathPushRemote() = logicManager.getPathPushRemote()
+    fun pullFileNode(node: FileNode, local: String = "") {
+        val device = logicManager.getSelectedDevice() ?: return
+        logicManager.pullFileNode(device.getSN(), node, local)
+    }
 
     fun setUploaderLocalPath(path: String) {
         _uploaderLocalPathInputFlow.value = path
@@ -271,7 +261,8 @@ class FilesPageViewModel(
     suspend fun pullFile(file: FileNode): TaskInfo? {
         val device = logicManager.getSelectedDevice() ?: return null
         val localFile = File(logicManager.getOutputPath(), file.name)
-        return logicManager.pullFile(device.getSN(), file.path, localFile.absolutePath).also { logicManager.setForegroundTask(it) }
+        return logicManager.pullFile(device.getSN(), file.path, localFile.absolutePath)
+            .also { logicManager.setForegroundTask(it) }
     }
 
     /**

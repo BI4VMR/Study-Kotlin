@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.StateFlow
 import net.bi4vmr.androidtoolkit.core.common.ExecutorType
 import net.bi4vmr.androidtoolkit.data.file.FileManager
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
+import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFolderTransferListener
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBScreenRecordListener
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
@@ -184,6 +185,15 @@ class RemoteExecutor(
         client.pushFile(sn, local, remote, refreshMediaDB = refreshMediaDB, listener = listener)
     }
 
+    override suspend fun pushFolder(
+        sn: String,
+        local: String,
+        remote: String,
+        listener: ADBFolderTransferListener?
+    ) {
+        client.pushFolder(sn, local, remote, listener = listener)
+    }
+
     override suspend fun pullFile(
         sn: String,
         remote: String,
@@ -191,6 +201,15 @@ class RemoteExecutor(
         listener: ADBFileTransferListener?
     ) {
         client.pullFile(sn, remote, local, listener = listener)
+    }
+
+    override suspend fun pullFolder(
+        sn: String,
+        remote: String,
+        local: String,
+        listener: ADBFolderTransferListener?
+    ) {
+        client.pullFolder(sn, remote, local, listener = listener)
     }
 
     override suspend fun remount(sn: String) {

@@ -3,6 +3,7 @@ package net.bi4vmr.androidtoolkit.core.model
 import kotlinx.coroutines.flow.StateFlow
 import net.bi4vmr.androidtoolkit.core.common.ExecutorType
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
+import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFolderTransferListener
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBScreenRecordListener
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
@@ -325,11 +326,25 @@ interface ADBExecutor {
         listener: ADBFileTransferListener? = null
     )
 
+    suspend fun pushFolder(
+        sn: String,
+        local: String,
+        remote: String,
+        listener: ADBFolderTransferListener? = null
+    )
+
     suspend fun pullFile(
         sn: String,
         remote: String,
         local: String,
         listener: ADBFileTransferListener? = null
+    )
+
+    suspend fun pullFolder(
+        sn: String,
+        remote: String,
+        local: String,
+        listener: ADBFolderTransferListener? = null
     )
 
     /**

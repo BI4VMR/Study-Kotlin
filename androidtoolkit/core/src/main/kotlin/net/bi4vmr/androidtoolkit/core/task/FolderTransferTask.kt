@@ -20,14 +20,14 @@ import kotlin.uuid.Uuid
 class FolderTransferTask(
 
     /**
-     * 设备序列号。
-     */
-    val sn: String,
-
-    /**
      * 传输方向。
      */
     val direction: TransferDirection,
+
+    /**
+     * 设备序列号。
+     */
+    val sn: String,
 
     /**
      * 设备侧路径。
@@ -60,6 +60,11 @@ class FolderTransferTask(
     private val _state: MutableStateFlow<TaskState> = MutableStateFlow(TaskState.INIT)
     override val state: StateFlow<TaskState> = _state
 
+    private val _errorHint: MutableStateFlow<String> = MutableStateFlow("")
+
+    override val errorHint: StateFlow<String>
+        get() = _errorHint
+
     private val _totalSize: MutableStateFlow<Long> = MutableStateFlow(-1L)
 
     /**
@@ -80,8 +85,14 @@ class FolderTransferTask(
     @Volatile
     internal var job: Job? = null
 
-    override val errorHint: StateFlow<String>
-        get() = MutableStateFlow("")
+    override fun updateState(state: TaskState) {
+        _state.value = state
+    }
+
+    override fun updateErrorHint(message: String) {
+        _state.value = TaskState.FAILED
+        (errorHint as MutableStateFlow).value = message
+    }
 
     override fun onStart(total: Int) {
         _totalSize.value = total.toLong()
