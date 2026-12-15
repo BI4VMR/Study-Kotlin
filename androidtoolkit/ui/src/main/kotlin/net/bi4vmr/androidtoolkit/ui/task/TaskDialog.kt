@@ -16,6 +16,7 @@ import net.bi4vmr.androidtoolkit.core.task.FileTransferTask
 import net.bi4vmr.androidtoolkit.core.task.ScreenRecordTask
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.core.task.TaskState
+import net.bi4vmr.androidtoolkit.core.task.isFinished
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 
 /**
@@ -53,12 +54,12 @@ fun TaskDialog(
                     horizontalArrangement = Arrangement.spacedBy(Dimens.Layout.Space, Alignment.End),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    if (!state.isFinished) {
+                    if (!state.isFinished()) {
                         TextButton(onClick = task::cancel) {
                             Text(if (task is ScreenRecordTask) "停止录制" else "取消任务")
                         }
                     }
-                    Button(onClick = onDismiss) { Text(if (state.isFinished) "关闭" else "后台运行") }
+                    Button(onClick = onDismiss) { Text(if (state.isFinished()) "关闭" else "后台运行") }
                 }
             }
         }
@@ -78,15 +79,15 @@ fun TaskProgress(task: TaskInfo, modifier: Modifier = Modifier) {
         modifier = modifier
     ) {
         when {
-            state == TaskState.Running && progress.isNaN() ->
+            state == TaskState.RUNNING && progress.isNaN() ->
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
 
-            state == TaskState.Pending ->
+            state == TaskState.INIT ->
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
 
             else -> LinearProgressIndicator(
                 progress = { if (progress.isNaN()) 0F else progress.toFloat().coerceIn(0F, 1F) },
-                color = if (state is TaskState.Failed) MaterialTheme.colorScheme.error else ProgressIndicatorDefaults.linearColor,
+                color = if (state == TaskState.FAILED) MaterialTheme.colorScheme.error else ProgressIndicatorDefaults.linearColor,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -94,18 +95,18 @@ fun TaskProgress(task: TaskInfo, modifier: Modifier = Modifier) {
         Text(
             text = stateText(task, state, progress),
             style = MaterialTheme.typography.bodySmall,
-            color = if (state is TaskState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (state == TaskState.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
 @Composable
 private fun stateText(task: TaskInfo, state: TaskState, progress: Double): String = when (state) {
-    TaskState.Pending -> "等待中"
-    TaskState.Success -> "已完成"
-    TaskState.Cancelled -> "已取消"
-    is TaskState.Failed -> "失败：${state.message}"
-    TaskState.Running -> {
+    TaskState.INIT -> "等待中"
+    TaskState.SUCCESS -> "已完成"
+    TaskState.CANCELED -> "已取消"
+    TaskState.FAILED -> "失败"
+    TaskState.RUNNING -> {
         val percent = if (progress.isNaN()) "" else "%.1f%%".format(progress * 100)
         when (task) {
             is FileTransferTask -> {
@@ -121,6 +122,7 @@ private fun stateText(task: TaskInfo, state: TaskState, progress: Double): Strin
                 val time = "%02d:%02d".format(seconds / 60, seconds % 60)
                 if (phase == ScreenRecordTask.Phase.RECORDING) "正在录制  $time" else "正在保存  $time"
             }
+            else -> "-"
         }
     }
 }

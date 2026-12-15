@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 sealed interface TaskInfo {
 
     /**
-     * 任务唯一标识。
+     * ID。
      */
     val id: String
 
@@ -23,46 +23,32 @@ sealed interface TaskInfo {
     val detail: String
 
     /**
-     * 当前进度。
-     *
-     * 比值，应当在 `[0, 1]` 之间；无法获取总量时为 `NaN` 。
-     */
-    val progress: StateFlow<Double>
-
-    /**
      * 当前状态。
      */
     val state: StateFlow<TaskState>
 
     /**
+     * 当前进度。
+     *
+     * 比值，应当在 `[0, 1]` 之间；其他数值视为无进度任务。
+     */
+    val progress: StateFlow<Double>
+
+    /**
+     * 进度提示。
+     *
+     * 不同类型任务可以显示各自的进度提示，例如：`已完成 1/10`、`已下载 100 MB` 等。
+     */
+    val progressHint: StateFlow<String>
+
+    /**
+     * 错误提示。
+     */
+    val errorHint: StateFlow<String>
+
+
+    /**
      * 取消任务。
      */
     fun cancel()
-}
-
-/**
- * 任务状态。
- */
-sealed interface TaskState {
-
-    /** 等待开始。 */
-    data object Pending : TaskState
-
-    /** 正在执行。 */
-    data object Running : TaskState
-
-    /** 执行成功。 */
-    data object Success : TaskState
-
-    /** 已取消。 */
-    data object Cancelled : TaskState
-
-    /** 执行失败。 */
-    data class Failed(val message: String) : TaskState
-
-    /**
-     * 是否已结束。
-     */
-    val isFinished: Boolean
-        get() = (this is Success || this is Cancelled || this is Failed)
 }

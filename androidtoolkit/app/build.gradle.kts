@@ -1,12 +1,13 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
-val version = "1.0.0"
+val version = "0.0.1"
 
 
 plugins {
     alias(libKotlin.plugins.core)
     alias(libKotlin.plugins.compose.multiplatform)
     alias(libKotlin.plugins.compose.compiler)
+    alias(libKotlin.plugins.buildConfig)
 }
 
 // Compose Desktop 配置项
@@ -62,4 +63,10 @@ dependencies {
     runtimeOnly(libJava.slf4j.simple)
     implementation(compose.desktop.currentOs)
     implementation(libKotlin.composeNativeTray)
+}
+
+buildConfig {
+    packageName("net.bi4vmr.androidtoolkit.app")
+
+    buildConfigField("VERSION", version)
 }

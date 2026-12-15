@@ -17,8 +17,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
+import net.bi4vmr.androidtoolkit.ui.component.ToastManager
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
 import java.io.File
@@ -30,10 +33,12 @@ import java.io.File
  * @since 1.0.0
  */
 class FilesPageViewModel(
-    private val globalStateManager: GlobalStateManager
+    globalStateManager: GlobalStateManager
 ) : ViewModel() {
 
-    private val logicManager = globalStateManager.logicManager
+    private val logicManager: LogicManager = globalStateManager.logicManager
+
+    private val toastManager: ToastManager = globalStateManager.toastManager
 
     /**
      * 目录加载状态。
@@ -50,15 +55,27 @@ class FilesPageViewModel(
         data class Success(val files: List<FileNode>) : ListState
     }
 
-    private val backStack: ArrayDeque<String> = ArrayDeque()
-    private val forwardStack: ArrayDeque<String> = ArrayDeque()
-
+    /**
+     * Flow：当前浏览的路径（内部）。
+     *
+     * @see[currentPathFlow]
+     */
     private val _currentPathFlow: MutableStateFlow<String> = MutableStateFlow(ROOT)
 
     /**
-     * Flow : 当前目录路径。
+     * Flow：当前浏览的路径。
      */
     val currentPathFlow: StateFlow<String> = _currentPathFlow
+
+    /**
+     * 双端队列：路径记录 - 后退动作。
+     */
+    private val backStack: ArrayDeque<String> = ArrayDeque()
+
+    /**
+     * 双端队列：路径记录 - 前进动作。
+     */
+    private val forwardStack: ArrayDeque<String> = ArrayDeque()
 
     /**
      * Flow：用户选中的节点（内部）。
@@ -103,8 +120,38 @@ class FilesPageViewModel(
             initialValue = ListState.Error("")
         )
 
+    /**
+     * Flow：文件上传面板 - 本地路径输入框。
+     *
+     * @see[uploaderLocalPathInputFlow]
+     */
+    private val _uploaderLocalPathInputFlow: MutableStateFlow<String> = MutableStateFlow("")
+
+    /**
+     * Flow：文件上传面板 - 本地路径输入框。
+     */
+    val uploaderLocalPathInputFlow: StateFlow<String> = _uploaderLocalPathInputFlow
+
+    /**
+     * Flow：文件上传面板 - 远程路径输入框。
+     *
+     * @see[uploaderRemotePathInputFlow]
+     */
+    private val _uploaderRemotePathInputFlow: MutableStateFlow<String> = MutableStateFlow("")
+
+    /**
+     * Flow：文件上传面板 - 远程路径输入框。
+     */
+    val uploaderRemotePathInputFlow: StateFlow<String> = _uploaderRemotePathInputFlow
+
 
     init {
+        // 读取上次记录的文件上传路径
+        viewModelScope.launch {
+            _uploaderLocalPathInputFlow.value = logicManager.getPathPushLocal()
+            _uploaderRemotePathInputFlow.value = logicManager.getPathPushRemote()
+        }
+
         // 切换设备后回到根目录并清空历史
         logicManager.selectedDeviceFlow
             .map { it?.getSN() }
@@ -177,9 +224,33 @@ class FilesPageViewModel(
 
     suspend fun getPathPushRemote() = logicManager.getPathPushRemote()
 
-    fun uploader(localPath: String, remotePath: String) {
+    fun setUploaderLocalPath(path: String) {
+        _uploaderLocalPathInputFlow.value = path
+    }
+
+    fun setUploaderRemotePath(path: String) {
+        _uploaderRemotePathInputFlow.value = path
+    }
+
+    fun pushFileByUploader() {
+        val localPath = uploaderLocalPathInputFlow.value
+        val remotePath = uploaderRemotePathInputFlow.value
+        if (localPath.isBlank() || !File(localPath).canRead()) {
+            toastManager.show("本地路径无效或不可读！")
+            return
+        }
+
+        if (remotePath.isBlank() || !remotePath.startsWith('/')) {
+            toastManager.show("远程路径无效！")
+            return
+        }
+
         logicManager.savePathPushLocal(localPath)
         logicManager.savePathPushRemote(remotePath)
+
+        // val target = selectedNodeFlow.value ?: return
+        // val targetDir = if (!target.endsWith('/')) "$target/" else target
+        pushFile(localPath, remotePath)
     }
 
     suspend fun openSymbolLink(link: FileNode): TaskInfo? {
@@ -200,7 +271,7 @@ class FilesPageViewModel(
     suspend fun pullFile(file: FileNode): TaskInfo? {
         val device = logicManager.getSelectedDevice() ?: return null
         val localFile = File(logicManager.getOutputPath(), file.name)
-        return logicManager.pullFile(device.getSN(), file.path, localFile.absolutePath)
+        return logicManager.pullFile(device.getSN(), file.path, localFile.absolutePath).also { logicManager.setForegroundTask(it) }
     }
 
     /**
@@ -210,7 +281,7 @@ class FilesPageViewModel(
      */
     fun pushFile(localPath: String, remoteDir: String): TaskInfo? {
         val device = logicManager.getSelectedDevice() ?: return null
-        return logicManager.pushFile(device.getSN(), localPath, remoteDir)
+        return logicManager.pushFile(device.getSN(), localPath, remoteDir).also { logicManager.setForegroundTask(it) }
     }
 
     private fun updateHistoryState() {

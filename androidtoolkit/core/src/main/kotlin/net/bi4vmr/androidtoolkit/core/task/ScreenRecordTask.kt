@@ -31,7 +31,10 @@ class ScreenRecordTask(
      */
     val localPath: String
 ) : ADBScreenRecordListener(), TaskInfo {
-
+    override val progressHint: StateFlow<String>
+        get() = MutableStateFlow("")
+    override val errorHint: StateFlow<String>
+        get() = MutableStateFlow("")
     /**
      * 录制阶段。
      */
@@ -56,7 +59,7 @@ class ScreenRecordTask(
     // 录制时长未知，进度固定为 NaN 。
     override val progress: StateFlow<Double> = MutableStateFlow(Double.NaN)
 
-    private val _state: MutableStateFlow<TaskState> = MutableStateFlow(TaskState.Pending)
+    private val _state: MutableStateFlow<TaskState> = MutableStateFlow(TaskState.INIT)
     override val state: StateFlow<TaskState> = _state
 
     private val _phase: MutableStateFlow<Phase> = MutableStateFlow(Phase.RECORDING)
@@ -81,7 +84,7 @@ class ScreenRecordTask(
 
 
     override fun onStart() {
-        _state.value = TaskState.Running
+        _state.value = TaskState.RUNNING
     }
 
     override fun onProgress(duration: Int) {
@@ -96,7 +99,7 @@ class ScreenRecordTask(
      * 停止录制并保存文件。
      */
     fun stop() {
-        if (_state.value.isFinished) return
+        if (_state.value.isFinished()) return
         if (_phase.value == Phase.RECORDING) {
             _phase.value = Phase.SAVING
         }
@@ -109,23 +112,23 @@ class ScreenRecordTask(
     override fun cancel() = stop()
 
     internal fun markRunning() {
-        if (_state.value == TaskState.Pending) {
-            _state.value = TaskState.Running
+        if (_state.value == TaskState.INIT) {
+            _state.value = TaskState.RUNNING
         }
     }
 
     internal fun markSuccess() {
         _phase.value = Phase.FINISHED
-        _state.value = TaskState.Success
+        _state.value = TaskState.SUCCESS
     }
 
     internal fun markFailed(message: String) {
         _phase.value = Phase.FINISHED
-        _state.value = TaskState.Failed(message)
+        _state.value = TaskState.FAILED
     }
 
     internal fun markCancelled() {
         _phase.value = Phase.FINISHED
-        _state.value = TaskState.Cancelled
+        _state.value = TaskState.CANCELED
     }
 }

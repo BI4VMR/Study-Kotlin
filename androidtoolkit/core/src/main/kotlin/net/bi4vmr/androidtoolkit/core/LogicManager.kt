@@ -14,12 +14,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -294,14 +294,28 @@ object LogicManager {
     private var preferredSN: String? = null
 
     /**
-     * Flow：后台任务（内部）。
+     * Flow：前台任务（内部）。
+     *
+     * @see[foregroundTaskFlow]
+     */
+    private val _foregroundTaskFlow: MutableStateFlow<TaskInfo?> = MutableStateFlow(null)
+
+    /**
+     * Flow：前台任务。
+     *
+     * 新创建的任务需要弹窗显示，用户可以关闭弹窗将任务转入后台，此时可将该字段置空，关闭弹窗界面。
+     */
+    val foregroundTaskFlow: StateFlow<TaskInfo?> = _foregroundTaskFlow
+
+    /**
+     * Flow：任务列表（内部）。
      *
      * @see[tasksFlow]
      */
     private val _tasksFlow: MutableStateFlow<List<TaskInfo>> = MutableStateFlow(emptyList())
 
     /**
-     * Flow：后台任务。
+     * Flow：任务列表。
      */
     val tasksFlow: StateFlow<List<TaskInfo>> = _tasksFlow
 
@@ -585,7 +599,18 @@ object LogicManager {
     suspend fun getOutputPath(): File = outputPathFlow.first()
 
 
-    /* ----- 后台任务 ----- */
+    /* ----- 任务管理 ----- */
+
+    /**
+     * 设置前台任务。
+     *
+     * 前台任务将弹窗显示详情，用户可以选择将任务转入后台，此时可传入空值。
+     *
+     * @param[task] 任务。空值表示不显示弹窗。
+     */
+    fun setForegroundTask(task: TaskInfo?) {
+        _foregroundTaskFlow.value = task
+    }
 
     /**
      * 新建文件下载任务（设备 -> 本地）。
@@ -641,7 +666,7 @@ object LogicManager {
      */
     fun getScreenRecordTask(sn: String, displayID: String): ScreenRecordTask? =
         _tasksFlow.value.filterIsInstance<ScreenRecordTask>()
-            .lastOrNull { it.sn == sn && it.displayID == displayID && !it.state.value.isFinished }
+            .lastOrNull { it.sn == sn && it.displayID == displayID && false }
 
     /**
      * Flow：指定屏幕最近一次创建的录屏任务（可能已结束），没有任务时为空值。

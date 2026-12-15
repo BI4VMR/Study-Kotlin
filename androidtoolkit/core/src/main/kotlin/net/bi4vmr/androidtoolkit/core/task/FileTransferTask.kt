@@ -9,7 +9,7 @@ import java.util.UUID
 /**
  * 文件传输任务。
  *
- * 组合 ADB 文件传输监听器与全局通用任务接口。
+ * 组合 ADB 目录传输监听器与全局通用任务接口，记录任务状态。
  *
  * @author bi4vmr@outlook.com
  * @since 1.0.0
@@ -36,7 +36,10 @@ class FileTransferTask(
      */
     val localPath: String
 ) : ADBFileTransferListener(), TaskInfo {
-
+    override val progressHint: StateFlow<String>
+        get() = MutableStateFlow("")
+    override val errorHint: StateFlow<String>
+        get() = MutableStateFlow("")
     /**
      * 传输方向。
      */
@@ -64,7 +67,7 @@ class FileTransferTask(
     private val _progress: MutableStateFlow<Double> = MutableStateFlow(0.0)
     override val progress: StateFlow<Double> = _progress
 
-    private val _state: MutableStateFlow<TaskState> = MutableStateFlow(TaskState.Pending)
+    private val _state: MutableStateFlow<TaskState> = MutableStateFlow(TaskState.INIT)
     override val state: StateFlow<TaskState> = _state
 
     private val _totalSize: MutableStateFlow<Long> = MutableStateFlow(-1L)
@@ -90,7 +93,7 @@ class FileTransferTask(
 
     override fun onStart(size: Long) {
         _totalSize.value = size
-        _state.value = TaskState.Running
+        _state.value = TaskState.RUNNING
     }
 
     override fun onProgress(size: Long, progress: Double) {
@@ -103,27 +106,27 @@ class FileTransferTask(
     }
 
     override fun cancel() {
-        if (_state.value.isFinished) return
+        if (_state.value.isFinished()) return
         notifyCancel()
         job?.cancel()
     }
 
     internal fun markRunning() {
-        if (_state.value == TaskState.Pending) {
-            _state.value = TaskState.Running
+        if (_state.value == TaskState.INIT) {
+            _state.value = TaskState.RUNNING
         }
     }
 
     internal fun markSuccess() {
         _progress.value = 1.0
-        _state.value = TaskState.Success
+        _state.value = TaskState.SUCCESS
     }
 
     internal fun markFailed(message: String) {
-        _state.value = if (isCancelled()) TaskState.Cancelled else TaskState.Failed(message)
+        _state.value = if (isCancelled()) TaskState.CANCELED else TaskState.FAILED
     }
 
     internal fun markCancelled() {
-        _state.value = TaskState.Cancelled
+        _state.value = TaskState.CANCELED
     }
 }

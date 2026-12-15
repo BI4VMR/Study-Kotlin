@@ -17,9 +17,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +27,7 @@ import net.bi4vmr.androidtoolkit.core.task.FileTransferTask
 import net.bi4vmr.androidtoolkit.core.task.ScreenRecordTask
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.core.task.TaskState
+import net.bi4vmr.androidtoolkit.core.task.isFinished
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
@@ -46,7 +44,6 @@ fun TaskPage() {
     val logicManager: LogicManager = globalStateManager.logicManager
 
     val tasks: List<TaskInfo> by logicManager.tasksFlow.collectAsStateWithLifecycle()
-    var shownTask: TaskInfo? by remember { mutableStateOf(null) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
@@ -64,14 +61,10 @@ fun TaskPage() {
         LazyColumn(Modifier.weight(1F).fillMaxWidth()) {
             // 最新任务在上方
             items(tasks.asReversed(), key = { it.id }) { task ->
-                TaskListItem(task = task, onClick = { shownTask = task })
+                TaskListItem(task = task, onClick = { logicManager.setForegroundTask(task) })
                 HorizontalDivider()
             }
         }
-    }
-
-    shownTask?.let { task ->
-        TaskDialog(task = task, onDismiss = { shownTask = null })
     }
 }
 
@@ -94,6 +87,7 @@ private fun TaskListItem(task: TaskInfo, onClick: () -> Unit) {
             }
 
             is ScreenRecordTask -> Icons.ScreenRecord
+            else -> Icons.ScreenRecord
         }
         Icon(icon, contentDescription = null, modifier = Modifier.size(Dimens.Icon.Large))
 
@@ -111,7 +105,7 @@ private fun TaskListItem(task: TaskInfo, onClick: () -> Unit) {
             TaskProgress(task)
         }
 
-        if (!state.isFinished) {
+        if (!state.isFinished()) {
             IconButton(onClick = task::cancel) { Icon(Icons.Close, contentDescription = "取消") }
         }
     }
