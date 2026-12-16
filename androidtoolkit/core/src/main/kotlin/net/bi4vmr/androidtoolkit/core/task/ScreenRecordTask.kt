@@ -57,7 +57,7 @@ class ScreenRecordTask(
     override val detail: String = "$sn:$displayID -> $localPath"
 
     // 录制时长未知，进度固定为 NaN 。
-    override val progress: StateFlow<Double> = MutableStateFlow(Double.NaN)
+    override val progress: StateFlow<Float> = MutableStateFlow(Float.NaN)
 
     private val _state: MutableStateFlow<TaskState> = MutableStateFlow(TaskState.INIT)
     override val state: StateFlow<TaskState> = _state

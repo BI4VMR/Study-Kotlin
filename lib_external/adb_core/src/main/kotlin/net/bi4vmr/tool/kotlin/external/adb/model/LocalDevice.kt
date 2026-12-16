@@ -14,14 +14,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.*
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminals
@@ -653,9 +646,9 @@ data class LocalDevice internal constructor(
 
                 // 文件为空或无法获取长度时，以 `NaN` 通告进度。
                 if (totalSize <= 0) {
-                    listener?.onProgress(transferredSize, Double.NaN)
+                    listener?.onProgress(transferredSize, Float.NaN)
                 } else {
-                    val progress = transferredSize.toDouble() / totalSize.toDouble()
+                    val progress = transferredSize / totalSize.toFloat()
                     listener?.onProgress(transferredSize, progress)
                 }
             }
@@ -746,16 +739,16 @@ data class LocalDevice internal constructor(
 
                 // 只有目录时，以 `NaN` 通告进度。
                 if (totalCount <= 0) {
-                    listener?.onProgress(currentIndex, Double.NaN)
+                    listener?.onProgress(currentIndex, Float.NaN)
                 } else {
-                    val progress = currentIndex.toDouble() / totalCount.toDouble()
+                    val progress = currentIndex / totalCount.toFloat()
                     listener?.onProgress(currentIndex, progress)
                 }
 
                 listener?.onFileStart(currentPath, size)
             }
 
-            override fun onProgress(size: Long, progress: Double) {
+            override fun onProgress(size: Long, progress: Float) {
                 listener?.onFileProgress(size, progress)
             }
 
@@ -925,9 +918,9 @@ data class LocalDevice internal constructor(
 
                 // 文件为空或无法获取长度时，以 `NaN` 通告进度。
                 if (fileSize <= 0) {
-                    listener?.onProgress(transferredSize, Double.NaN)
+                    listener?.onProgress(transferredSize, Float.NaN)
                 } else {
-                    val progress = transferredSize.toDouble() / fileSize.toDouble()
+                    val progress = transferredSize / fileSize.toFloat()
                     listener?.onProgress(transferredSize, progress)
                 }
             }
@@ -1028,16 +1021,16 @@ data class LocalDevice internal constructor(
 
                 // 只有目录时，以 `NaN` 通告进度。
                 if (totalCount <= 0) {
-                    listener?.onProgress(currentIndex, Double.NaN)
+                    listener?.onProgress(currentIndex, Float.NaN)
                 } else {
-                    val progress = currentIndex.toDouble() / totalCount.toDouble()
+                    val progress = currentIndex / totalCount.toFloat()
                     listener?.onProgress(currentIndex, progress)
                 }
 
                 listener?.onFileStart(currentPath, size)
             }
 
-            override fun onProgress(size: Long, progress: Double) {
+            override fun onProgress(size: Long, progress: Float) {
                 listener?.onFileProgress(size, progress)
             }
 

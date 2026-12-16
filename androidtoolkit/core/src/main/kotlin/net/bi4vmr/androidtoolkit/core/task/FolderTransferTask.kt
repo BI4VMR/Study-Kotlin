@@ -54,8 +54,8 @@ class FolderTransferTask(
         TransferDirection.PUSH -> "$localPath -> $sn:$remotePath"
     }
 
-    private val _progress: MutableStateFlow<Double> = MutableStateFlow(0.0)
-    override val progress: StateFlow<Double> = _progress
+    private val _progress: MutableStateFlow<Float> = MutableStateFlow(0F)
+    override val progress: StateFlow<Float> = _progress
 
     private val _state: MutableStateFlow<TaskState> = MutableStateFlow(TaskState.INIT)
     override val state: StateFlow<TaskState> = _state
@@ -99,7 +99,7 @@ class FolderTransferTask(
         _state.value = TaskState.RUNNING
     }
 
-    override fun onProgress(index: Int, progress: Double) {
+    override fun onProgress(index: Int, progress: Float) {
         _transferredSize.value = index.toLong()
         _progress.value = progress
     }

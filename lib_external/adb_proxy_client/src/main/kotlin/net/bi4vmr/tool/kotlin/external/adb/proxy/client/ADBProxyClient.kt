@@ -1166,9 +1166,9 @@ class ADBProxyClient(
                         val transferredSize: Long =
                             (segmentSize * transferredSegment.toLong()).coerceAtMost(totalSize)
                         if (totalSize <= 0) {
-                            listener?.onProgress(transferredSize, Double.NaN)
+                            listener?.onProgress(transferredSize, Float.NaN)
                         } else {
-                            val percent = transferredSize / totalSize.toDouble()
+                            val percent = transferredSize / totalSize.toFloat()
                             listener?.onProgress(transferredSize, percent)
                         }
                         // 通知上行通道继续发送下一个分片
@@ -1264,16 +1264,16 @@ class ADBProxyClient(
 
                 // 只有目录时，以 `NaN` 通告进度。
                 if (totalCount <= 0) {
-                    listener?.onProgress(currentIndex, Double.NaN)
+                    listener?.onProgress(currentIndex, Float.NaN)
                 } else {
-                    val progress = currentIndex.toDouble() / totalCount.toDouble()
+                    val progress = currentIndex / totalCount.toFloat()
                     listener?.onProgress(currentIndex, progress)
                 }
 
                 listener?.onFileStart(currentPath, size)
             }
 
-            override fun onProgress(size: Long, progress: Double) {
+            override fun onProgress(size: Long, progress: Float) {
                 listener?.onFileProgress(size, progress)
             }
         }
@@ -1410,9 +1410,9 @@ class ADBProxyClient(
                                 transferredSize += data.size
 
                                 if (fileSize <= 0) {
-                                    listener?.onProgress(transferredSize, Double.NaN)
+                                    listener?.onProgress(transferredSize, Float.NaN)
                                 } else {
-                                    val progress = transferredSize.toDouble() / fileSize.toDouble()
+                                    val progress = transferredSize / fileSize.toFloat()
                                     listener?.onProgress(transferredSize, progress)
                                 }
                             }
@@ -1532,16 +1532,16 @@ class ADBProxyClient(
 
                 // 只有目录时，以 `NaN` 通告进度。
                 if (totalCount <= 0) {
-                    listener?.onProgress(currentIndex, Double.NaN)
+                    listener?.onProgress(currentIndex, Float.NaN)
                 } else {
-                    val progress = currentIndex.toDouble() / totalCount.toDouble()
+                    val progress = currentIndex / totalCount.toFloat()
                     listener?.onProgress(currentIndex, progress)
                 }
 
                 listener?.onFileStart(currentPath, size)
             }
 
-            override fun onProgress(size: Long, progress: Double) {
+            override fun onProgress(size: Long, progress: Float) {
                 listener?.onFileProgress(size, progress)
             }
         }

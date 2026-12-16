@@ -286,7 +286,7 @@ object LogicManager {
     /**
      * Flow：前台任务。
      *
-     * 新创建的任务需要弹窗显示，用户可以关闭弹窗将任务转入后台，此时可将该字段置空，关闭弹窗界面。
+     * 新创建的任务需要弹窗显示，用户可以将任务转入后台，此时应将该字段置空，以便关闭弹窗。
      */
     val foregroundTaskFlow: StateFlow<TaskInfo?> = _foregroundTaskFlow
 
@@ -587,12 +587,17 @@ object LogicManager {
     /**
      * 设置前台任务。
      *
-     * 前台任务将弹窗显示详情，用户可以选择将任务转入后台，此时可传入空值。
-     *
-     * @param[task] 任务。空值表示不显示弹窗。
+     * @param[task] 任务。
      */
-    fun setForegroundTask(task: TaskInfo?) {
+    fun setForegroundTask(task: TaskInfo) {
         _foregroundTaskFlow.value = task
+    }
+
+    /**
+     * 清除前台任务。
+     */
+    fun clearForegroundTask() {
+        _foregroundTaskFlow.value = null
     }
 
     /**
@@ -627,7 +632,7 @@ object LogicManager {
 
     private fun launchTask(task: FileTransferTask, block: suspend () -> Unit) {
         _tasksFlow.update { it + task }
-        task.job = taskScope.launch {
+        taskScope.launch {
             task.markRunning()
             runCatching { block() }
                 .onSuccess {

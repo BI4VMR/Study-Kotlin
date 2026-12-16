@@ -33,7 +33,7 @@ abstract class ADBFolderTransferListener {
      * @param[index] 当前正在处理的文件序号（从 1 开始）。
      * @param[progress] 进度（比例）。值域：`[0, 1]`；如果文件大小获取失败，则为 `NaN`。
      */
-    open fun onProgress(index: Int, progress: Double) {
+    open fun onProgress(index: Int, progress: Float) {
         // 默认不作任何操作，子类可根据需要重写。
     }
 
@@ -60,7 +60,7 @@ abstract class ADBFolderTransferListener {
      * @param[size] 已传输数据量（字节）。
      * @param[progress] 进度（比例）。值域：`[0, 1]`；如果文件大小获取失败，则为 `NaN`。
      */
-    open fun onFileProgress(size: Long, progress: Double) {
+    open fun onFileProgress(size: Long, progress: Float) {
         // 默认不作任何操作，子类可根据需要重写。
     }
 

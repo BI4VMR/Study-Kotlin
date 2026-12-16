@@ -1,10 +1,11 @@
+@file:OptIn(ExperimentalUuidApi::class)
+
 package net.bi4vmr.androidtoolkit.core.task
 
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
-import java.util.*
+import kotlin.uuid.ExperimentalUuidApi
 
 /**
  * 文件传输任务。
@@ -27,7 +28,7 @@ class FileTransferTask(
     val sn: String,
 
     /**
-     * 设备端路径。
+     * 远程路径。
      */
     val remotePath: String,
 
@@ -35,16 +36,12 @@ class FileTransferTask(
      * 本地路径。
      */
     val localPath: String
+
 ) : ADBFileTransferListener(), TaskInfo {
-    override val progressHint: StateFlow<String>
-        get() = MutableStateFlow("")
-
-
-    override val id: String = UUID.randomUUID().toString()
 
     override val title: String = when (direction) {
-        TransferDirection.PULL -> "下载：${remotePath.substringAfterLast('/')}"
-        TransferDirection.PUSH -> "上传：${localPath.substringAfterLast('/').substringAfterLast('\\')}"
+        TransferDirection.PULL -> "下载"
+        TransferDirection.PUSH -> "上传"
     }
 
     override val detail: String = when (direction) {
@@ -52,56 +49,45 @@ class FileTransferTask(
         TransferDirection.PUSH -> "$localPath -> $sn:$remotePath"
     }
 
-    private val _progress: MutableStateFlow<Double> = MutableStateFlow(0.0)
-    override val progress: StateFlow<Double> = _progress
-
     private val _state: MutableStateFlow<TaskState> = MutableStateFlow(TaskState.INIT)
     override val state: StateFlow<TaskState> = _state
 
+    private val _progress: MutableStateFlow<Float> = MutableStateFlow(0F)
+
+    override val progress: StateFlow<Float> = _progress
+
+    private val _progressHint: MutableStateFlow<String> = MutableStateFlow("")
+
+    override val progressHint: StateFlow<String> = _progressHint
+
+    private val _progressAuxHint: MutableStateFlow<String> = MutableStateFlow("")
+
+    override val progressAuxHint: StateFlow<String> = _progressAuxHint
+
     private val _errorHint: MutableStateFlow<String> = MutableStateFlow("")
 
-    override val errorHint: StateFlow<String>
-        get() = _errorHint
+    override val errorHint: StateFlow<String> = _errorHint
 
-    private val _totalSize: MutableStateFlow<Long> = MutableStateFlow(-1L)
 
     /**
-     * 文件总大小（字节），未知时为 `-1` 。
+     * 文件总大小（字节）。
      */
-    val totalSize: StateFlow<Long> = _totalSize
-
-    private val _transferredSize: MutableStateFlow<Long> = MutableStateFlow(0L)
+    var totalSize: Long = 0
 
     /**
      * 已传输数据量（字节）。
      */
-    val transferredSize: StateFlow<Long> = _transferredSize
-
-    /**
-     * 执行任务的协程，由任务管理者设置。
-     */
-    @Volatile
-    internal var job: Job? = null
+    var transferredSize: Long = 0
 
 
     override fun onStart(size: Long) {
-        _totalSize.value = size
+        totalSize = size
         _state.value = TaskState.RUNNING
     }
 
-    override fun onProgress(size: Long, progress: Double) {
-        _transferredSize.value = size
+    override fun onProgress(size: Long, progress: Float) {
+        // transferredSize = size
         _progress.value = progress
-    }
-
-    override fun onEnd() {
-        // 结束状态由任务管理者根据执行结果设置，此处不处理。
-    }
-
-    override fun cancel() {
-        if (_state.value.isFinished()) return
-        notifyCancel()
-        job?.cancel()
     }
 
     override fun updateState(state: TaskState) {
@@ -109,8 +95,12 @@ class FileTransferTask(
     }
 
     override fun updateErrorHint(message: String) {
-        _state.value = TaskState.FAILED
-        (errorHint as MutableStateFlow).value = message
+        _errorHint.value = message
+    }
+
+    override fun cancel() {
+        if (_state.value.isFinished()) return
+        notifyCancel()
     }
 
     internal fun markRunning() {
@@ -120,7 +110,7 @@ class FileTransferTask(
     }
 
     internal fun markSuccess() {
-        _progress.value = 1.0
+        _progress.value = 1.0F
         _state.value = TaskState.SUCCESS
     }
 

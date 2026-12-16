@@ -103,7 +103,7 @@ private fun TaskListItem(task: TaskInfo, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            TaskProgress(task)
+            // TaskProgress(task)
         }
 
         if (!state.isFinished()) {
