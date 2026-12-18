@@ -5,7 +5,18 @@ package net.bi4vmr.androidtoolkit.ui.files
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
@@ -238,9 +249,8 @@ class FilesPageViewModel(
         logicManager.savePathPushLocal(localPath)
         logicManager.savePathPushRemote(remotePath)
 
-        // val target = selectedNodeFlow.value ?: return
-        // val targetDir = if (!target.endsWith('/')) "$target/" else target
-        pushFile(localPath, remotePath)
+        val device = logicManager.getSelectedDevice() ?: return
+        logicManager.pushFile(device.getSN(), localPath, remotePath)
     }
 
     suspend fun openSymbolLink(link: FileNode): TaskInfo? {
@@ -250,29 +260,8 @@ class FilesPageViewModel(
             navigateTo(target.path)
             return null
         }
-        return pullFile(target)
-    }
-
-    /**
-     * 新建文件下载任务。
-     *
-     * @return 任务实例；未选择设备时返回 `null` 。
-     */
-    suspend fun pullFile(file: FileNode): TaskInfo? {
-        val device = logicManager.getSelectedDevice() ?: return null
-        val localFile = File(logicManager.getOutputPath(), file.name)
-        return logicManager.pullFile(device.getSN(), file.path, localFile.absolutePath)
-            .also { logicManager.setForegroundTask(it) }
-    }
-
-    /**
-     * 新建文件上传任务。
-     *
-     * @return 任务实例；未选择设备时返回 `null` 。
-     */
-    fun pushFile(localPath: String, remoteDir: String): TaskInfo? {
-        val device = logicManager.getSelectedDevice() ?: return null
-        return logicManager.pushFile(device.getSN(), localPath, remoteDir).also { logicManager.setForegroundTask(it) }
+        return null
+        // return pullFile(target)
     }
 
     private fun updateHistoryState() {

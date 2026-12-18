@@ -14,7 +14,14 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminals
@@ -585,11 +592,16 @@ data class LocalDevice internal constructor(
         }
 
         // 如果目标目录不存在则自动创建
-        runForStatus("mkdir -p \'$remoteParent\'")
+        runForStatus("mkdir -p '$remoteParent'")
         // ADB 将数据传输至临时文件后才判断目标路径是否可写，提前判断并报错可节省大文件传输的耗时。
-        val state = runForStatus("test -w \'$remoteParent\'")
+        val state = runForStatus("test -w '$remoteParent'")
         if (!CLIUtil.isSuccess(state)) {
             throw IOException("Remote directory cannot be write! Path:[$remoteParent]")
+        }
+        // 如果目标路径存在但不是普通文件，也会在传输结束后才报错，此处需要提前判断。
+        val targetIsFile = runForStatus("! (test -e '$remotePath') || test -f '$remotePath'")
+        if (!CLIUtil.isSuccess(targetIsFile)) {
+            throw IOException("Remote path exists and not a file! Path:[$remotePath]")
         }
 
         // DDMLib 进度回调实现

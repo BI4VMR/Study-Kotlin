@@ -1,8 +1,17 @@
 package net.bi4vmr.androidtoolkit.ui.task
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProgressIndicatorDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -16,6 +25,7 @@ import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.core.task.TaskState
 import net.bi4vmr.androidtoolkit.core.task.isFinished
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XLinearProgressIndicator
 import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
 
 /**
@@ -25,10 +35,10 @@ import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
  *
  * ```text
  * ┌───────────────────────┐
- * │ 标题                   │
+ * │ 标题              状态 │
  * │ 描述...                │
  * │                       │
- * │ ----- 进度条 -----     │
+ * │   ----- 进度条 -----   │
  * │ 进度提示    辅助提示     │
  * │ [错误提示]              │
  * │           [取消]  关闭  │
@@ -54,9 +64,27 @@ fun TaskDialog(
                 verticalArrangement = Arrangement.spacedBy(Dimens.Layout.Space),
                 modifier = Modifier.width(420.dp).padding(Dimens.Layout.DialogPadding)
             ) {
-                /* 标题与描述 */
-                Text(text = task.title)
+                /* 标题与状态 */
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = task.title,
+                        modifier = Modifier.weight(1F)
+                    )
 
+                    val stateText = when (state) {
+                        TaskState.INIT -> "初始化"
+                        TaskState.RUNNING -> "正在执行"
+                        TaskState.SUCCESS -> "成功"
+                        TaskState.FAILED -> "失败"
+                        TaskState.CANCELED -> "已取消"
+                    }
+                    Text(text = stateText)
+                }
+
+                /* 描述 */
                 Text(
                     text = task.detail,
                     maxLines = 3,
@@ -64,19 +92,26 @@ fun TaskDialog(
                 )
 
                 /* 进度与提示信息 */
-                if (state != TaskState.INIT) {
-                    if (progress in 0F..1F) {
-                        /* 有进度任务 */
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier.fillMaxWidth(),
-                            color = if (state == TaskState.FAILED) MaterialTheme.colorScheme.error else ProgressIndicatorDefaults.linearColor,
-                            drawStopIndicator = {}
-                        )
-                    } else {
-                        /* 无进度任务 */
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
+                val barColor =
+                    if (state == TaskState.FAILED) MaterialTheme.colorScheme.error else ProgressIndicatorDefaults.linearColor
+                if (progress in 0F..1F) {
+                    /* 有进度任务 */
+                    // 原版进度条在未更新进度时没有动画，因此任务是否运行都可以复用该控件。
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = barColor,
+                        // 清除默认的轨道末端圆点样式
+                        drawStopIndicator = {}
+                    )
+                } else {
+                    /* 无进度任务 */
+                    val running = (state == TaskState.RUNNING)
+                    XLinearProgressIndicator(
+                        running = running,
+                        trackColor = barColor,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 Row(modifier = Modifier.fillMaxWidth()) {
@@ -112,7 +147,8 @@ fun TaskDialog(
                     }
 
                     XOutlineButton(onClick = onDismiss) {
-                        Text("关闭")
+                        val text = if (state.isFinished()) "关闭" else "后台运行"
+                        Text(text)
                     }
                 }
             }
