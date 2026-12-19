@@ -11,12 +11,12 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.window.*
 import dev.nucleusframework.composenativetray.tray.api.Tray
 import kotlinx.coroutines.flow.debounce
+import net.bi4vmr.androidtoolkit.res.Res
+import net.bi4vmr.androidtoolkit.res.app_name
+import net.bi4vmr.androidtoolkit.res.common_ic_app
 import net.bi4vmr.androidtoolkit.base.constants.ConfigDefaults
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.App
-import net.bi4vmr.androidtoolkit.ui.Res
-import net.bi4vmr.androidtoolkit.ui.app_name
-import net.bi4vmr.androidtoolkit.ui.common_ic_app
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Dimension

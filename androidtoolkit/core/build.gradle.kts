@@ -1,5 +1,7 @@
 plugins {
     alias(libKotlin.plugins.core)
+    alias(libKotlin.plugins.compose.multiplatform)
+    alias(libKotlin.plugins.compose.compiler)
 }
 
 tasks.withType<Test> {
@@ -10,11 +12,12 @@ tasks.withType<Test> {
 dependencies {
     /* 工程组件 */
     api(project(":androidtoolkit:base"))
+    implementation(project(":androidtoolkit:res"))
     implementation(project(":androidtoolkit:data"))
 
 
     /* 私有组件 */
-    api(privateLibJava.common.base)
+    implementation(privateLibJava.common.base)
     implementation(project(":lib_common:format"))
     // api(privateLibKotlin.external.adb.core)
     // api(privateLibKotlin.external.adb.ktx)
@@ -30,7 +33,9 @@ dependencies {
 
 
     /* 外部组件 */
-    api(libKotlin.ktx.coroutines.core)
+    implementation(libKotlin.ktx.coroutines.core)
+    implementation(libKotlin.compose.runtime)
+    implementation(libKotlin.compose.resources)
     implementation(libKotlin.mcp.server)
     implementation(libKotlin.ktor.server.cio)
 

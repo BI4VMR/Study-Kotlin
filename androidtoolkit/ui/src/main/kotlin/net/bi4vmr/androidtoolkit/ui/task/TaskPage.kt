@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.core.task.FileTransferTask
+import net.bi4vmr.androidtoolkit.core.task.FolderTransferTask
 import net.bi4vmr.androidtoolkit.core.task.ScreenRecordTask
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.core.task.TaskState
@@ -87,8 +88,12 @@ private fun TaskListItem(task: TaskInfo, onClick: () -> Unit) {
                 TransferDirection.PUSH -> Icons.Upload
             }
 
+            is FolderTransferTask -> when (task.direction) {
+                TransferDirection.PULL -> Icons.Download
+                TransferDirection.PUSH -> Icons.Upload
+            }
+
             is ScreenRecordTask -> Icons.ScreenRecord
-            else -> Icons.ScreenRecord
         }
         Icon(icon, contentDescription = null, modifier = Modifier.size(Dimens.Icon.Large))
 

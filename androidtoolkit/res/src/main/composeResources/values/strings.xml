@@ -1,6 +1,6 @@
 <resources>
     <!-- 全局 -->
-    <string name="app_name">Android 开发工具箱</string>
+    <string name="app_name">Android Toolkit</string>
 
     <string name="placeholder_noinfo">-</string>
 
@@ -35,11 +35,27 @@
     <!-- 通用 -->
     <string name="generic_adddevicedialog_title">添加远程设备</string>
 
+    <string name="generic_task_state_init">未开始</string>
+    <string name="generic_task_state_running">执行中</string>
+    <string name="generic_task_state_success">成功</string>
+    <string name="generic_task_state_failed">失败</string>
+    <string name="generic_task_state_canceled">用户取消</string>
+
 
     <!-- 显示 -->
     <string name="display_tab_base">基础信息</string>
     <string name="display_tab_activities">Activity 信息</string>
     <string name="display_tab_windows">Window 信息</string>
+
+
+    <!-- 文件 -->
+    <string name="files_task_title_pull_file">文件下载</string>
+    <string name="files_task_title_pull_folder">目录下载</string>
+    <string name="files_task_title_push_file">文件上传</string>
+    <string name="files_task_title_push_folder">目录上传</string>
+    <string name="files_task_detail_remote">远程路径：</string>
+    <string name="files_task_detail_local">本地路径：</string>
+    <string name="files_task_subtitle_folders">文件列表</string>
 
 
     <!-- 设置 -->

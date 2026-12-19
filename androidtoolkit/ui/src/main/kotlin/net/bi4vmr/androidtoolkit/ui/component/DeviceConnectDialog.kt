@@ -12,6 +12,11 @@ import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.bi4vmr.androidtoolkit.res.Res
+import net.bi4vmr.androidtoolkit.res.button_connect
+import net.bi4vmr.androidtoolkit.res.error_host_blank
+import net.bi4vmr.androidtoolkit.res.error_port_not_a_number
+import net.bi4vmr.androidtoolkit.res.error_port_out_of_range
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.*
 import net.bi4vmr.androidtoolkit.ui.common.Dimens

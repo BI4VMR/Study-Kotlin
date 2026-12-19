@@ -13,10 +13,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import net.bi4vmr.androidtoolkit.ui.Res
-import net.bi4vmr.androidtoolkit.ui.app_name
+import net.bi4vmr.androidtoolkit.res.Res
+import net.bi4vmr.androidtoolkit.res.app_name
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
-import net.bi4vmr.androidtoolkit.ui.common_ic_app
+import net.bi4vmr.androidtoolkit.res.common_ic_app
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 

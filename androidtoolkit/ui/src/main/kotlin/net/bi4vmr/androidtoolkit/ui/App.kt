@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.bi4vmr.androidtoolkit.core.LogicManager
+import net.bi4vmr.androidtoolkit.core.task.FolderTransferTask
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.ui.about.AboutPage
 import net.bi4vmr.androidtoolkit.ui.apps.AppsPage
@@ -20,6 +21,7 @@ import net.bi4vmr.androidtoolkit.ui.display.DisplayPage
 import net.bi4vmr.androidtoolkit.ui.files.FilesPage
 import net.bi4vmr.androidtoolkit.ui.generic.GenericPage
 import net.bi4vmr.androidtoolkit.ui.setting.SettingPage
+import net.bi4vmr.androidtoolkit.ui.task.FolderTransferDialog
 import net.bi4vmr.androidtoolkit.ui.task.TaskDialog
 import net.bi4vmr.androidtoolkit.ui.task.TaskPage
 import net.bi4vmr.androidtoolkit.ui.theme.AppTheme
@@ -90,6 +92,11 @@ fun App() {
             val foregroundTask: TaskInfo? by logicManager.foregroundTaskFlow.collectAsStateWithLifecycle()
             foregroundTask?.let { task ->
                 when (task) {
+                    is FolderTransferTask -> FolderTransferDialog(
+                        task = task,
+                        onDismiss = { logicManager.clearForegroundTask() }
+                    )
+
                     else -> TaskDialog(task = task, onDismiss = { logicManager.clearForegroundTask() })
                 }
             }

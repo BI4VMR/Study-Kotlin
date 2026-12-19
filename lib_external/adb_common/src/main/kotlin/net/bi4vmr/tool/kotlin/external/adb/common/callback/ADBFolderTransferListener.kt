@@ -22,15 +22,16 @@ abstract class ADBFolderTransferListener {
      * 事件：传输开始。
      *
      * @param[total] 文件数量。
+     * @param[files] 文件路径列表。
      */
-    open fun onStart(total: Int) {
+    open fun onStart(total: Int, files: List<String>) {
         // 默认不作任何操作，子类可根据需要重写。
     }
 
     /**
      * 事件：传输进度更新。
      *
-     * @param[index] 当前正在处理的文件序号（从 1 开始）。
+     * @param[index] 当前正在处理的文件序号（从 0 开始）。
      * @param[progress] 进度（比例）。值域：`[0, 1]`；如果文件大小获取失败，则为 `NaN`。
      */
     open fun onProgress(index: Int, progress: Float) {
@@ -47,27 +48,31 @@ abstract class ADBFolderTransferListener {
     /**
      * 事件：单个文件传输开始。
      *
+     * @param[index] 文件序号。
      * @param[path] 当前文件路径。
      * @param[size] 当前文件大小（字节）。
      */
-    open fun onFileStart(path: String, size: Long) {
+    open fun onFileStart(index: Int, path: String, size: Long) {
         // 默认不作任何操作，子类可根据需要重写。
     }
 
     /**
      * 事件：单个文件传输进度更新。
      *
-     * @param[size] 已传输数据量（字节）。
+     * @param[index] 文件序号。
+     * @param[transferredSize] 已传输数据量（字节）。
      * @param[progress] 进度（比例）。值域：`[0, 1]`；如果文件大小获取失败，则为 `NaN`。
      */
-    open fun onFileProgress(size: Long, progress: Float) {
+    open fun onFileProgress(index: Int, transferredSize: Long, progress: Float) {
         // 默认不作任何操作，子类可根据需要重写。
     }
 
     /**
      * 事件：单个文件传输结束。
+     *
+     * @param[index] 文件序号。
      */
-    open fun onFileEnd() {
+    open fun onFileEnd(index: Int) {
         // 默认不作任何操作，子类可根据需要重写。
     }
 

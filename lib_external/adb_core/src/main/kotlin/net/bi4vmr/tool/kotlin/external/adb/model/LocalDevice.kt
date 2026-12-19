@@ -14,14 +14,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.*
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminals
@@ -734,11 +727,12 @@ data class LocalDevice internal constructor(
 
 
         /* 计算文件总数 */
-        var totalCount = 0
+        val paths: MutableList<String> = mutableListOf()
         localFolder.walkTopDown().forEach {
-            if (it.isFile) totalCount++
+            if (it.isFile) paths.add(it.absolutePath)
         }
-        listener?.onStart(totalCount)
+        val totalCount = paths.size
+        listener?.onStart(totalCount, paths)
 
         var currentIndex = 0
         var currentPath = FileUtil.PATH_INVALID
@@ -757,15 +751,15 @@ data class LocalDevice internal constructor(
                     listener?.onProgress(currentIndex, progress)
                 }
 
-                listener?.onFileStart(currentPath, size)
+                listener?.onFileStart(currentIndex, currentPath, size)
             }
 
-            override fun onProgress(size: Long, progress: Float) {
-                listener?.onFileProgress(size, progress)
+            override fun onProgress(transferredSize: Long, progress: Float) {
+                listener?.onFileProgress(currentIndex, transferredSize, progress)
             }
 
             override fun onEnd() {
-                listener?.onFileEnd()
+                listener?.onFileEnd(currentIndex)
             }
         }
 
@@ -1020,7 +1014,7 @@ data class LocalDevice internal constructor(
         }
 
         val totalCount = files.size
-        listener?.onStart(totalCount)
+        listener?.onStart(totalCount, files)
 
         var currentIndex = 0
         var currentPath = FileUtil.PATH_INVALID
@@ -1039,15 +1033,15 @@ data class LocalDevice internal constructor(
                     listener?.onProgress(currentIndex, progress)
                 }
 
-                listener?.onFileStart(currentPath, size)
+                listener?.onFileStart(currentIndex, currentPath, size)
             }
 
-            override fun onProgress(size: Long, progress: Float) {
-                listener?.onFileProgress(size, progress)
+            override fun onProgress(transferredSize: Long, progress: Float) {
+                listener?.onFileProgress(currentIndex, transferredSize, progress)
             }
 
             override fun onEnd() {
-                listener?.onFileEnd()
+                listener?.onFileEnd(currentIndex)
             }
         }
 

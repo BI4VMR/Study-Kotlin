@@ -16,8 +16,8 @@ import net.bi4vmr.androidtoolkit.core.model.ADBExecutor
 import net.bi4vmr.androidtoolkit.core.model.RemoteExecutor
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.GlobalWindowManager
-import net.bi4vmr.androidtoolkit.ui.Res
-import net.bi4vmr.androidtoolkit.ui.common_ic_cast
+import net.bi4vmr.androidtoolkit.res.Res
+import net.bi4vmr.androidtoolkit.res.common_ic_cast
 import net.bi4vmr.androidtoolkit.ui.util.getAvailableSize
 import net.bi4vmr.tool.kotlin.external.adb.cast.compose.ADBLocalCastView
 import net.bi4vmr.tool.kotlin.external.adb.cast.compose.ADBRemoteCastView

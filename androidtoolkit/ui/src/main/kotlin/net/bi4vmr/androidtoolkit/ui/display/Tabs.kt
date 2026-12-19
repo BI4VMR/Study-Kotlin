@@ -1,9 +1,9 @@
 package net.bi4vmr.androidtoolkit.ui.display
 
-import net.bi4vmr.androidtoolkit.ui.Res
-import net.bi4vmr.androidtoolkit.ui.display_tab_activities
-import net.bi4vmr.androidtoolkit.ui.display_tab_base
-import net.bi4vmr.androidtoolkit.ui.display_tab_windows
+import net.bi4vmr.androidtoolkit.res.Res
+import net.bi4vmr.androidtoolkit.res.display_tab_activities
+import net.bi4vmr.androidtoolkit.res.display_tab_base
+import net.bi4vmr.androidtoolkit.res.display_tab_windows
 import org.jetbrains.compose.resources.StringResource
 
 /**

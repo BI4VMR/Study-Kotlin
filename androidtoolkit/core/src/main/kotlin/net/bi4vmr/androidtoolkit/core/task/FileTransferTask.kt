@@ -4,16 +4,21 @@ package net.bi4vmr.androidtoolkit.core.task
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
+import net.bi4vmr.androidtoolkit.res.Res
+import net.bi4vmr.androidtoolkit.res.files_task_title_pull_file
+import net.bi4vmr.androidtoolkit.res.files_task_title_push_file
 import net.bi4vmr.tool.kotlin.common.format.data.DataSizeUtil
 import net.bi4vmr.tool.kotlin.common.format.general.NumberUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
+import org.jetbrains.compose.resources.getString
 import java.util.*
 import kotlin.uuid.ExperimentalUuidApi
 
 /**
  * 任务：文件传输。
  *
- * 组合 ADB 目录传输监听器与全局通用任务接口，记录任务状态。
+ * 组合 ADB 文件传输监听器与全局通用任务接口，记录任务状态。
  *
  * @author bi4vmr@outlook.com
  * @since 1.0.0
@@ -31,24 +36,29 @@ class FileTransferTask(
     val sn: String,
 
     /**
-     * 远程路径。
+     * 设备侧路径。
      */
     val remotePath: String,
 
     /**
-     * 本地路径。
+     * 本地侧路径。
      */
     val localPath: String
 ) : ADBFileTransferListener(), TaskInfo {
 
-    override val title: String = when (direction) {
-        TransferDirection.PULL -> "下载"
-        TransferDirection.PUSH -> "上传"
+    override val title: String = runBlocking {
+        when (direction) {
+            TransferDirection.PULL -> getString(Res.string.files_task_title_pull_file)
+            TransferDirection.PUSH -> getString(Res.string.files_task_title_push_file)
+        }
     }
 
-    override val detail: String = when (direction) {
-        TransferDirection.PULL -> "$sn:$remotePath -> $localPath"
-        TransferDirection.PUSH -> "$localPath -> $sn:$remotePath"
+    override val detail: String = runBlocking {
+        val lines: MutableList<String> = mutableListOf()
+        lines.add(sn)
+        // lines.add("$")
+
+        lines.joinToString("\n")
     }
 
     private val _state: MutableStateFlow<TaskState> = MutableStateFlow(TaskState.INIT)
@@ -71,21 +81,15 @@ class FileTransferTask(
 
     override val errorHint: StateFlow<String> = _errorHint
 
-
     /**
      * 文件总大小（字节）。
      */
-    var totalSize: Long = 0
+    private var totalSize: Long = 0
 
     /**
      * 已传输数据量（字节）。
      */
-    var transferredSize: Long = 0
-
-    /**
-     * 进度（[0, 1] 之间）。
-     */
-    var progressValue: Float = 0F
+    private var transferredSize: Long = 0
 
 
     override fun onStart(size: Long) {
@@ -95,10 +99,9 @@ class FileTransferTask(
         updateProgressAuxHint()
     }
 
-    override fun onProgress(size: Long, progress: Float) {
+    override fun onProgress(transferredSize: Long, progress: Float) {
+        this@FileTransferTask.transferredSize = transferredSize
         _progress.value = progress
-        progressValue = progress
-        transferredSize = size
         updateProgressHint()
         updateProgressAuxHint()
     }
@@ -134,6 +137,7 @@ class FileTransferTask(
      * 格式：`<百分比>`。
      */
     private fun updateProgressAuxHint() {
+        val progressValue = progress.value
         if (progressValue in 0F..1F) {
             val percent = (progressValue * 100)
             val percentText = String.format(Locale.US, "%.2f", percent)

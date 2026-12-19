@@ -158,6 +158,8 @@ compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.r
 compose-ui-graphics = { module = "org.jetbrains.compose.ui:ui-graphics", version.ref = "compose-ui" }
 # Compose・UI・Skiko（提供 Skia 引擎 API ，被 UI 模块依赖，通常无需显式声明，仅编写库时使用。）
 compose-ui-skiko = { module = "org.jetbrains.compose.ui:ui-skiko", version.ref = "compose-ui" }
+# Compose・运行时（核心组件，被 UI 模块依赖，通常无需显式声明，仅编写库时使用。）
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-ui" }
 # Compose・基础组件（提供列表容器、手势处理等能力，被 Material3 等上层模块依赖。）
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-ui" }
 # Compose・Material3

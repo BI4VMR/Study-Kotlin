@@ -30,10 +30,10 @@ abstract class ADBFileTransferListener {
     /**
      * 事件：传输进度更新。
      *
-     * @param[size] 已传输数据量（字节）。
+     * @param[transferredSize] 已传输数据量（字节）。
      * @param[progress] 进度（比例）。值域：`[0, 1]`；如果文件大小获取失败，则为 `NaN`。
      */
-    open fun onProgress(size: Long, progress: Float) {
+    open fun onProgress(transferredSize: Long, progress: Float) {
         // 默认不作任何操作，子类可根据需要重写。
     }
 

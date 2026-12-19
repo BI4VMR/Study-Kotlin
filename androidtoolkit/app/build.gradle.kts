@@ -27,18 +27,10 @@ compose.desktop {
             modules("jdk.unsupported")
 
             // 指定程序资源目录
-            appResourcesRootDir.set(rootProject.layout.projectDirectory.dir("androidtoolkit/resources"))
+            appResourcesRootDir.set(rootProject.layout.projectDirectory.dir("androidtoolkit/misc/app-resources"))
 
             // MacOS 的 DMG 包需要签名才能运行，因此暂不支持 DMG 包，仅保留可执行目录压缩包方式。
             targetFormats(TargetFormat.Exe, TargetFormat.Deb)
-
-            // 应用程序图标（`icons/icon_alt.png` 为备用方案）
-            linux {
-                iconFile.set(project.file("icons/icon.png"))
-            }
-            windows {
-                iconFile.set(project.file("icons/icon.ico"))
-            }
         }
     }
 }
@@ -46,7 +38,7 @@ compose.desktop {
 // 编译前先构建终端桥接程序，并将其放入 Compose 资源目录 `resources/common` 中。
 val copyShellTransferJar by tasks.registering(Copy::class) {
     from(project(":androidtoolkit:tool:shellbridge").tasks.named("executableJar"))
-    into(rootProject.layout.projectDirectory.dir("androidtoolkit/resources/common"))
+    into(rootProject.layout.projectDirectory.dir("androidtoolkit/misc/app-resources/common"))
 }
 
 tasks.matching { it.name == "prepareAppResources" }.configureEach {
@@ -57,6 +49,7 @@ dependencies {
     /* 工程组件 */
     implementation(project(":androidtoolkit:ui"))
     implementation(project(":androidtoolkit:core"))
+    implementation(project(":androidtoolkit:res"))
 
 
     /* 外部组件 */
