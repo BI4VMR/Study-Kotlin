@@ -17,6 +17,7 @@ tasks.withType<Test> {
 dependencies {
     implementation(project(":lib_ui:interaction"))
     implementation(project(":lib_external:adb_core"))
+    implementation(project(":lib_common:format"))
     implementation(privateLibJava.common.base)
 
     implementation(libKotlin.ktx.coroutines.core)

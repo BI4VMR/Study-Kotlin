@@ -133,6 +133,7 @@ include(":lib_external:adb_proxy_server")
 include(":lib_external:adb_proxy_server_pair")
 include(":lib_external:adb_proxy_server_cast")
 
+include(":lib_common:format")
 include(":lib_math:geometry")
 include(":lib_file:userdata_core")
 include(":lib_file:userdata_desktop_home")

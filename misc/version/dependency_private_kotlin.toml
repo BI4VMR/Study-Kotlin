@@ -2,6 +2,7 @@
 [versions]
 common_base = "1.0.0"
 common_reflect = "1.0.0"
+common_format = "1.0.0"
 
 finance_base = "1.0.0"
 
@@ -19,6 +20,7 @@ userdata = "0.0.1"
 [libraries]
 common_base = { group = "net.bi4vmr.tool.kotlin", name = "common-base", version.ref = "common_base" }
 common_reflect = { group = "net.bi4vmr.tool.kotlin", name = "common-reflect", version.ref = "common_reflect" }
+common_format = { group = "net.bi4vmr.tool.kotlin", name = "common-format", version.ref = "common_format" }
 
 finance_base = { group = "net.bi4vmr.tool.kotlin", name = "finance-base", version.ref = "finance_base" }
 

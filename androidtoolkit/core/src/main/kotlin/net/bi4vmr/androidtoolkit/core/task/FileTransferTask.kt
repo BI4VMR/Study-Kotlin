@@ -4,11 +4,14 @@ package net.bi4vmr.androidtoolkit.core.task
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import net.bi4vmr.tool.kotlin.common.format.data.DataSizeUtil
+import net.bi4vmr.tool.kotlin.common.format.general.NumberUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
+import java.util.*
 import kotlin.uuid.ExperimentalUuidApi
 
 /**
- * 文件传输任务。
+ * 任务：文件传输。
  *
  * 组合 ADB 目录传输监听器与全局通用任务接口，记录任务状态。
  *
@@ -36,7 +39,6 @@ class FileTransferTask(
      * 本地路径。
      */
     val localPath: String
-
 ) : ADBFileTransferListener(), TaskInfo {
 
     override val title: String = when (direction) {
@@ -50,6 +52,7 @@ class FileTransferTask(
     }
 
     private val _state: MutableStateFlow<TaskState> = MutableStateFlow(TaskState.INIT)
+
     override val state: StateFlow<TaskState> = _state
 
     private val _progress: MutableStateFlow<Float> = MutableStateFlow(0F)
@@ -79,15 +82,25 @@ class FileTransferTask(
      */
     var transferredSize: Long = 0
 
+    /**
+     * 进度（[0, 1] 之间）。
+     */
+    var progressValue: Float = 0F
+
 
     override fun onStart(size: Long) {
         totalSize = size
         _state.value = TaskState.RUNNING
+        updateProgressHint()
+        updateProgressAuxHint()
     }
 
     override fun onProgress(size: Long, progress: Float) {
-        // transferredSize = size
         _progress.value = progress
+        progressValue = progress
+        transferredSize = size
+        updateProgressHint()
+        updateProgressAuxHint()
     }
 
     override fun updateState(state: TaskState) {
@@ -100,25 +113,34 @@ class FileTransferTask(
 
     override fun cancel() {
         if (_state.value.isFinished()) return
+
         notifyCancel()
     }
 
-    internal fun markRunning() {
-        if (_state.value == TaskState.INIT) {
-            _state.value = TaskState.RUNNING
+    /**
+     * 更新主要进度文本。
+     *
+     * 格式：`<已传输数据量> / <总数据量>`。
+     */
+    private fun updateProgressHint() {
+        val transferredText = DataSizeUtil.formatBytes(transferredSize.toDouble(), stripTrailingZeros = true)
+        val totalText = DataSizeUtil.formatBytes(totalSize.toDouble(), stripTrailingZeros = true)
+        _progressHint.value = "$transferredText / $totalText"
+    }
+
+    /**
+     * 更新辅助进度文本。
+     *
+     * 格式：`<百分比>`。
+     */
+    private fun updateProgressAuxHint() {
+        if (progressValue in 0F..1F) {
+            val percent = (progressValue * 100)
+            val percentText = String.format(Locale.US, "%.2f", percent)
+            val trimmed = NumberUtil.trimTrailingZeros(percentText)
+            _progressAuxHint.value = "$trimmed %"
+        } else {
+            _progressAuxHint.value = "- %"
         }
-    }
-
-    internal fun markSuccess() {
-        _progress.value = 1.0F
-        _state.value = TaskState.SUCCESS
-    }
-
-    internal fun markFailed(message: String) {
-        _state.value = if (isCancelled()) TaskState.CANCELED else TaskState.FAILED
-    }
-
-    internal fun markCancelled() {
-        _state.value = TaskState.CANCELED
     }
 }

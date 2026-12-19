@@ -7,8 +7,10 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 /**
  * Java SDK 版本配置插件。
@@ -41,6 +43,11 @@ class JavaVersionPlugin : Plugin<Project> {
         target.pluginManager.withPlugin(Plugins.KOTLIN_JVM) {
             setKotlinVersion(target)
         }
+
+        // Kotlin 多平台工程
+        target.pluginManager.withPlugin(Plugins.KOTLIN_MULTIPLATFORM) {
+            setKotlinMultiplatformVersion(target)
+        }
     }
 
     private fun setJavaVersion(project: Project) {
@@ -62,6 +69,21 @@ class JavaVersionPlugin : Plugin<Project> {
             val target = JvmTarget.fromTarget(version.toString())
 
             project.extensions.configure<KotlinJvmProjectExtension> {
+                compilerOptions {
+                    jvmTarget.set(target)
+                }
+            }
+        }
+    }
+
+    private fun setKotlinMultiplatformVersion(project: Project) {
+        project.afterEvaluate {
+            val version = getConfig(project).jdkVersion
+            LogUtil.info("Use $version as Kotlin target version.")
+            val target = JvmTarget.fromTarget(version.toString())
+
+            // KMP 的 JVM 目标不提供工程级 `compilerOptions` 扩展，因此统一配置 JVM 编译任务。
+            project.tasks.withType<KotlinJvmCompile>().configureEach {
                 compilerOptions {
                     jvmTarget.set(target)
                 }

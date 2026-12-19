@@ -15,6 +15,7 @@ dependencies {
 
     /* 私有组件 */
     api(privateLibJava.common.base)
+    implementation(project(":lib_common:format"))
     // api(privateLibKotlin.external.adb.core)
     // api(privateLibKotlin.external.adb.ktx)
     api(project(":lib_external:adb_core"))
