@@ -2,42 +2,20 @@
 
 package net.bi4vmr.androidtoolkit.core
 
-import io.ktor.network.tls.certificates.generateCertificate
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import io.ktor.network.tls.certificates.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 import net.bi4vmr.androidtoolkit.base.enums.ADBExecFileMode
 import net.bi4vmr.androidtoolkit.base.enums.DarkMode
 import net.bi4vmr.androidtoolkit.base.model.DeviceRecord
 import net.bi4vmr.androidtoolkit.base.model.ExecutorRecord
+import net.bi4vmr.androidtoolkit.core.LogicManager.foregroundTaskFlow
+import net.bi4vmr.androidtoolkit.core.LogicManager.tasksFlow
 import net.bi4vmr.androidtoolkit.core.model.ADBExecutor
 import net.bi4vmr.androidtoolkit.core.model.DummyDevice
 import net.bi4vmr.androidtoolkit.core.model.LocalExecutor
 import net.bi4vmr.androidtoolkit.core.model.RemoteExecutor
-import net.bi4vmr.androidtoolkit.core.task.FileTransferTask
-import net.bi4vmr.androidtoolkit.core.task.FolderTransferTask
-import net.bi4vmr.androidtoolkit.core.task.ScreenRecordTask
-import net.bi4vmr.androidtoolkit.core.task.TaskInfo
-import net.bi4vmr.androidtoolkit.core.task.TaskState
-import net.bi4vmr.androidtoolkit.core.task.TransferDirection
+import net.bi4vmr.androidtoolkit.core.task.*
 import net.bi4vmr.androidtoolkit.data.config.ConfigManager
 import net.bi4vmr.androidtoolkit.data.file.FileManager
 import net.bi4vmr.androidtoolkit.data.sql.MainDB
@@ -657,28 +635,44 @@ object LogicManager {
      *
      * @return 任务实例。
      */
-    fun pushFile(sn: String, local: String, remote: String) {
+    fun pushFile(local: String, remote: String) {
         val executor = getSelectedExecutor()
+        val device = getSelectedDevice() ?: return
+
         val localFile = File(local)
         if (localFile.isFile) {
-            val task = FileTransferTask(TransferDirection.PUSH, sn, remote, local)
+            val task = FileTransferTask(
+                direction = TransferDirection.PUSH,
+                executorName = runBlocking { executor.getDisplayName() },
+                sn = device.getSN(),
+                remotePath = remote,
+                localPath = local
+            )
             setForegroundTask(task)
             runTask(task) {
-                executor.pushFile(sn, local, remote, listener = task)
+                executor.pushFile(device.getSN(), local, remote, listener = task)
             }
         } else if (localFile.isDirectory) {
-            val task = FolderTransferTask(TransferDirection.PUSH, sn, remote, local)
+            val task = FolderTransferTask(
+                direction = TransferDirection.PUSH,
+                executorName = runBlocking { executor.getDisplayName() },
+                sn = device.getSN(),
+                remotePath = remote,
+                localPath = local
+            )
             setForegroundTask(task)
             runTask(task) {
-                executor.pushFolder(sn, local, remote, listener = task)
+                executor.pushFolder(device.getSN(), local, remote, listener = task)
             }
         } else {
             logger.warn("Unsupported local file! Path:[$local]")
         }
     }
 
-    fun pullFileNode(sn: String, remote: FileNode, local: String = "") {
+    fun pullFileNode(remote: FileNode, local: String = "") {
         val executor = getSelectedExecutor()
+        val device = getSelectedDevice() ?: return
+
         taskScope.launch {
             // 如果未指定本地路径，则使用默认输出路径。
             val localPath = local.ifBlank {
@@ -686,16 +680,28 @@ object LogicManager {
             }
 
             if (remote.getType() == FileNodeType.FILE) {
-                val task = FileTransferTask(TransferDirection.PULL, sn, remote.path, localPath)
+                val task = FileTransferTask(
+                    direction = TransferDirection.PULL,
+                    executorName = executor.getDisplayName(),
+                    sn = device.getSN(),
+                    remotePath = remote.path,
+                    localPath = localPath
+                )
                 setForegroundTask(task)
                 runTask(task) {
-                    executor.pullFile(sn, remote.path, localPath, listener = task)
+                    executor.pullFile(device.getSN(), remote.path, localPath, listener = task)
                 }
             } else if (remote.getType() == FileNodeType.DIRECTORY) {
-                val task = FolderTransferTask(TransferDirection.PULL, sn, remote.path, localPath)
+                val task = FolderTransferTask(
+                    direction = TransferDirection.PULL,
+                    executorName = executor.getDisplayName(),
+                    sn = device.getSN(),
+                    remotePath = remote.path,
+                    localPath = localPath
+                )
                 setForegroundTask(task)
                 runTask(task) {
-                    executor.pullFolder(sn, remote.path, localPath, listener = task)
+                    executor.pullFolder(device.getSN(), remote.path, localPath, listener = task)
                 }
             } else {
                 logger.warn("Unsupported file node. Type:[${remote.getType()}]")

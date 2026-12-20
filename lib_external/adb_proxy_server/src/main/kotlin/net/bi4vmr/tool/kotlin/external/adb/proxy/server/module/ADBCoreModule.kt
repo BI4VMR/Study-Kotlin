@@ -36,6 +36,7 @@ import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.FileTransferEvent
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.RemoteDevice
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBDeviceRequest
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBExecRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBFileOperationRequest
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBFileTransferRequest
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBPropertyRequest
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.BaseResponse
@@ -271,6 +272,48 @@ class ADBCoreModule : ADBProxyModule {
 
             webSocket(APIs.ADB_FILES_PULL_FILE) {
                 onADBFilePullWSConnect(this)
+            }
+
+            post(APIs.ADB_FILES_CREATE_FOLDER) {
+                /* 参数校验 */
+                val params: ADBFileOperationRequest = try {
+                    call.receive()
+                } catch (_: Exception) {
+                    call.respondText("Invalid request body!", status = HttpStatusCode.BadRequest)
+                    return@post
+                }
+
+                if (params.sn.isBlank() || params.path.isBlank()) {
+                    call.respondText("Parameter [sn] and [path] are required!", status = HttpStatusCode.BadRequest)
+                    return@post
+                }
+
+                /* 业务逻辑 */
+                val response = withContext(Dispatchers.IO) {
+                    service.createFolder(params.sn, params.path, params.recursive)
+                }
+                call.respond(response)
+            }
+
+            post(APIs.ADB_FILES_DELETE_FILE) {
+                /* 参数校验 */
+                val params: ADBFileOperationRequest = try {
+                    call.receive()
+                } catch (_: Exception) {
+                    call.respondText("Invalid request body!", status = HttpStatusCode.BadRequest)
+                    return@post
+                }
+
+                if (params.sn.isBlank() || params.path.isBlank()) {
+                    call.respondText("Parameter [sn] and [path] are required!", status = HttpStatusCode.BadRequest)
+                    return@post
+                }
+
+                /* 业务逻辑 */
+                val response = withContext(Dispatchers.IO) {
+                    service.deleteFile(params.sn, params.path, params.recursive)
+                }
+                call.respond(response)
             }
         }
     }

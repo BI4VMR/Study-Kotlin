@@ -5,6 +5,7 @@ import net.bi4vmr.tool.kotlin.external.adb.proxy.common.enums.PairResult
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.ServerInfo
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBDeviceRequest
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBExecRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBFileOperationRequest
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBFileTransferRequest
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.BaseResponse
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.PairCommitRequest
@@ -127,6 +128,20 @@ object APIs {
      * 协议为 WebSocket，客户端连接后发送首个文本帧表示请求参数，类型为 [ADBFileTransferRequest]。
      */
     const val ADB_FILES_PULL_FILE: String = "/adb/files/pull-file"
+
+    /**
+     * 创建目录。
+     *
+     * 请求方式为 HTTP POST ，请求体为 [ADBFileOperationRequest] ；返回 [BaseResponse] JSON 文本，数据载荷为 [Boolean] ，表示操作结果。
+     */
+    const val ADB_FILES_CREATE_FOLDER: String = "/adb/files/create-folder"
+
+    /**
+     * 删除文件或目录。
+     *
+     * 请求方式为 HTTP POST ，请求体为 [ADBFileOperationRequest] ；返回 [BaseResponse] JSON 文本，数据载荷为 [Boolean] ，表示操作结果。
+     */
+    const val ADB_FILES_DELETE_FILE: String = "/adb/files/delete-file"
 
     /**
      * 将系统分区挂载为可写。

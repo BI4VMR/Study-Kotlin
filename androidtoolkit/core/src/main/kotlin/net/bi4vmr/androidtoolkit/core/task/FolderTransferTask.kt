@@ -5,9 +5,12 @@ package net.bi4vmr.androidtoolkit.core.task
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.runBlocking
+import net.bi4vmr.androidtoolkit.res.*
 import net.bi4vmr.tool.kotlin.common.format.general.NumberUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFolderTransferListener
-import java.util.*
+import org.jetbrains.compose.resources.getString
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.uuid.ExperimentalUuidApi
 
 /**
@@ -26,6 +29,11 @@ class FolderTransferTask(
     val direction: TransferDirection,
 
     /**
+     * 执行器名称。
+     */
+    val executorName: String,
+
+    /**
      * 设备序列号。
      */
     val sn: String,
@@ -41,14 +49,22 @@ class FolderTransferTask(
     val localPath: String
 ) : ADBFolderTransferListener(), TaskInfo {
 
-    override val title: String = when (direction) {
-        TransferDirection.PULL -> "下载"
-        TransferDirection.PUSH -> "上传"
+    override val title: String = runBlocking {
+        when (direction) {
+            TransferDirection.PULL -> getString(Res.string.files_task_title_pull_folder)
+            TransferDirection.PUSH -> getString(Res.string.files_task_title_push_folder)
+        }
     }
 
-    override val detail: String = when (direction) {
-        TransferDirection.PULL -> "$sn:$remotePath -> $localPath"
-        TransferDirection.PUSH -> "$localPath -> $sn:$remotePath"
+    override val detail: String = runBlocking {
+        val lines: MutableList<String> = mutableListOf()
+        lines.add("$executorName | $sn")
+        val remoteLabel = getString(Res.string.files_task_detail_remote)
+        lines.add("$remoteLabel $remotePath")
+        val localLabel = getString(Res.string.files_task_detail_local)
+        lines.add("$localLabel $localPath")
+
+        lines.joinToString("\n")
     }
 
     private val _state: MutableStateFlow<TaskState> = MutableStateFlow(TaskState.INIT)
@@ -82,162 +98,89 @@ class FolderTransferTask(
     private var transferredCount: Int = 0
 
     /**
-     * 全局进度。
+     * Flow：文件列表（内部）。
      *
-     * 以文件数量计数，值在 `[0, 1]` 之间。
+     * @see[fileStates]
      */
-    private var progressValue: Float = 0F
+    private val _fileStates: MutableStateFlow<List<FileState>> = MutableStateFlow(emptyList())
 
     /**
-     * Flow：子文件列表（内部）。
-     *
-     * @see[files]
+     * Flow：文件列表。
      */
-    private val _files: MutableStateFlow<List<FolderTransferFile>> = MutableStateFlow(emptyList())
+    val fileStates: StateFlow<List<FileState>> = _fileStates
 
     /**
-     * Flow：子文件列表。
+     * 任务是否已取消。
+     *
+     * 文件进度回调和取消操作是异步的，因此需要该变量标记取消状态，防止取消后进度更新回调误改文件状态。
      */
-    val files: StateFlow<List<FolderTransferFile>> = _files
+    private val canceled: AtomicBoolean = AtomicBoolean(false)
 
 
     override fun onStart(total: Int, files: List<String>) {
         totalCount = total
-        _files.value = files.map { path -> FolderTransferFile(path = path) }
+        _fileStates.value = files.map { path -> FileState(path = path) }
         _state.value = TaskState.RUNNING
         updateProgressHint()
         updateProgressAuxHint()
     }
 
     override fun onProgress(index: Int, progress: Float) {
-        // TODO 测试最后一个文件
+        transferredCount = index + 1
         _progress.value = progress
-    }
-
-    override fun onEnd() {
-        _progress.value = 1F
         updateProgressHint()
         updateProgressAuxHint()
     }
 
     override fun onFileStart(index: Int, path: String, size: Long) {
-        val snapshot = _files.value
-        var index = snapshot.indexOfFirst { it.path == path && it.state == TaskState.INIT }
-        if (index < 0) {
-            index = snapshot.indexOfFirst { it.path == path }
-        }
-        val targetIndex = if (index >= 0) index else snapshot.size
-
-        _files.update { list ->
-            if (targetIndex < list.size) {
-                list.mapIndexed { i, file ->
-                    if (i == targetIndex) {
-                        file.copy(
-                            size = size,
-                            transferredSize = 0L,
-                            progress = 0F,
-                            state = TaskState.RUNNING
-                        )
-                    } else {
-                        file
-                    }
-                }
-            } else {
-                list + FolderTransferFile(
-                    path = path,
-                    size = size,
-                    transferredSize = 0L,
-                    progress = 0F,
-                    state = TaskState.RUNNING
-                )
-            }
+        _fileStates.update { list ->
+            val old = list[index]
+            val new = old.copy(size = size, state = TaskState.RUNNING)
+            list.toMutableList().apply { this[index] = new }
         }
     }
 
     override fun onFileProgress(index: Int, transferredSize: Long, progress: Float) {
-        if (index !in _files.value.indices) return
+        if (canceled.get()) return
 
-        _files.update { list ->
-            if (index !in list.indices) return@update list
-            list.mapIndexed { i, file ->
-                if (i == index) {
-                    file.copy(transferredSize = transferredSize, progress = progress, state = TaskState.RUNNING)
-                } else {
-                    file
-                }
-            }
+        _fileStates.update { list ->
+            val old = list[index]
+            val new = old.copy(transferredSize = transferredSize, progress = progress)
+            list.toMutableList().apply { this[index] = new }
         }
-
-        // val delta = transferredSize - currentFileTransferred
-        // if (delta != 0L) {
-        //     _transferredSize.update { it + delta }
-        //     currentFileTransferred = transferredSize
-        // }
     }
 
     override fun onFileEnd(index: Int) {
-        if (index !in _files.value.indices) return
-
-        // val file = _files.value[index]
-        // val finalSize = if (file.size >= 0) file.size else currentFileTransferred
-        // val delta = finalSize - currentFileTransferred
-        // if (delta != 0L) {
-        //     _transferredSize.update { it + delta }
-        //     currentFileTransferred = finalSize
-        // }
-
-        _files.update { list ->
-            if (index !in list.indices) return@update list
-            list.mapIndexed { i, item ->
-                if (i == index) {
-                    item.copy(
-                        transferredSize = 0,
-                        progress = 1F,
-                        state = TaskState.SUCCESS
-                    )
-                } else {
-                    item
-                }
-            }
+        _fileStates.update { list ->
+            val old = list[index]
+            val new = old.copy(state = TaskState.SUCCESS)
+            list.toMutableList().apply { this[index] = new }
         }
     }
 
     override fun updateState(state: TaskState) {
         _state.value = state
-
-        // 任务结束时，同步更新尚未结束的文件节点状态。
-        if (state.isFinished()) {
-            _files.update { list ->
-                list.map { file ->
-                    when {
-                        file.state == TaskState.SUCCESS -> file
-                        state == TaskState.SUCCESS && file.state == TaskState.RUNNING ->
-                            file.copy(progress = 1F, state = TaskState.SUCCESS)
-
-                        state == TaskState.SUCCESS -> file
-                        else -> file.copy(state = state)
-                    }
-                }
-            }
-        }
-
-        updateProgressHint()
     }
 
     override fun updateErrorHint(message: String) {
-        _state.value = TaskState.FAILED
         _errorHint.value = message
-
-        _files.update { list ->
-            list.map { file ->
-                if (file.state == TaskState.SUCCESS) file else file.copy(state = TaskState.FAILED)
-            }
-        }
-        updateProgressHint()
     }
 
     override fun cancel() {
         if (_state.value.isFinished()) return
+
+        // 标志位置位
+        canceled.set(true)
+        // 为当前正在操作的文件设置取消状态
+        if (transferredCount != 0) {
+            val current = transferredCount - 1
+            _fileStates.update { list ->
+                val old = list[current]
+                val new = old.copy(state = TaskState.CANCELED)
+                list.toMutableList().apply { this[current] = new }
+            }
+        }
+        // 向业务组件发出取消通知
         notifyCancel()
     }
 
@@ -256,14 +199,42 @@ class FolderTransferTask(
      * 格式：`<百分比>`。
      */
     private fun updateProgressAuxHint() {
-        val progressValue = progress.value
-        if (progressValue in 0F..1F) {
-            val percent = (progressValue * 100)
-            val percentText = String.format(Locale.US, "%.2f", percent)
-            val trimmed = NumberUtil.trimTrailingZeros(percentText)
-            _progressAuxHint.value = "$trimmed %"
-        } else {
-            _progressAuxHint.value = "- %"
-        }
+        _progressAuxHint.value = NumberUtil.formatProgress(progress.value)
     }
+
+
+    /**
+     * 单个文件节点。
+     */
+    data class FileState(
+
+        /**
+         * 文件路径。
+         */
+        val path: String,
+
+        /**
+         * 文件大小（字节）
+         *
+         * 特殊值 `-1` 表示无法获取。
+         */
+        val size: Long = -1L,
+
+        /**
+         * 已传输数据量（字节）。
+         */
+        val transferredSize: Long = 0L,
+
+        /**
+         * 传输进度（比值）。
+         *
+         * 值域：`[0, 1]`；如果文件大小获取失败，则为 `NaN`。
+         */
+        val progress: Float = 0F,
+
+        /**
+         * 状态。
+         */
+        val state: TaskState = TaskState.INIT
+    )
 }

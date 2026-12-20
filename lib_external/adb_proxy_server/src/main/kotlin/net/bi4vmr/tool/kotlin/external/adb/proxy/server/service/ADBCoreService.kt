@@ -129,6 +129,28 @@ class ADBCoreService(
      * ----- 文件系统 -----
      */
 
+    fun createFolder(sn: String, path: String, recursive: Boolean): BaseResponse<Boolean> {
+        return try {
+            val success = ADBCLIUtil.createFolder(sn, path, recursive)
+            BaseResponse(data = success)
+        } catch (e: ADBException) {
+            BaseResponse(code = e.code, message = e.message ?: ADBErrors.UNKNOWN.message)
+        } catch (e: Exception) {
+            BaseResponse(code = BaseResponse.CODE_FAILURE, message = e.message ?: ADBErrors.UNKNOWN.message)
+        }
+    }
+
+    fun deleteFile(sn: String, path: String, recursive: Boolean): BaseResponse<Boolean> {
+        return try {
+            val success = ADBCLIUtil.deleteFile(sn, path, recursive)
+            BaseResponse(data = success)
+        } catch (e: ADBException) {
+            BaseResponse(code = e.code, message = e.message ?: ADBErrors.UNKNOWN.message)
+        } catch (e: Exception) {
+            BaseResponse(code = BaseResponse.CODE_FAILURE, message = e.message ?: ADBErrors.UNKNOWN.message)
+        }
+    }
+
     fun openFilePushPipe(request: ADBFileTransferRequest): FilePushPipe {
         val device = requireDevice(request.sn)
         check(device.isOnline()) { "Device not ready or not exist." }

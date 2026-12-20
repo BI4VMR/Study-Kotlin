@@ -16,13 +16,8 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil.run
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper.getExecutableName
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.TerminalUtil
@@ -881,7 +876,7 @@ object ADBCLIUtil {
     fun queryFileNode(sn: String, path: String): FileNode? {
         val lines = runForLines(sn, "ls -ald '$path'")
 
-        // `ls -d` 文件名位置将显示绝对路径与指向目标，因此需要单独设置文件名。
+        // `ls -d` 文件名将显示绝对路径与目标，因此需要改写 `name` 字段为仅文件名。
         val name = FilePathUtil.getFileName(path) ?: ""
         val parent = FilePathUtil.getParent(path) ?: "/"
         val node = ADBOutputParser.parseListFileOutput(lines, parent)
@@ -931,6 +926,57 @@ object ADBCLIUtil {
 
         // 在最大循环次数内未解析到非符号链接节点，视为循环链接。
         throw ADBException(ADBErrors.UNKNOWN.code, "Too many levels of symbolic links [${link.path}]!")
+    }
+
+    /**
+     * 创建目录。
+     *
+     * @param[sn] 设备序列号。
+     * @param[path] 目标路径。
+     * @param[recursive] 若父目录不存在，是否递归创建它们。默认开启递归创建。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[ADBException] ADB 调用失败。原因详见错误码与消息。
+     */
+    fun createFolder(sn: String, path: String, recursive: Boolean = true): Boolean {
+        val cmds = mutableListOf("mkdir")
+        if (recursive) {
+            cmds.add("-p")
+        }
+        cmds.add("'$path'")
+        val cmd = cmds.joinToString(" ")
+
+        val status = runForStatus(sn, cmd)
+        return CLIUtil.isSuccess(status)
+    }
+
+    /**
+     * 删除文件或目录。
+     *
+     * **危险操作！无法恢复！修改重要文件前建议先备份！**
+     *
+     * @param[sn] 设备序列号。
+     * @param[path] 目标路径。
+     * @param[recursive] 若目标是目录，是否递归删除所有内容。默认开启递归删除。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[ADBException] ADB 调用失败。原因详见错误码与消息。
+     */
+    fun deleteFile(sn: String, path: String, recursive: Boolean = true): Boolean {
+        val cmds = mutableListOf("rm", "-f")
+        if (recursive) {
+            cmds.add("-r")
+        }
+        cmds.add("'$path'")
+        val cmd = cmds.joinToString(" ")
+
+        val status = runForStatus(sn, cmd)
+
+        // 同步媒体数据库
+        val parent = FilePathUtil.getParent(path)
+        if (status == 0 && parent != null) {
+            runCatching { mediaScan(sn, parent) }
+        }
+
+        return CLIUtil.isSuccess(status)
     }
 
     /**

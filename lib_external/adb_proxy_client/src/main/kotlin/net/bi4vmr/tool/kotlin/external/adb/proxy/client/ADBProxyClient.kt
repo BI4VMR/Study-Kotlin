@@ -1024,6 +1024,82 @@ class ADBProxyClient(
         return ADBOutputParser.parseListFileOutput(lines, path)
     }
 
+    /**
+     * 创建目录。
+     *
+     * @param[sn] 设备序列号。
+     * @param[path] 目标路径。
+     * @param[recursive] 若父目录不存在，是否递归创建它们。默认开启递归创建。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[ADBException] ADB 操作失败。
+     */
+    @JvmOverloads
+    suspend fun createFolder(sn: String, path: String, recursive: Boolean = true): Boolean {
+        /* 构建请求参数 */
+        val url = buildURL(APIs.ADB_FILES_CREATE_FOLDER)
+        val params = ADBFileOperationRequest(sn, path, recursive)
+
+        /* 发起 HTTP 请求 */
+        val call = requireClient().post(url) {
+            contentType(ContentType.Application.Json)
+            setBody(params)
+        }
+
+        /* 检查 HTTP 响应 */
+        if (!call.status.isSuccess()) {
+            throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        }
+
+        /* 检查业务结果 */
+        val callResponse: BaseResponse<Boolean> = call.body()
+        if (callResponse.isFailure()) {
+            throw ADBException(callResponse.code, callResponse.message)
+        }
+
+        // 该接口状态为成功时必须返回非空数据，否则视为通信异常。
+        return callResponse.data
+            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+    }
+
+    /**
+     * 删除文件或目录。
+     *
+     * **危险操作！无法恢复！修改重要文件前建议先备份！**
+     *
+     * @param[sn] 设备序列号。
+     * @param[path] 目标路径。
+     * @param[recursive] 若目标是目录，是否递归删除所有内容。默认开启递归删除。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[ADBException] ADB 操作失败。
+     */
+    @JvmOverloads
+    suspend fun deleteFile(sn: String, path: String, recursive: Boolean = true): Boolean {
+        /* 构建请求参数 */
+        val url = buildURL(APIs.ADB_FILES_DELETE_FILE)
+        val params = ADBFileOperationRequest(sn, path, recursive)
+
+        /* 发起 HTTP 请求 */
+        val call = requireClient().post(url) {
+            contentType(ContentType.Application.Json)
+            setBody(params)
+        }
+
+        /* 检查 HTTP 响应 */
+        if (!call.status.isSuccess()) {
+            throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        }
+
+        /* 检查业务结果 */
+        val callResponse: BaseResponse<Boolean> = call.body()
+        if (callResponse.isFailure()) {
+            throw ADBException(callResponse.code, callResponse.message)
+        }
+
+        // 该接口状态为成功时必须返回非空数据，否则视为通信异常。
+        return callResponse.data
+            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+    }
+
     suspend fun pushFile(
         sn: String,
         local: String,

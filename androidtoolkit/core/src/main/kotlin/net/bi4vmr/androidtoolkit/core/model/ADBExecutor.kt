@@ -318,6 +318,26 @@ interface ADBExecutor {
      */
     suspend fun resolveSymbolLink(sn: String, link: FileNode): FileNode
 
+    /**
+     * 创建目录。
+     *
+     * @param[sn] 设备序列号。
+     * @param[path] 目标路径。
+     * @param[recursive] 若父目录不存在，是否递归创建它们。默认开启递归创建。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     */
+    suspend fun createFolder(sn: String, path: String, recursive: Boolean = true): Boolean
+
+    /**
+     * 删除文件或目录。
+     *
+     * @param[sn] 设备序列号。
+     * @param[path] 目标路径。
+     * @param[recursive] 若目标是目录，是否递归删除所有内容。默认开启递归删除。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     */
+    suspend fun deleteFile(sn: String, path: String, recursive: Boolean = true): Boolean
+
     suspend fun pushFile(
         sn: String,
         local: String,

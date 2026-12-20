@@ -175,6 +175,12 @@ class RemoteExecutor(
         TODO("Not yet implemented")
     }
 
+    override suspend fun createFolder(sn: String, path: String, recursive: Boolean): Boolean =
+        client.createFolder(sn, path, recursive)
+
+    override suspend fun deleteFile(sn: String, path: String, recursive: Boolean): Boolean =
+        client.deleteFile(sn, path, recursive)
+
     override suspend fun pushFile(
         sn: String,
         local: String,

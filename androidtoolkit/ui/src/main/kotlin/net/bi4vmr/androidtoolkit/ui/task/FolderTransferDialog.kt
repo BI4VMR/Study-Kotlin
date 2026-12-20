@@ -15,7 +15,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import net.bi4vmr.androidtoolkit.core.task.FolderTransferFile
 import net.bi4vmr.androidtoolkit.core.task.FolderTransferTask
 import net.bi4vmr.androidtoolkit.core.task.TaskState
 import net.bi4vmr.androidtoolkit.core.task.isFinished
@@ -28,27 +27,10 @@ import java.util.*
 /**
  * 窗口：目录传输任务进度。
  *
- * 在通用任务进度窗口的基础上，额外显示子文件列表以及每个文件节点的进度信息。
+ * 在 [TaskDialog] 的基础上，额外显示文件列表。
  *
- * ```text
- * ┌───────────────────────────────────┐
- * │ 标题                        状态   │
- * │ 描述...                            │
- * │                                   │
- * │      -------- 总进度条 --------    │
- * │ 已完成 X/Y 个文件           百分比  │
- * │ [错误提示]                         │
- * │                                   │
- * │ 子文件列表                 X/Y     │
- * │ ┌───────────────────────────────┐ │
- * │ │ 文件名                   状态  │ │
- * │ │ -------- 文件进度条 --------   │ │
- * │ │ 已传输 / 总大小         百分比  │ │
- * │ └───────────────────────────────┘ │
- * │                                   │
- * │                  [取消]  [后台运行] │
- * └───────────────────────────────────┘
- * ```
+ * @param[task] 任务信息。
+ * @param[onDismiss] 窗口关闭回调。
  */
 @Composable
 fun FolderTransferDialog(
@@ -60,7 +42,7 @@ fun FolderTransferDialog(
     val progressHint: String by task.progressHint.collectAsStateWithLifecycle()
     val progressAuxHint: String by task.progressAuxHint.collectAsStateWithLifecycle()
     val errorHint: String by task.errorHint.collectAsStateWithLifecycle()
-    val files: List<FolderTransferFile> by task.files.collectAsStateWithLifecycle()
+    val fileStates: List<FolderTransferTask.FileState> by task.fileStates.collectAsStateWithLifecycle()
 
     Dialog(
         onDismissRequest = { onDismiss() }
@@ -143,7 +125,7 @@ fun FolderTransferDialog(
                 }
 
                 /* 子文件列表 */
-                if (files.isEmpty()) {
+                if (fileStates.isEmpty()) {
                     val emptyHint = when {
                         state == TaskState.SUCCESS -> "没有需要传输的文件"
                         state.isFinished() -> "无可显示的文件"
@@ -165,11 +147,11 @@ fun FolderTransferDialog(
                         modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp)
                     ) {
                         itemsIndexed(
-                            items = files,
+                            items = fileStates,
                             key = { _, file -> file.path }
                         ) { index, file ->
                             FolderTransferFileItem(file)
-                            if (index != files.lastIndex) {
+                            if (index != fileStates.lastIndex) {
                                 HorizontalDivider()
                             }
                         }
@@ -201,7 +183,7 @@ fun FolderTransferDialog(
  * 子文件节点。
  */
 @Composable
-private fun FolderTransferFileItem(file: FolderTransferFile) {
+private fun FolderTransferFileItem(file: FolderTransferTask.FileState) {
     val isError = (file.state == TaskState.FAILED)
     val barColor =
         if (isError) MaterialTheme.colorScheme.error else ProgressIndicatorDefaults.linearColor

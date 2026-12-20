@@ -5,23 +5,13 @@ package net.bi4vmr.androidtoolkit.ui.files
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.component.ToastManager
+import net.bi4vmr.androidtoolkit.ui.component.ToastType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
 import java.io.File
@@ -222,7 +212,72 @@ class FilesPageViewModel(
 
     fun pullFileNode(node: FileNode, local: String = "") {
         val device = logicManager.getSelectedDevice() ?: return
-        logicManager.pullFileNode(device.getSN(), node, local)
+        logicManager.pullFileNode(node, local)
+    }
+
+    /**
+     * 在当前目录下创建文件夹。
+     *
+     * @param[name] 文件夹名称。
+     * @return `true` 表示创建成功；`false` 表示创建失败。
+     */
+    suspend fun createFolder(name: String): Boolean {
+        val folderName = name.trim()
+        if (folderName.isBlank() || folderName.contains('/')) {
+            toastManager.show("文件夹名称无效！", ToastType.ERROR)
+            return false
+        }
+
+        val device = logicManager.getSelectedDevice() ?: run {
+            toastManager.show("未选择设备！", ToastType.ERROR)
+            return false
+        }
+        val parent = _currentPathFlow.value.trimEnd('/')
+        val path = "$parent/$folderName"
+
+        return try {
+            val success = logicManager.getSelectedExecutor().createFolder(device.getSN(), path)
+            if (success) {
+                toastManager.show("创建成功：$path", ToastType.SUCCESS)
+                refresh()
+            } else {
+                toastManager.show("创建失败：$path", ToastType.ERROR)
+            }
+            success
+        } catch (e: Exception) {
+            toastManager.show("创建失败：${e.message ?: "未知错误"}", ToastType.ERROR)
+            false
+        }
+    }
+
+    /**
+     * 删除文件或目录。
+     *
+     * @param[node] 目标节点。
+     * @return `true` 表示删除成功；`false` 表示删除失败。
+     */
+    suspend fun deleteFile(node: FileNode): Boolean {
+        val device = logicManager.getSelectedDevice() ?: run {
+            toastManager.show("未选择设备！", ToastType.ERROR)
+            return false
+        }
+
+        return try {
+            val success = logicManager.getSelectedExecutor().deleteFile(device.getSN(), node.path)
+            if (success) {
+                if (_selectedNodeFlow.value?.path == node.path) {
+                    _selectedNodeFlow.value = null
+                }
+                toastManager.show("删除成功：${node.name}", ToastType.SUCCESS)
+                refresh()
+            } else {
+                toastManager.show("删除失败：${node.name}", ToastType.ERROR)
+            }
+            success
+        } catch (e: Exception) {
+            toastManager.show("删除失败：${e.message ?: "未知错误"}", ToastType.ERROR)
+            false
+        }
     }
 
     fun setUploaderLocalPath(path: String) {
@@ -250,7 +305,7 @@ class FilesPageViewModel(
         logicManager.savePathPushRemote(remotePath)
 
         val device = logicManager.getSelectedDevice() ?: return
-        logicManager.pushFile(device.getSN(), localPath, remotePath)
+        logicManager.pushFile(localPath, remotePath)
     }
 
     suspend fun openSymbolLink(link: FileNode): TaskInfo? {

@@ -5,14 +5,11 @@ package net.bi4vmr.androidtoolkit.core.task
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
-import net.bi4vmr.androidtoolkit.res.Res
-import net.bi4vmr.androidtoolkit.res.files_task_title_pull_file
-import net.bi4vmr.androidtoolkit.res.files_task_title_push_file
+import net.bi4vmr.androidtoolkit.res.*
 import net.bi4vmr.tool.kotlin.common.format.data.DataSizeUtil
 import net.bi4vmr.tool.kotlin.common.format.general.NumberUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
 import org.jetbrains.compose.resources.getString
-import java.util.*
 import kotlin.uuid.ExperimentalUuidApi
 
 /**
@@ -29,6 +26,11 @@ class FileTransferTask(
      * 传输方向。
      */
     val direction: TransferDirection,
+
+    /**
+     * 执行器名称。
+     */
+    val executorName: String,
 
     /**
      * 设备序列号。
@@ -55,8 +57,11 @@ class FileTransferTask(
 
     override val detail: String = runBlocking {
         val lines: MutableList<String> = mutableListOf()
-        lines.add(sn)
-        // lines.add("$")
+        lines.add("$executorName | $sn")
+        val remoteLabel = getString(Res.string.files_task_detail_remote)
+        lines.add("$remoteLabel $remotePath")
+        val localLabel = getString(Res.string.files_task_detail_local)
+        lines.add("$localLabel $localPath")
 
         lines.joinToString("\n")
     }
@@ -137,14 +142,6 @@ class FileTransferTask(
      * 格式：`<百分比>`。
      */
     private fun updateProgressAuxHint() {
-        val progressValue = progress.value
-        if (progressValue in 0F..1F) {
-            val percent = (progressValue * 100)
-            val percentText = String.format(Locale.US, "%.2f", percent)
-            val trimmed = NumberUtil.trimTrailingZeros(percentText)
-            _progressAuxHint.value = "$trimmed %"
-        } else {
-            _progressAuxHint.value = "- %"
-        }
+        _progressAuxHint.value = NumberUtil.formatProgress(progress.value)
     }
 }

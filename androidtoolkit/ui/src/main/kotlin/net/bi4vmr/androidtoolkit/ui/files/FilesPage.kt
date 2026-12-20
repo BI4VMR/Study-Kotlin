@@ -305,6 +305,9 @@ private fun FileList(
             }
 
             val selectedNode: FileNode? by viewModel.selectedNodeFlow.collectAsStateWithLifecycle()
+            val scope = rememberCoroutineScope()
+            var createFolderDialogState: Boolean by remember { mutableStateOf(false) }
+            var pendingDeleteNode: FileNode? by remember { mutableStateOf(null) }
 
             Column(modifier) {
                 FileHeader()
@@ -316,7 +319,9 @@ private fun FileList(
                             // 刷新后文件大小等属性可能发生变化，选中状态只关心文件路径是否一致。
                             selected = (file.path == selectedNode?.path),
                             onClick = { viewModel.selectNode(file) },
-                            onDoubleClick = { onOpen(file) }
+                            onDoubleClick = { onOpen(file) },
+                            onCreateFolder = { createFolderDialogState = true },
+                            onDelete = { pendingDeleteNode = file }
                         )
                     }
                 }
@@ -325,8 +330,82 @@ private fun FileList(
 
                 FileUploader(viewModel)
             }
+
+            if (createFolderDialogState) {
+                CreateFolderDialog(
+                    onConfirm = { name ->
+                        createFolderDialogState = false
+                        scope.launch { viewModel.createFolder(name) }
+                    },
+                    onDismiss = { createFolderDialogState = false }
+                )
+            }
+
+            pendingDeleteNode?.let { node ->
+                val message = if (node.getType() == FileNodeType.DIRECTORY) {
+                    "确定删除目录「${node.name}」及其内部全部内容吗？删除后无法恢复。"
+                } else {
+                    "确定删除「${node.name}」吗？删除后无法恢复。"
+                }
+                AlertDialog(
+                    onDismissRequest = { pendingDeleteNode = null },
+                    title = { Text("删除") },
+                    text = { Text(message) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            pendingDeleteNode = null
+                            scope.launch { viewModel.deleteFile(node) }
+                        }) {
+                            Text("删除", color = MaterialTheme.colorScheme.error)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingDeleteNode = null }) {
+                            Text("取消")
+                        }
+                    }
+                )
+            }
         }
     }
+}
+
+
+/**
+ * 新建文件夹窗口。
+ */
+@Composable
+private fun CreateFolderDialog(
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name: String by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("新建文件夹") },
+        text = {
+            XOutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                placeholder = { Text("文件夹名称") },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(
+                enabled = name.isNotBlank(),
+                onClick = { onConfirm(name) }
+            ) {
+                Text("创建")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消")
+            }
+        }
+    )
 }
 
 
@@ -357,7 +436,9 @@ private fun FileListItem(
     file: FileNode,
     selected: Boolean,
     onClick: () -> Unit,
-    onDoubleClick: () -> Unit
+    onDoubleClick: () -> Unit,
+    onCreateFolder: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val icon: ImageVector = when (file.getType()) {
         FileNodeType.FILE -> Icons.File
@@ -390,6 +471,15 @@ private fun FileListItem(
                 val itemPadding = PaddingValues(horizontal = 12.dp)
 
                 DropdownMenuItem(
+                    text = { Text("新建文件夹") },
+                    modifier = itemModifier,
+                    contentPadding = itemPadding,
+                    onClick = {
+                        expanded = false
+                        onCreateFolder()
+                    }
+                )
+                DropdownMenuItem(
                     text = { Text("复制") },
                     modifier = itemModifier,
                     contentPadding = itemPadding,
@@ -414,7 +504,7 @@ private fun FileListItem(
                     contentPadding = itemPadding,
                     onClick = {
                         expanded = false
-                        // 执行删除
+                        onDelete()
                     }
                 )
             }

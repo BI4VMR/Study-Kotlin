@@ -1,17 +1,8 @@
 package net.bi4vmr.androidtoolkit.ui.task
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProgressIndicatorDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -24,9 +15,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.core.task.TaskState
 import net.bi4vmr.androidtoolkit.core.task.isFinished
+import net.bi4vmr.androidtoolkit.res.*
 import net.bi4vmr.androidtoolkit.ui.common.Dimens
 import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XLinearProgressIndicator
 import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * 窗口：任务进度。
@@ -44,6 +37,9 @@ import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
  * │           [取消]  关闭  │
  * └───────────────────────┘
  * ```
+ *
+ * @param[task] 任务信息。
+ * @param[onDismiss] 窗口关闭回调。
  */
 @Composable
 fun TaskDialog(
@@ -75,11 +71,11 @@ fun TaskDialog(
                     )
 
                     val stateText = when (state) {
-                        TaskState.INIT -> "初始化"
-                        TaskState.RUNNING -> "正在执行"
-                        TaskState.SUCCESS -> "成功"
-                        TaskState.FAILED -> "失败"
-                        TaskState.CANCELED -> "已取消"
+                        TaskState.INIT -> stringResource(Res.string.generic_task_state_init)
+                        TaskState.RUNNING -> stringResource(Res.string.generic_task_state_running)
+                        TaskState.SUCCESS -> stringResource(Res.string.generic_task_state_success)
+                        TaskState.FAILED -> stringResource(Res.string.generic_task_state_failed)
+                        TaskState.CANCELED -> stringResource(Res.string.generic_task_state_canceled)
                     }
                     Text(text = stateText)
                 }

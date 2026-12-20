@@ -529,6 +529,32 @@ data class LocalDevice internal constructor(
         ADBCLIUtil.resolveSymbolLink(getSN(), link)
 
     /**
+     * 创建目录。
+     *
+     * @param[path] 目标路径。
+     * @param[recursive] 若父目录不存在，是否递归创建它们。默认开启递归创建。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[ADBException] ADB 调用失败。原因详见错误码与消息。
+     */
+    @JvmOverloads
+    fun createFolder(path: String, recursive: Boolean = true): Boolean =
+        ADBCLIUtil.createFolder(getSN(), path, recursive)
+
+    /**
+     * 删除文件或目录。
+     *
+     * **危险操作！无法恢复！修改重要文件前建议先备份！**
+     *
+     * @param[path] 目标路径。
+     * @param[recursive] 若目标是目录，是否递归删除所有内容。默认开启递归删除。
+     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[ADBException] ADB 调用失败。原因详见错误码与消息。
+     */
+    @JvmOverloads
+    fun deleteFile(path: String, recursive: Boolean = true): Boolean =
+        ADBCLIUtil.deleteFile(getSN(), path, recursive)
+
+    /**
      * 推送文件到设备。
      *
      * DDMLib 封装，适用于需要获取进度或随时取消的场景。
@@ -628,9 +654,7 @@ data class LocalDevice internal constructor(
              *
              * 如果中途被取消则不会回调该方法。
              */
-            override fun stop() {
-                listener?.onEnd()
-            }
+            override fun stop() {}
 
             /**
              * 回调方法：子任务开始。
@@ -678,6 +702,8 @@ data class LocalDevice internal constructor(
         if (refreshMediaDB) {
             mediaScan(remoteParent)
         }
+
+        listener?.onEnd()
     }
 
     /**
@@ -741,8 +767,6 @@ data class LocalDevice internal constructor(
         val fileListener: ADBFileTransferListener = object : ADBFileTransferListener() {
 
             override fun onStart(size: Long) {
-                currentIndex++
-
                 // 只有目录时，以 `NaN` 通告进度。
                 if (totalCount <= 0) {
                     listener?.onProgress(currentIndex, Float.NaN)
@@ -760,6 +784,7 @@ data class LocalDevice internal constructor(
 
             override fun onEnd() {
                 listener?.onFileEnd(currentIndex)
+                currentIndex++
             }
         }
 
@@ -793,6 +818,9 @@ data class LocalDevice internal constructor(
             currentPath = it.absolutePath
             pushFile(it.absolutePath, target, false, fileListener)
         }
+
+        // 文件全部处理完毕后，通知进度为 100 %。
+        listener?.onProgress(currentIndex - 1, 1.0F)
 
         mediaScan(remote)
 
