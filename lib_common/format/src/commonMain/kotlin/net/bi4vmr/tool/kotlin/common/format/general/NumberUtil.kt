@@ -86,7 +86,7 @@ object NumberUtil {
      * @param[base] 进位基数。
      * @param[units] 单位序列。例如：`mg`、`g`、`kg`等，初始档位应与原始数值相匹配。
      * @param[decimals] 保留小数位数。默认保留两位小数。
-     * @param[stripTrailingZeros] 是否移除末尾的 `0`。默认不移除。
+     * @param[dropTrailingZeros] 是否移除末尾的 `0`。默认实施移除。
      * @param[separator] 数值与单位之间的分隔符。默认为一个空格。
      * @return 格式化后的文本。
      * @exception[IllegalArgumentException] 参数不满足要求，例如：小数位数为负数。
@@ -98,7 +98,7 @@ object NumberUtil {
         base: Long,
         units: List<String>,
         decimals: Int = 2,
-        stripTrailingZeros: Boolean = false,
+        dropTrailingZeros: Boolean = true,
         separator: String = " "
     ): String {
         require(decimals >= 0) { "Decimals must be non-negative! Value:[$decimals]" }
@@ -125,7 +125,7 @@ object NumberUtil {
         // 此处需要二次格式化，防止 Double 精度问题导致多出小数位。
         val formatted = String.format("%.${decimals}f", value)
         // 如果需要，移除末尾的零。
-        val numText = if (stripTrailingZeros) trimTrailingZeros(formatted) else formatted
+        val numText = if (dropTrailingZeros) trimTrailingZeros(formatted) else formatted
         return "${numText}${separator}${units[index]}"
     }
 

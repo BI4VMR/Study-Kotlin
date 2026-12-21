@@ -5,13 +5,25 @@ package net.bi4vmr.androidtoolkit.ui.files
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.component.ToastManager
 import net.bi4vmr.androidtoolkit.ui.component.ToastType
+import net.bi4vmr.tool.java.common.base.file.FilePathUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
 import java.io.File
@@ -25,6 +37,10 @@ import java.io.File
 class FilesPageViewModel(
     globalStateManager: GlobalStateManager
 ) : ViewModel() {
+
+    companion object {
+        const val ROOT = FilePathUtil.PATH_ROOT_UNIX
+    }
 
     private val logicManager: LogicManager = globalStateManager.logicManager
 
@@ -162,14 +178,13 @@ class FilesPageViewModel(
      * @param[path] 目标路径，支持 `.` 与 `..` 。相对路径基于当前目录解析。
      */
     fun navigateTo(path: String) {
-        val target = normalize(path, _currentPathFlow.value)
-        if (target == _currentPathFlow.value) {
+        if (path == _currentPathFlow.value) {
             refresh()
             return
         }
         backStack.addLast(_currentPathFlow.value)
         forwardStack.clear()
-        _currentPathFlow.value = target
+        _currentPathFlow.value = path
         updateHistoryState()
     }
 
@@ -210,10 +225,8 @@ class FilesPageViewModel(
         _selectedNodeFlow.value = node
     }
 
-    fun pullFileNode(node: FileNode, local: String = "") {
-        val device = logicManager.getSelectedDevice() ?: return
+    fun pullFileNode(node: FileNode, local: String = "") =
         logicManager.pullFileNode(node, local)
-    }
 
     /**
      * 在当前目录下创建文件夹。
@@ -322,28 +335,5 @@ class FilesPageViewModel(
     private fun updateHistoryState() {
         _canGoBackFlow.value = backStack.isNotEmpty()
         _canGoForwardFlow.value = forwardStack.isNotEmpty()
-    }
-
-
-    companion object {
-
-        const val ROOT = "/"
-
-        /**
-         * 规范化路径：解析 `.` 、 `..` 与重复的分隔符。
-         */
-        fun normalize(path: String, base: String): String {
-            val raw = path.trim()
-            val full = if (raw.startsWith("/")) raw else "$base/$raw"
-            val segments = ArrayDeque<String>()
-            full.split("/").forEach { seg ->
-                when (seg) {
-                    "", "." -> {}
-                    ".." -> segments.removeLastOrNull()
-                    else -> segments.addLast(seg)
-                }
-            }
-            return "/" + segments.joinToString("/")
-        }
     }
 }

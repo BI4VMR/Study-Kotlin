@@ -16,6 +16,7 @@ object Icons {
     val Delete = delete
     val Edit = edit_line
     val Save = save
+    val SaveAs = save_as
     val Refresh = autorenew
     val Forward = arrow_forward
     val Forward_2 = arrow_forward_ios
@@ -27,6 +28,7 @@ object Icons {
     val Paste = content_paste
     val Upload = upload
     val Download = download
+    val NewFolder = create_new_folder
 
     val Info = info
     val Warning = warning

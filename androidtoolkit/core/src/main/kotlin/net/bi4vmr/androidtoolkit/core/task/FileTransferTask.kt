@@ -5,7 +5,11 @@ package net.bi4vmr.androidtoolkit.core.task
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
-import net.bi4vmr.androidtoolkit.res.*
+import net.bi4vmr.androidtoolkit.res.Res
+import net.bi4vmr.androidtoolkit.res.files_task_detail_local
+import net.bi4vmr.androidtoolkit.res.files_task_detail_remote
+import net.bi4vmr.androidtoolkit.res.files_task_title_pull_file
+import net.bi4vmr.androidtoolkit.res.files_task_title_push_file
 import net.bi4vmr.tool.kotlin.common.format.data.DataSizeUtil
 import net.bi4vmr.tool.kotlin.common.format.general.NumberUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
@@ -131,8 +135,8 @@ class FileTransferTask(
      * 格式：`<已传输数据量> / <总数据量>`。
      */
     private fun updateProgressHint() {
-        val transferredText = DataSizeUtil.formatBytes(transferredSize.toDouble(), stripTrailingZeros = true)
-        val totalText = DataSizeUtil.formatBytes(totalSize.toDouble(), stripTrailingZeros = true)
+        val transferredText = DataSizeUtil.formatBytes(transferredSize.toDouble(), dropTrailingZeros = false)
+        val totalText = DataSizeUtil.formatBytes(totalSize.toDouble(), dropTrailingZeros = false)
         _progressHint.value = "$transferredText / $totalText"
     }
 

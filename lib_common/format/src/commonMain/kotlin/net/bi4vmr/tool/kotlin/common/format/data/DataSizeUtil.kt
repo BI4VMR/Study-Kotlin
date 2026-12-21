@@ -18,9 +18,10 @@ object DataSizeUtil {
      * @param[input] 原始数值。
      * @param[target] 目标格式。默认使用 [DataUnit.IEC]。
      * @param[decimals] 保留小数位数。默认保留两位小数。
-     * @param[stripTrailingZeros] 是否移除末尾的 `0`。默认不移除。
+     * @param[dropTrailingZeros] 是否移除末尾的 `0`。默认实施移除。
      * @param[separator] 数值与单位之间的分隔符。默认为一个空格。
      * @return 格式化后的文本。
+     * @exception[IllegalArgumentException] 参数不满足要求，例如：小数位数为负数。
      */
     @JvmStatic
     @JvmOverloads
@@ -28,7 +29,7 @@ object DataSizeUtil {
         input: Double,
         target: DataUnit = DataUnit.IEC,
         decimals: Int = 2,
-        stripTrailingZeros: Boolean = false,
+        dropTrailingZeros: Boolean = true,
         separator: String = " "
     ): String {
         return NumberUtil.scale(
@@ -36,7 +37,7 @@ object DataSizeUtil {
             base = target.base.toLong(),
             units = target.units,
             decimals = decimals,
-            stripTrailingZeros = stripTrailingZeros,
+            dropTrailingZeros = dropTrailingZeros,
             separator = separator
         )
     }

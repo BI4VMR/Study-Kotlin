@@ -47,14 +47,15 @@ tasks.matching { it.name == "prepareAppResources" }.configureEach {
 
 dependencies {
     /* 工程组件 */
+    implementation(project(":androidtoolkit:res"))
     implementation(project(":androidtoolkit:ui"))
     implementation(project(":androidtoolkit:core"))
-    implementation(project(":androidtoolkit:res"))
 
 
     /* 外部组件 */
     runtimeOnly(libJava.slf4j.simple)
     implementation(compose.desktop.currentOs)
+    implementation(libKotlin.compose.resources)
     implementation(libKotlin.composeNativeTray)
 }
 

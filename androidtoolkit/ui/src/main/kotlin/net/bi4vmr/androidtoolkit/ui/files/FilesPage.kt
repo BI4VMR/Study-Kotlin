@@ -1,15 +1,46 @@
 package net.bi4vmr.androidtoolkit.ui.files
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -17,7 +48,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -39,6 +74,7 @@ import net.bi4vmr.androidtoolkit.ui.component.DirectorySelectWindow
 import net.bi4vmr.androidtoolkit.ui.component.FileSelectWindow
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
+import net.bi4vmr.tool.kotlin.common.format.data.DataSizeUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
@@ -63,6 +99,7 @@ fun FilesPage() {
     val canGoBack: Boolean by viewModel.canGoBackFlow.collectAsStateWithLifecycle()
     val canGoForward: Boolean by viewModel.canGoForwardFlow.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+
 
     Column(modifier = Modifier.fillMaxWidth()) {
         val device = selectedDevice
@@ -95,7 +132,7 @@ fun FilesPage() {
             onOpen = { file ->
                 when (file.getType()) {
                     FileNodeType.FILE -> {
-                        scope.launch { viewModel.pullFileNode(file) }
+                        viewModel.pullFileNode(file)
                     }
 
                     FileNodeType.DIRECTORY -> {
@@ -447,11 +484,21 @@ private fun FileListItem(
         else -> Icons.File
     }
 
-    val size: String = if (file.getType() == FileNodeType.FILE) {
-        if (file.size >= 0L) formatSize(file.size) else "-"
-    } else {
-        "-"
-    }
+    val size: String =
+        if (file.getType() == FileNodeType.FILE) {
+            if (file.size >= 0L) {
+                runCatching {
+                    DataSizeUtil.formatBytes(
+                        input = file.size.toDouble(),
+                        dropTrailingZeros = true
+                    )
+                }.getOrNull() ?: "? B"
+            } else {
+                "-"
+            }
+        } else {
+            "-"
+        }
 
     var expanded by remember { mutableStateOf(false) }
     var menuPosition by remember { mutableStateOf(Offset.Zero) }
@@ -467,32 +514,58 @@ private fun FileListItem(
                 expanded = expanded,
                 onDismissRequest = { expanded = false }
             ) {
-                val itemModifier = Modifier.height(32.dp)
-                val itemPadding = PaddingValues(horizontal = 12.dp)
+                val itemModifier = Modifier.height(36.dp)
+
+
+                @Composable
+                fun MenuIcon(image: ImageVector) {
+                    Icon(
+                        imageVector = image,
+                        contentDescription = null,
+                        modifier = Modifier.size(Dimens.Icon.Normal)
+                    )
+                }
+
 
                 DropdownMenuItem(
-                    text = { Text("新建文件夹") },
-                    modifier = itemModifier,
-                    contentPadding = itemPadding,
-                    onClick = {
-                        expanded = false
-                        onCreateFolder()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("复制") },
-                    modifier = itemModifier,
-                    contentPadding = itemPadding,
-                    onClick = {
-                        expanded = false
-                        // 执行复制
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("重命名") },
+                    text = { Text("复制名称") },
+                    leadingIcon = {MenuIcon(Icons.Copy)  },
                     enabled = false,
                     modifier = itemModifier,
-                    contentPadding = itemPadding,
+                    onClick = {
+                        expanded = false
+                    }
+                )
+
+                DropdownMenuItem(
+                    text = { Text("复制路径") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Copy,
+                            contentDescription = null,
+                            modifier = Modifier.size(Dimens.Icon.Normal)
+                        )
+                    },
+                    enabled = false,
+                    modifier = itemModifier,
+                    onClick = {
+                        expanded = false
+                    }
+                )
+
+                HorizontalDivider()
+
+                DropdownMenuItem(
+                    text = { Text("重命名") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(Dimens.Icon.Normal)
+                        )
+                    },
+                    enabled = false,
+                    modifier = itemModifier,
                     onClick = {
                         expanded = false
                         // 执行重命名
@@ -500,11 +573,75 @@ private fun FileListItem(
                 )
                 DropdownMenuItem(
                     text = { Text("删除") },
+                    leadingIcon = {MenuIcon(Icons.Delete)  },
                     modifier = itemModifier,
-                    contentPadding = itemPadding,
                     onClick = {
                         expanded = false
                         onDelete()
+                    }
+                )
+
+                HorizontalDivider()
+
+                DropdownMenuItem(
+                    text = { Text("新建目录") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Folder,
+                            contentDescription = null,
+                            modifier = Modifier.size(Dimens.Icon.Normal)
+                        )
+                    },
+                    modifier = itemModifier,
+                    onClick = {
+                        expanded = false
+                        onCreateFolder()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("下载") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Download,
+                            contentDescription = null,
+                            modifier = Modifier.size(Dimens.Icon.Normal)
+                        )
+                    },
+                    modifier = itemModifier,
+                    onClick = {
+                        expanded = false
+                        // TODO
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("下载（指定目录）") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Save,
+                            contentDescription = null,
+                            modifier = Modifier.size(Dimens.Icon.Normal)
+                        )
+                    },
+                    modifier = itemModifier,
+                    onClick = {
+                        expanded = false
+                        // TODO
+                    }
+                )
+
+                DropdownMenuItem(
+                    text = { Text("上传") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Upload,
+                            contentDescription = null,
+                            modifier = Modifier.size(Dimens.Icon.Normal)
+                        )
+                    },
+                    modifier = itemModifier,
+                    onClick = {
+                        expanded = false
+                        // TODO
                     }
                 )
             }
@@ -645,17 +782,4 @@ private fun FileUploader(
             onDismiss = { directorySelectDialogState = false },
         )
     }
-}
-
-
-private fun formatSize(size: Long): String {
-    if (size < 1024) return "$size B"
-    val units = arrayOf("KB", "MB", "GB", "TB")
-    var value = size.toDouble()
-    var index = -1
-    while (value >= 1024 && index < units.lastIndex) {
-        value /= 1024
-        index++
-    }
-    return "%.1f %s".format(value, units[index])
 }
