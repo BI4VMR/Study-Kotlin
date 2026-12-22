@@ -17,13 +17,9 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
-import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
-import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil.moveFile
+import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil.run
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper.getExecutableName
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.TerminalUtil
@@ -872,8 +868,15 @@ object ADBCLIUtil {
     @JvmStatic
     @JvmOverloads
     fun listFiles(sn: String, path: String = "/"): List<FileNode> {
-        val lines = runForLines(sn, "ls -al '$path'")
-        return ADBOutputParser.parseListFileOutput(lines, path)
+        val result = runForResult(sn, "ls -al '$path'")
+        // 如果部分文件访问失败，该命令会返回错误状态码，因此根据是否解析到有效条目判断是否执行成功，只要解析到至少一个条目则视为成功。
+        // TODO 兼容多种格式，解析.
+        val c = ADBOutputParser.parseListFileOutput(result.outputLines, path)
+        if (c.isNotEmpty()) {
+            return c
+        } else {
+            throw ADBException(message = result.errorText)
+        }
     }
 
     /**
@@ -886,14 +889,17 @@ object ADBCLIUtil {
      */
     @JvmStatic
     fun queryFileNode(sn: String, path: String): FileNode? {
-        val lines = runForLines(sn, "ls -ald '$path'")
-
-        // `ls -d` 文件名将显示绝对路径与目标，因此需要改写 `name` 字段为仅文件名。
-        val name = FilePathUtil.getFileName(path) ?: ""
-        val parent = FilePathUtil.getParent(path) ?: "/"
-        val node = ADBOutputParser.parseListFileOutput(lines, parent)
-            .firstOrNull() ?: return null
-        return node.copy(name = name)
+        val result = runForResult(sn, "ls -ald '$path'")
+        if (result.isSuccess) {
+            // `ls -d` 文件名将显示绝对路径与目标，因此需要改写 `name` 字段为仅文件名。
+            val name = FilePathUtil.getFileName(path) ?: ""
+            val parent = FilePathUtil.getParent(path) ?: "/"
+            val node = ADBOutputParser.parseListFileOutput(result.outputLines, parent)
+                .firstOrNull() ?: return null
+            return node.copy(name = name)
+        } else {
+            throw ADBException(message = result.errorText)
+        }
     }
 
     /**
@@ -926,7 +932,7 @@ object ADBCLIUtil {
                 }
 
             val node = queryFileNode(sn, target)
-                ?: throw ADBException(ADBErrors.UNKNOWN.code, "Failed to resolve link target [$target]!")
+                ?: throw ADBException(message = "Failed to resolve link target [$target]!")
 
             // 如果已解析到非符号链接节点，则返回该节点；否则更新当前节点由下一轮循环继续解析。
             if (node.getType() != FileNodeType.LINK) {
@@ -937,7 +943,7 @@ object ADBCLIUtil {
         }
 
         // 在最大循环次数内未解析到非符号链接节点，视为循环链接。
-        throw ADBException(ADBErrors.UNKNOWN.code, "Too many levels of symbolic links [${link.path}]!")
+        throw ADBException(message = "Too many levels of symbolic links [${link.path}]!")
     }
 
     /**
@@ -958,7 +964,7 @@ object ADBCLIUtil {
 
         val result = runForResult(sn, cmd)
         if (result.isFailure) {
-            throw parseADBException(ADBException(message = result.errorText))
+            throw ADBException(message = result.errorText)
         }
     }
 
@@ -981,14 +987,14 @@ object ADBCLIUtil {
         val cmd = cmds.joinToString(" ")
 
         val result = runForResult(sn, cmd)
-        if (result.isFailure) {
-            throw parseADBException(ADBException(message = result.errorText))
-        } else {
+        if (result.isSuccess) {
             // 同步媒体数据库
             val parent = FilePathUtil.getParent(path)
             if (parent != null) {
                 runCatching { mediaScan(sn, parent) }
             }
+        } else {
+            throw ADBException(message = result.errorText)
         }
     }
 
@@ -1004,9 +1010,7 @@ object ADBCLIUtil {
      */
     fun moveFile(sn: String, src: String, dst: String) {
         val result = runForResult(sn, "mv '$src' '$dst'")
-        if (result.isFailure) {
-            throw parseADBException(ADBException(message = result.errorText))
-        } else {
+        if (result.isSuccess) {
             // 同步媒体数据库
             val srcParent = FilePathUtil.getParent(src) ?: "/"
             val dstParent = FilePathUtil.getParent(dst) ?: "/"
@@ -1016,6 +1020,8 @@ object ADBCLIUtil {
                 runCatching { mediaScan(sn, srcParent) }
                 runCatching { mediaScan(sn, dstParent) }
             }
+        } else {
+            throw ADBException(message = result.errorText)
         }
     }
 

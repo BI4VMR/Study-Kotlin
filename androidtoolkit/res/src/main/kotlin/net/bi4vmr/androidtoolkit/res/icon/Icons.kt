@@ -21,7 +21,7 @@ object Icons {
     val Forward = arrow_forward
     val Forward_2 = arrow_forward_ios
     val Back = arrow_back
-    val Back_2 = arrow_back_ios
+    val Back_2 = arrow_back_ios_new
     val Up = arrow_upward
     val Search = search
     val Copy = content_copy

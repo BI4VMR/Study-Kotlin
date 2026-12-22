@@ -5,14 +5,7 @@ package net.bi4vmr.androidtoolkit.ui.files
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
@@ -51,6 +44,14 @@ class FilesPageViewModel(
     val listStateFlow: StateFlow<ListState> = _listStateFlow
 
     /**
+     * 内容列表异常信息。
+     *
+     * 该变量将在 [listStateFlow] 为 [ListState.ERROR] 前被更新，外部可读取以了解错误详情。
+     */
+    var listErrorInfo: Throwable? = null
+        private set
+
+    /**
      * Flow：当前目录（内部）。
      *
      * @see[currentFolderFlow]
@@ -83,8 +84,19 @@ class FilesPageViewModel(
                         return@flow
                     }
 
-                    val files = logicManager.getSelectedExecutor().listFiles(device.getSN(), path)
-                    emit(files)
+                    listErrorInfo = null
+                    _listStateFlow.value = ListState.LOADING
+                    runCatching {
+                        val files = logicManager.getSelectedExecutor().listFiles(device.getSN(), path)
+                        emit(files)
+                    }
+                        .onSuccess {
+                            _listStateFlow.value = ListState.SUCCESS
+                        }
+                        .onFailure {
+                            listErrorInfo = it
+                            _listStateFlow.value = ListState.ERROR
+                        }
                 }
             }
             .stateIn(

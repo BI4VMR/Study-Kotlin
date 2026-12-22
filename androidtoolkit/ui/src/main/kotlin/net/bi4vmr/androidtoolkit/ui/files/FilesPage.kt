@@ -1,46 +1,15 @@
 package net.bi4vmr.androidtoolkit.ui.files
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -48,11 +17,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -66,7 +31,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.res.Dimens
+import net.bi4vmr.androidtoolkit.res.Res
 import net.bi4vmr.androidtoolkit.res.icon.Icons
+import net.bi4vmr.androidtoolkit.res.state_loading
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.component.DirectorySelectWindow
@@ -79,6 +46,7 @@ import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
 import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
 import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlinedTextField
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /**
@@ -113,23 +81,6 @@ fun FilesPage() {
         // 文件列表
         FileList(
             viewModel = viewModel,
-            onOpen = { file ->
-                when (file.getType()) {
-                    FileNodeType.FILE -> {
-                        // viewModel.pullFileNode(file)
-                    }
-
-                    FileNodeType.DIRECTORY -> {
-                        viewModel.goToPath(file.path)
-                    }
-
-                    FileNodeType.LINK -> {
-                        // scope.launch { viewModel.openSymbolLink(file) }
-                    }
-                    /* 其他类型：不支持任何操作 */
-                    else -> Unit
-                }
-            },
             modifier = Modifier
                 .weight(1F)
                 .fillMaxWidth()
@@ -149,10 +100,16 @@ private fun NavigationBar(
     val currentFolder: String by viewModel.currentFolderFlow.collectAsStateWithLifecycle()
     // var editMode: Boolean by remember { mutableStateOf(false) }
 
+
     @Composable
-    fun NaviIcon(imageVector: ImageVector, onClick: () -> Unit) {
+    fun NaviIcon(
+        imageVector: ImageVector,
+        enabled: Boolean = true,
+        onClick: () -> Unit
+    ) {
         IconButton(
             onClick = onClick,
+            enabled = enabled,
             modifier = Modifier.size(Dimens.Icon.Large)
         ) {
             Icon(
@@ -162,6 +119,7 @@ private fun NavigationBar(
             )
         }
     }
+
 
     Row(
         horizontalArrangement = Arrangement.spacedBy(Dimens.Layout.SpaceSmall),
@@ -174,11 +132,20 @@ private fun NavigationBar(
         // 根目录
         NaviIcon(Icons.Home) { viewModel.goHome() }
         // 返回
-        NaviIcon(Icons.Back_2) { viewModel.goBack() }
+        NaviIcon(
+            imageVector = Icons.Back_2,
+            enabled = naviState.canBack
+        ) { viewModel.goBack() }
         // 前进
-        NaviIcon(Icons.Forward_2) { viewModel.goForward() }
+        NaviIcon(
+            imageVector = Icons.Forward_2,
+            enabled = naviState.canForward
+        ) { viewModel.goForward() }
         // 父级目录
-        NaviIcon(Icons.Up) { viewModel.goUp() }
+        NaviIcon(
+            imageVector = Icons.Up,
+            enabled = naviState.canUp
+        ) { viewModel.goUp() }
         // 刷新
         NaviIcon(Icons.Refresh) { viewModel.refreshFolderContent() }
 
@@ -202,11 +169,13 @@ private fun NavigationBar(
                 }
             )
             // } else {
-            //     Breadcrumb(
-            //         path = path,
-            //         onNavigate = onNavigate,
-            //         onBlankClick = { editMode = true }
-            //     )
+            // Breadcrumb(
+            //     path = currentFolder,
+            //     onNavigate = {},
+            //     onBlankClick = {
+            //         // editMode = true
+            //     }
+            // )
             // }
         }
 
@@ -319,7 +288,6 @@ private fun PathEditor(path: String, onConfirm: (String) -> Unit, onCancel: () -
 @Composable
 private fun FileList(
     viewModel: FilesPageViewModel,
-    onOpen: (FileNode) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state: ListState by viewModel.listStateFlow.collectAsStateWithLifecycle()
@@ -327,12 +295,22 @@ private fun FileList(
 
     when (state) {
         ListState.LOADING -> {
-            Box(modifier, contentAlignment = Alignment.Center) {
+            Column(
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = modifier
+            ) {
                 CircularProgressIndicator()
+                Spacer(Modifier.height(Dimens.Layout.Space))
+                Text(
+                    text = stringResource(Res.string.state_loading),
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
         }
         ListState.ERROR -> {
-            PlaceHolder(PlaceHolderType.Info, "无法打开目录")
+            val info = viewModel.listErrorInfo?.message
+            PlaceHolder(PlaceHolderType.Error, "无法打开目录", info)
         }
         ListState.SUCCESS -> {
             if (folderContent.isEmpty()) {
@@ -341,7 +319,6 @@ private fun FileList(
             }
 
             val selectedNode: FileNode? by viewModel.selectedNodeFlow.collectAsStateWithLifecycle()
-            val scope = rememberCoroutineScope()
             var createFolderDialogState: Boolean by remember { mutableStateOf(false) }
             var pendingDeleteNode: FileNode? by remember { mutableStateOf(null) }
             var pendingRenameNode: FileNode? by remember { mutableStateOf(null) }
@@ -356,7 +333,23 @@ private fun FileList(
                             // 刷新后文件大小等属性可能发生变化，选中状态只关心文件路径是否一致。
                             selected = (file.path == selectedNode?.path),
                             onClick = { viewModel.selectNode(file) },
-                            onDoubleClick = { onOpen(file) },
+                            onDoubleClick = {
+                                when (file.getType()) {
+                                    FileNodeType.FILE -> {
+                                        // viewModel.pullFileNode(file)
+                                    }
+
+                                    FileNodeType.DIRECTORY -> {
+                                        viewModel.goToPath(file.path)
+                                    }
+
+                                    FileNodeType.LINK -> {
+                                        // scope.launch { viewModel.openSymbolLink(file) }
+                                    }
+                                    /* 其他类型：不支持任何操作 */
+                                    else -> Unit
+                                }
+                            },
                             onCreateFolder = { createFolderDialogState = true },
                             onRename = { pendingRenameNode = file },
                             onDelete = { pendingDeleteNode = file }
@@ -366,7 +359,27 @@ private fun FileList(
 
                 HorizontalDivider()
 
-                // FileUploader(viewModel)
+
+                /* 底部工具面板 */
+                var uploaderShow by remember { mutableStateOf(false) }
+
+                if (uploaderShow) {
+                    FileUploader(viewModel)
+                }
+
+                Row {
+                    XOutlineButton(
+                        onClick = { }
+                    ) {
+                        Text("设备选择器")
+                    }
+
+                    XOutlineButton(
+                        onClick = { uploaderShow = !uploaderShow }
+                    ) {
+                        Text("文件上传工具")
+                    }
+                }
             }
 
             if (createFolderDialogState) {
