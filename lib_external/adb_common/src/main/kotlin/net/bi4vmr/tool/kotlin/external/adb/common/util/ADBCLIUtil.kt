@@ -7,6 +7,7 @@ import net.bi4vmr.tool.java.common.base.file.FilePathUtil
 import net.bi4vmr.tool.java.common.base.io.BaseIOUtil
 import net.bi4vmr.tool.java.common.base.io.FileIOUtil
 import net.bi4vmr.tool.java.common.base.io.IOUtil
+import net.bi4vmr.tool.java.common.base.system.CLIResult
 import net.bi4vmr.tool.java.common.base.system.CLIUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBScreenRecordListener
 import net.bi4vmr.tool.kotlin.external.adb.common.constants.Intents
@@ -16,8 +17,13 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
-import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil.run
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper.getExecutableName
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.TerminalUtil
@@ -167,22 +173,28 @@ object ADBCLIUtil {
     }
 
     /**
-     * 执行 ADB Shell 命令并获取错误输出。
+     * 执行 ADB Shell 命令并获取结果。
      *
-     * 阻塞调用线程，直到目标进程完成，返回错误输出文本（可能带有换行符）。
+     * 阻塞调用线程，直到目标进程完成，返回状态码、标准输出与错误输出。
      *
      * @param[sn] 设备序列号。
      * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保语句中仅有单引号或转义双引号，防止解析异常产生非预期的
      * 结果。
-     * @return 命令错误输出文本。永不为空值，出错时将抛出异常。
+     * @param[redirectError] 是否重定向错误输出。默认不重定向。
+     * @return 命令执行结果。永不为空值，出错时将抛出异常。
      * @throws[ADBException] 操作失败。原因详见错误码与消息。
      */
     @JvmStatic
-    fun runForError(sn: String, command: String): String {
+    @JvmOverloads
+    fun runForResult(
+        sn: String,
+        command: String,
+        redirectError: Boolean = false
+    ): CLIResult {
         val optimizedCommand = buildCommand(sn, command)
         try {
             // Android 控制台始终以 UTF-8 编码。
-            return CLIUtil.runForError(optimizedCommand, Charsets.UTF_8.name())
+            return CLIUtil.runForResult(optimizedCommand, redirectError, Charsets.UTF_8.name())
         } catch (e: Exception) {
             throw parseADBException(e)
         }
@@ -647,7 +659,7 @@ object ADBCLIUtil {
         cmds.add("-p")
         val cmd = cmds.joinToString(" ")
 
-        val process = run(sn, cmd, false)
+        val process = run(sn, cmd)
         // 丢弃错误输出，防止阻塞其他线程。
         BaseIOUtil.readAndDrop(process.errorStream)
         return BaseIOUtil.readAsBytes(
@@ -680,7 +692,7 @@ object ADBCLIUtil {
         cmds.add("-p")
         val cmd = cmds.joinToString(" ")
 
-        val process = run(sn, cmd, false)
+        val process = run(sn, cmd)
         // 丢弃错误输出，防止阻塞其他线程。
         BaseIOUtil.readAndDrop(process.errorStream)
         return FileIOUtil.saveToFileUnsafe(process.inputStream, file, IOUtil.BUFFER_SIZE_8MB)
@@ -721,7 +733,7 @@ object ADBCLIUtil {
         cmds.add("'$tempFilePath'")
 
         val cmd = cmds.joinToString(" ")
-        val process = run(sn, cmd, false)
+        val process = run(sn, cmd)
 
         // 丢弃标准输出，防止缓冲区写满阻塞进程。
         BaseIOUtil.readAndDrop(process.inputStream)
@@ -865,7 +877,7 @@ object ADBCLIUtil {
     }
 
     /**
-     * 查询节点信息。
+     * 查询文件节点信息。
      *
      * @param[sn] 设备序列号。
      * @param[path] 远程路径。
@@ -887,7 +899,7 @@ object ADBCLIUtil {
     /**
      * 解析符号链接。
      *
-     * 如果输入节点不是符号链接，默认返回原节点。
+     * 如果输入节点不是符号链接，则返回原节点。
      *
      * @param[sn] 设备序列号。
      * @param[link] 链接节点。
@@ -934,10 +946,9 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[path] 目标路径。
      * @param[recursive] 若父目录不存在，是否递归创建它们。默认开启递归创建。
-     * @return `true` 表示操作成功；`false` 表示操作失败。
      * @throws[ADBException] ADB 调用失败。原因详见错误码与消息。
      */
-    fun createFolder(sn: String, path: String, recursive: Boolean = true): Boolean {
+    fun createFolder(sn: String, path: String, recursive: Boolean = true) {
         val cmds = mutableListOf("mkdir")
         if (recursive) {
             cmds.add("-p")
@@ -945,8 +956,10 @@ object ADBCLIUtil {
         cmds.add("'$path'")
         val cmd = cmds.joinToString(" ")
 
-        val status = runForStatus(sn, cmd)
-        return CLIUtil.isSuccess(status)
+        val result = runForResult(sn, cmd)
+        if (result.isFailure) {
+            throw parseADBException(ADBException(message = result.errorText))
+        }
     }
 
     /**
@@ -957,10 +970,9 @@ object ADBCLIUtil {
      * @param[sn] 设备序列号。
      * @param[path] 目标路径。
      * @param[recursive] 若目标是目录，是否递归删除所有内容。默认开启递归删除。
-     * @return `true` 表示操作成功；`false` 表示操作失败。
      * @throws[ADBException] ADB 调用失败。原因详见错误码与消息。
      */
-    fun deleteFile(sn: String, path: String, recursive: Boolean = true): Boolean {
+    fun deleteFile(sn: String, path: String, recursive: Boolean = true) {
         val cmds = mutableListOf("rm", "-f")
         if (recursive) {
             cmds.add("-r")
@@ -968,15 +980,59 @@ object ADBCLIUtil {
         cmds.add("'$path'")
         val cmd = cmds.joinToString(" ")
 
-        val status = runForStatus(sn, cmd)
-
-        // 同步媒体数据库
-        val parent = FilePathUtil.getParent(path)
-        if (status == 0 && parent != null) {
-            runCatching { mediaScan(sn, parent) }
+        val result = runForResult(sn, cmd)
+        if (result.isFailure) {
+            throw parseADBException(ADBException(message = result.errorText))
+        } else {
+            // 同步媒体数据库
+            val parent = FilePathUtil.getParent(path)
+            if (parent != null) {
+                runCatching { mediaScan(sn, parent) }
+            }
         }
+    }
 
-        return CLIUtil.isSuccess(status)
+    /**
+     * 移动文件或目录。
+     *
+     * 将设备上的源路径移动到目标路径。遵循 GNU `mv` 命令的语法，若目标文件已存在，将被覆盖；若目标路径是目录，源节点将被移动到该目录下。
+     *
+     * @param[sn] 设备序列号。
+     * @param[src] 源路径。
+     * @param[dst] 目标路径。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
+     */
+    fun moveFile(sn: String, src: String, dst: String) {
+        val result = runForResult(sn, "mv '$src' '$dst'")
+        if (result.isFailure) {
+            throw parseADBException(ADBException(message = result.errorText))
+        } else {
+            // 同步媒体数据库
+            val srcParent = FilePathUtil.getParent(src) ?: "/"
+            val dstParent = FilePathUtil.getParent(dst) ?: "/"
+            if (srcParent == dstParent) {
+                runCatching { mediaScan(sn, srcParent) }
+            } else {
+                runCatching { mediaScan(sn, srcParent) }
+                runCatching { mediaScan(sn, dstParent) }
+            }
+        }
+    }
+
+    /**
+     * 重命名文件或目录。
+     *
+     * 简化方法，仅修改文件名，不改变目录路径。其他行为详见 [moveFile] 方法。
+     *
+     * @param[sn] 设备序列号。
+     * @param[path] 目标。
+     * @param[newName] 新名称（仅名称，不包含父目录）。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
+     */
+    fun renameFile(sn: String, path: String, newName: String) {
+        val parent = FilePathUtil.getParent(path) ?: "/"
+        val dst = "${parent.trimEnd('/')}/$newName"
+        moveFile(sn, path, dst)
     }
 
     /**
@@ -1302,17 +1358,17 @@ object ADBCLIUtil {
             getExecutableName(),
             "-s", sn,
             "install", "-r", "-t",
-            file.absolutePath
+            "'${file.absolutePath}'"
         )
 
-        val error = try {
-            CLIUtil.runForError(*cmds)
+        val result = try {
+            CLIUtil.runForResult(*cmds)
         } catch (e: Exception) {
             throw parseADBException(e)
         }
         // 返回非空文本表示出现错误
-        if (error.isNotBlank()) {
-            throw ADBException(ADBErrors.UNKNOWN.code, error.removePrefix("adb: "))
+        if (result.errorText.isNotBlank()) {
+            throw ADBException(ADBErrors.UNKNOWN.code, result.errorText.removePrefix("adb: "))
         }
     }
 
@@ -1325,10 +1381,10 @@ object ADBCLIUtil {
      */
     @JvmStatic
     fun installPackage(sn: String, path: String) {
-        val error = runForError(sn, "pm install -r -t '$path'")
+        val result = runForResult(sn, "pm install -r -t '$path'")
         // 返回非空文本表示出现错误
-        if (error.isNotBlank()) {
-            throw ADBException(ADBErrors.UNKNOWN.code, error)
+        if (result.errorText.isNotBlank()) {
+            throw ADBException(ADBErrors.UNKNOWN.code, result.errorText)
         }
     }
 
@@ -1355,10 +1411,10 @@ object ADBCLIUtil {
         cmds.add("'$packageName'")
         val cmd = cmds.joinToString(" ")
 
-        val error = runForError(sn, cmd)
+        val result = runForResult(sn, cmd)
         // 返回非空文本表示出现错误
-        if (error.isNotBlank()) {
-            throw ADBException(ADBErrors.UNKNOWN.code, error)
+        if (result.errorText.isNotBlank()) {
+            throw ADBException(ADBErrors.UNKNOWN.code, result.errorText)
         }
     }
 
@@ -1381,10 +1437,10 @@ object ADBCLIUtil {
         cmds.add("'$packageName'")
         val cmd = cmds.joinToString(" ")
 
-        val error = runForError(sn, cmd)
+        val result = runForResult(sn, cmd)
         // 返回非空文本表示出现错误
-        if (error.isNotBlank()) {
-            throw ADBException(ADBErrors.UNKNOWN.code, error)
+        if (result.errorText.isNotBlank()) {
+            throw ADBException(ADBErrors.UNKNOWN.code, result.errorText)
         }
     }
 
@@ -1410,10 +1466,10 @@ object ADBCLIUtil {
             cmds.add("'$packageName'")
             val cmd = cmds.joinToString(" ")
 
-            val error = runForError(sn, cmd)
+            val result = runForResult(sn, cmd)
             // 返回非空文本表示出现错误
-            if (error.isNotBlank()) {
-                throw ADBException(ADBErrors.UNKNOWN.code, error)
+            if (result.errorText.isNotBlank()) {
+                throw ADBException(ADBErrors.UNKNOWN.code, result.errorText)
             }
         } catch (_: ADBException) {
             // `disable-user` 是较新版本提供的命令，对于多用户系统如果 `disable` 命令执行失败，则尝试使用该命令。
@@ -1425,10 +1481,10 @@ object ADBCLIUtil {
             cmds.add("'$packageName'")
             val cmd = cmds.joinToString(" ")
 
-            val error = runForError(sn, cmd)
+            val result = runForResult(sn, cmd)
             // 返回非空文本表示出现错误
-            if (error.isNotBlank()) {
-                throw ADBException(ADBErrors.UNKNOWN.code, error)
+            if (result.errorText.isNotBlank()) {
+                throw ADBException(ADBErrors.UNKNOWN.code, result.errorText)
             }
         }
     }

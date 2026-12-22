@@ -16,7 +16,7 @@ import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.core.task.TaskState
 import net.bi4vmr.androidtoolkit.core.task.isFinished
 import net.bi4vmr.androidtoolkit.res.*
-import net.bi4vmr.androidtoolkit.ui.common.Dimens
+import net.bi4vmr.androidtoolkit.res.Dimens
 import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XLinearProgressIndicator
 import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
 import org.jetbrains.compose.resources.stringResource

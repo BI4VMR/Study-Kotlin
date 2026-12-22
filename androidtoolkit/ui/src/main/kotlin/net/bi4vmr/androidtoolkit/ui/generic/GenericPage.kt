@@ -20,8 +20,8 @@ import net.bi4vmr.androidtoolkit.res.error_unknown
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
-import net.bi4vmr.androidtoolkit.ui.common.Dimens
-import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
+import net.bi4vmr.androidtoolkit.res.Dimens
+import net.bi4vmr.androidtoolkit.res.icon.Icons
 import net.bi4vmr.androidtoolkit.ui.component.*
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState

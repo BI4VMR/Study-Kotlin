@@ -16,8 +16,8 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import net.bi4vmr.androidtoolkit.ui.common.Dimens
-import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
+import net.bi4vmr.androidtoolkit.res.Dimens
+import net.bi4vmr.androidtoolkit.res.icon.Icons
 import java.awt.datatransfer.StringSelection
 
 /**

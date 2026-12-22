@@ -6,6 +6,7 @@ import com.android.ddmlib.SyncService
 import net.bi4vmr.tool.java.common.base.file.FilePathUtil
 import net.bi4vmr.tool.java.common.base.file.FileUtil
 import net.bi4vmr.tool.java.common.base.general.TextUtil
+import net.bi4vmr.tool.java.common.base.system.CLIResult
 import net.bi4vmr.tool.java.common.base.system.CLIUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFolderTransferListener
@@ -14,7 +15,14 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminals
@@ -88,12 +96,12 @@ data class LocalDevice internal constructor(
      * 执行 ADB Shell 命令。
      *
      * @param[command] 命令语句。
-     * @param[redirectError] 是否重定向错误输出。默认值为 `true`。
+     * @param[redirectError] 是否重定向错误输出。默认不重定向。
      * @return 已启动的 ADB 进程。永不为空值，出错时将抛出异常。
      * @throws[ADBException] 操作失败。原因详见错误码与消息。
      */
     @JvmOverloads
-    fun run(command: String, redirectError: Boolean = true): Process =
+    fun run(command: String, redirectError: Boolean = false): Process =
         ADBCLIUtil.run(getSN(), command, redirectError)
 
     /**
@@ -114,12 +122,12 @@ data class LocalDevice internal constructor(
      * 阻塞调用线程，直到目标进程完成，返回以行分隔的输出文本。
      *
      * @param[command] 命令语句。
-     * @param[redirectError] 是否重定向错误输出。默认值为 `true`。
+     * @param[redirectError] 是否重定向错误输出。默认不重定向。
      * @return 命令输出文本，按行分隔。永不为空值，出错时将抛出异常。
      * @throws[ADBException] 操作失败。原因详见错误码与消息。
      */
     @JvmOverloads
-    fun runForLines(command: String, redirectError: Boolean = true): List<String> =
+    fun runForLines(command: String, redirectError: Boolean = false): List<String> =
         ADBCLIUtil.runForLines(getSN(), command, redirectError)
 
     /**
@@ -128,25 +136,27 @@ data class LocalDevice internal constructor(
      * 阻塞调用线程，直到目标进程完成，返回输出文本（可能带有换行符）。
      *
      * @param[command] 命令语句。
-     * @param[redirectError] 是否重定向错误输出。默认值为 `true`。
+     * @param[redirectError] 是否重定向错误输出。默认不重定向。
      * @return 命令输出文本。永不为空值，出错时将抛出异常。
      * @throws[ADBException] 操作失败。原因详见错误码与消息。
      */
     @JvmOverloads
-    fun runForText(command: String, redirectError: Boolean = true): String =
+    fun runForText(command: String, redirectError: Boolean = false): String =
         ADBCLIUtil.runForText(getSN(), command, redirectError)
 
     /**
-     * 执行 ADB Shell 命令并获取错误输出。
+     * 执行 ADB Shell 命令并获取结果。
      *
-     * 阻塞调用线程，直到目标进程完成，返回错误输出文本（可能带有换行符）。
+     * 阻塞调用线程，直到目标进程完成，返回状态码、标准输出与错误输出。
      *
      * @param[command] 命令语句。
-     * @return 命令错误输出文本。永不为空值，出错时将抛出异常。
+     * @param[redirectError] 是否重定向错误输出。默认不重定向。
+     * @return 命令执行结果。永不为空值，出错时将抛出异常。
      * @throws[ADBException] 操作失败。原因详见错误码与消息。
      */
-    fun runForError(command: String): String =
-        ADBCLIUtil.runForError(getSN(), command)
+    @JvmOverloads
+    fun runForResult(command: String, redirectError: Boolean = false): CLIResult =
+        ADBCLIUtil.runForResult(getSN(), command, redirectError)
 
     /**
      * 打开交互式 Shell。
@@ -519,7 +529,19 @@ data class LocalDevice internal constructor(
         ADBCLIUtil.listFiles(getSN(), path)
 
     /**
+     * 查询文件节点信息。
+     *
+     * @param[path] 远程路径。
+     * @return 文件节点。路径不存在时返回空值。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
+     */
+    fun queryFileNode(path: String): FileNode? =
+        ADBCLIUtil.queryFileNode(getSN(), path)
+
+    /**
      * 解析符号链接。
+     *
+     * 如果输入节点不是符号链接，则返回原节点。
      *
      * @param[link] 链接节点。
      * @return 目标节点。
@@ -533,11 +555,10 @@ data class LocalDevice internal constructor(
      *
      * @param[path] 目标路径。
      * @param[recursive] 若父目录不存在，是否递归创建它们。默认开启递归创建。
-     * @return `true` 表示操作成功；`false` 表示操作失败。
      * @throws[ADBException] ADB 调用失败。原因详见错误码与消息。
      */
     @JvmOverloads
-    fun createFolder(path: String, recursive: Boolean = true): Boolean =
+    fun createFolder(path: String, recursive: Boolean = true) =
         ADBCLIUtil.createFolder(getSN(), path, recursive)
 
     /**
@@ -547,12 +568,35 @@ data class LocalDevice internal constructor(
      *
      * @param[path] 目标路径。
      * @param[recursive] 若目标是目录，是否递归删除所有内容。默认开启递归删除。
-     * @return `true` 表示操作成功；`false` 表示操作失败。
      * @throws[ADBException] ADB 调用失败。原因详见错误码与消息。
      */
     @JvmOverloads
-    fun deleteFile(path: String, recursive: Boolean = true): Boolean =
+    fun deleteFile(path: String, recursive: Boolean = true) =
         ADBCLIUtil.deleteFile(getSN(), path, recursive)
+
+    /**
+     * 移动文件或目录。
+     *
+     * 将设备上的源路径移动到目标路径。遵循 GNU `mv` 命令的语法，若目标文件已存在，将被覆盖；若目标路径是目录，源节点将被移动到该目录下。
+     *
+     * @param[src] 源路径。
+     * @param[dst] 目标路径。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
+     */
+    fun moveFile(src: String, dst: String) =
+        ADBCLIUtil.moveFile(getSN(), src, dst)
+
+    /**
+     * 重命名文件或目录。
+     *
+     * 简化方法，仅修改文件名，不改变目录路径。其他行为详见 [moveFile] 方法。
+     *
+     * @param[path] 原路径。
+     * @param[newName] 新名称（仅文件名，不包含目录路径）。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
+     */
+    fun renameFile(path: String, newName: String) =
+        ADBCLIUtil.renameFile(getSN(), path, newName)
 
     /**
      * 推送文件到设备。

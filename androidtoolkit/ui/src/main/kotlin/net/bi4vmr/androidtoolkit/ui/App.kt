@@ -12,7 +12,7 @@ import net.bi4vmr.androidtoolkit.core.task.FolderTransferTask
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.ui.about.AboutPage
 import net.bi4vmr.androidtoolkit.ui.apps.AppsPage
-import net.bi4vmr.androidtoolkit.ui.common.Dimens
+import net.bi4vmr.androidtoolkit.res.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.Pages
 import net.bi4vmr.androidtoolkit.ui.component.ToastHost
 import net.bi4vmr.androidtoolkit.ui.display.ADBCastWindow

@@ -64,12 +64,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.launch
 import net.bi4vmr.androidtoolkit.core.LogicManager
+import net.bi4vmr.androidtoolkit.res.Dimens
+import net.bi4vmr.androidtoolkit.res.icon.Icons
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
-import net.bi4vmr.androidtoolkit.ui.common.Dimens
-import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
 import net.bi4vmr.androidtoolkit.ui.component.DirectorySelectWindow
 import net.bi4vmr.androidtoolkit.ui.component.FileSelectWindow
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
@@ -94,12 +93,6 @@ fun FilesPage() {
 
     val selectedDevice: ADBDevice? by logicManager.selectedDeviceFlow.collectAsStateWithLifecycle()
 
-    val currentPath: String by viewModel.currentPathFlow.collectAsStateWithLifecycle()
-    val listState: FilesPageViewModel.ListState by viewModel.listStateFlow.collectAsStateWithLifecycle()
-    val canGoBack: Boolean by viewModel.canGoBackFlow.collectAsStateWithLifecycle()
-    val canGoForward: Boolean by viewModel.canGoForwardFlow.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-
 
     Column(modifier = Modifier.fillMaxWidth()) {
         val device = selectedDevice
@@ -107,46 +100,39 @@ fun FilesPage() {
         if (device == null) {
             PlaceHolder(
                 type = PlaceHolderType.Info,
-                info = "请选择设备。"
+                info = "请选择设备"
             )
             return@Column
         }
 
-        NavigationBar(
-            path = currentPath,
-            canGoBack = canGoBack,
-            canGoForward = canGoForward,
-            onGoHome = viewModel::goHome,
-            onBack = viewModel::goBack,
-            onForward = viewModel::goForward,
-            onUp = viewModel::goUp,
-            onRefresh = viewModel::refresh,
-            onNavigate = viewModel::navigateTo
-        )
+        // 导航栏
+        NavigationBar(viewModel)
 
         HorizontalDivider()
 
+        // 文件列表
         FileList(
             viewModel = viewModel,
-            state = listState,
             onOpen = { file ->
                 when (file.getType()) {
                     FileNodeType.FILE -> {
-                        viewModel.pullFileNode(file)
+                        // viewModel.pullFileNode(file)
                     }
 
                     FileNodeType.DIRECTORY -> {
-                        viewModel.navigateTo(file.path)
+                        viewModel.goToPath(file.path)
                     }
 
                     FileNodeType.LINK -> {
-                        scope.launch { viewModel.openSymbolLink(file) }
+                        // scope.launch { viewModel.openSymbolLink(file) }
                     }
                     /* 其他类型：不支持任何操作 */
                     else -> Unit
                 }
             },
-            modifier = Modifier.weight(1F).fillMaxWidth()
+            modifier = Modifier
+                .weight(1F)
+                .fillMaxWidth()
         )
     }
 }
@@ -157,40 +143,46 @@ fun FilesPage() {
  */
 @Composable
 private fun NavigationBar(
-    path: String,
-    canGoBack: Boolean,
-    canGoForward: Boolean,
-    onGoHome: () -> Unit,
-    onBack: () -> Unit,
-    onForward: () -> Unit,
-    onUp: () -> Unit,
-    onRefresh: () -> Unit,
-    onNavigate: (String) -> Unit
+    viewModel: FilesPageViewModel
 ) {
-    var editMode: Boolean by remember { mutableStateOf(false) }
+    val naviState: NavigationState by viewModel.navigationStateFlow.collectAsStateWithLifecycle()
+    val currentFolder: String by viewModel.currentFolderFlow.collectAsStateWithLifecycle()
+    // var editMode: Boolean by remember { mutableStateOf(false) }
+
+    @Composable
+    fun NaviIcon(imageVector: ImageVector, onClick: () -> Unit) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier.size(Dimens.Icon.Large)
+        ) {
+            Icon(
+                imageVector = imageVector,
+                contentDescription = null,
+                modifier = Modifier.size(Dimens.Icon.Normal)
+            )
+        }
+    }
 
     Row(
-        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.Layout.SpaceSmall),
-        modifier = Modifier.fillMaxWidth()
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
             .padding(horizontal = Dimens.Layout.Space, vertical = Dimens.Layout.SpaceSmall)
     ) {
-        IconButton(onClick = onGoHome) {
-            Icon(Icons.Home, contentDescription = "主页")
-        }
-        IconButton(onClick = onBack, enabled = canGoBack) {
-            Icon(Icons.Back, contentDescription = "后退")
-        }
-        IconButton(onClick = onForward, enabled = canGoForward) {
-            Icon(Icons.Forward, contentDescription = "前进")
-        }
-        IconButton(onClick = onUp, enabled = (path != FilesPageViewModel.ROOT)) {
-            Icon(Icons.Up, contentDescription = "上级目录")
-        }
-        IconButton(onClick = onRefresh) {
-            Icon(Icons.Refresh, contentDescription = "刷新")
-        }
+        /* 导航按钮 */
+        // 根目录
+        NaviIcon(Icons.Home) { viewModel.goHome() }
+        // 返回
+        NaviIcon(Icons.Back_2) { viewModel.goBack() }
+        // 前进
+        NaviIcon(Icons.Forward_2) { viewModel.goForward() }
+        // 父级目录
+        NaviIcon(Icons.Up) { viewModel.goUp() }
+        // 刷新
+        NaviIcon(Icons.Refresh) { viewModel.refreshFolderContent() }
 
+        /* 路径显示 */
         Box(
             contentAlignment = Alignment.CenterStart,
             modifier = Modifier
@@ -198,31 +190,33 @@ private fun NavigationBar(
                 .height(36.dp)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp))
         ) {
-            if (editMode) {
-                PathEditor(
-                    path = path,
-                    onConfirm = {
-                        onNavigate(it)
-                        editMode = false
-                    },
-                    onCancel = { editMode = false }
-                )
-            } else {
-                Breadcrumb(
-                    path = path,
-                    onNavigate = onNavigate,
-                    onBlankClick = { editMode = true }
-                )
-            }
+            // if (editMode) {
+            PathEditor(
+                path = currentFolder,
+                onConfirm = {
+                    viewModel.goToPath(it)
+                    // editMode = false
+                },
+                onCancel = {
+                    // editMode = false
+                }
+            )
+            // } else {
+            //     Breadcrumb(
+            //         path = path,
+            //         onNavigate = onNavigate,
+            //         onBlankClick = { editMode = true }
+            //     )
+            // }
         }
 
-        IconButton(onClick = { editMode = !editMode }) {
-            if (editMode) {
-                Icon(Icons.Close, contentDescription = "切换为导航模式")
-            } else {
-                Icon(Icons.Add, contentDescription = "切换为编辑模式")
-            }
-        }
+        // IconButton(onClick = { editMode = !editMode }) {
+        //     if (editMode) {
+        //         Icon(Icons.Close, contentDescription = "切换为导航模式")
+        //     } else {
+        //         Icon(Icons.Add, contentDescription = "切换为编辑模式")
+        //     }
+        // }
     }
 }
 
@@ -320,23 +314,28 @@ private fun PathEditor(path: String, onConfirm: (String) -> Unit, onCancel: () -
 
 
 /**
- * 文件列表：双击目录进入。
+ * 文件列表。
  */
 @Composable
 private fun FileList(
     viewModel: FilesPageViewModel,
-    state: FilesPageViewModel.ListState,
     onOpen: (FileNode) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    when (state) {
-        FilesPageViewModel.ListState.Loading -> Box(modifier, contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
+    val state: ListState by viewModel.listStateFlow.collectAsStateWithLifecycle()
+    val folderContent: List<FileNode> by viewModel.folderContentFlow.collectAsStateWithLifecycle()
 
-        is FilesPageViewModel.ListState.Error -> PlaceHolder(PlaceHolderType.Info, "无法打开目录：${state.path}")
-        is FilesPageViewModel.ListState.Success -> {
-            if (state.files.isEmpty()) {
+    when (state) {
+        ListState.LOADING -> {
+            Box(modifier, contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        }
+        ListState.ERROR -> {
+            PlaceHolder(PlaceHolderType.Info, "无法打开目录")
+        }
+        ListState.SUCCESS -> {
+            if (folderContent.isEmpty()) {
                 PlaceHolder(PlaceHolderType.Info, "目录为空")
                 return
             }
@@ -345,12 +344,13 @@ private fun FileList(
             val scope = rememberCoroutineScope()
             var createFolderDialogState: Boolean by remember { mutableStateOf(false) }
             var pendingDeleteNode: FileNode? by remember { mutableStateOf(null) }
+            var pendingRenameNode: FileNode? by remember { mutableStateOf(null) }
 
             Column(modifier) {
                 FileHeader()
                 HorizontalDivider()
                 LazyColumn(Modifier.weight(1F).fillMaxWidth()) {
-                    items(state.files, key = { it.path }) { file ->
+                    items(folderContent) { file ->
                         FileListItem(
                             file = file,
                             // 刷新后文件大小等属性可能发生变化，选中状态只关心文件路径是否一致。
@@ -358,6 +358,7 @@ private fun FileList(
                             onClick = { viewModel.selectNode(file) },
                             onDoubleClick = { onOpen(file) },
                             onCreateFolder = { createFolderDialogState = true },
+                            onRename = { pendingRenameNode = file },
                             onDelete = { pendingDeleteNode = file }
                         )
                     }
@@ -365,16 +366,27 @@ private fun FileList(
 
                 HorizontalDivider()
 
-                FileUploader(viewModel)
+                // FileUploader(viewModel)
             }
 
             if (createFolderDialogState) {
                 CreateFolderDialog(
                     onConfirm = { name ->
                         createFolderDialogState = false
-                        scope.launch { viewModel.createFolder(name) }
+                        // scope.launch { viewModel.createFolder(name) }
                     },
                     onDismiss = { createFolderDialogState = false }
+                )
+            }
+
+            pendingRenameNode?.let { node ->
+                RenameDialog(
+                    initialName = node.name,
+                    onConfirm = { name ->
+                        pendingRenameNode = null
+                        // scope.launch { viewModel.renameFile(node, name) }
+                    },
+                    onDismiss = { pendingRenameNode = null }
                 )
             }
 
@@ -391,7 +403,7 @@ private fun FileList(
                     confirmButton = {
                         TextButton(onClick = {
                             pendingDeleteNode = null
-                            scope.launch { viewModel.deleteFile(node) }
+                            // scope.launch { viewModel.deleteFile(node) }
                         }) {
                             Text("删除", color = MaterialTheme.colorScheme.error)
                         }
@@ -447,6 +459,45 @@ private fun CreateFolderDialog(
 
 
 /**
+ * 重命名窗口。
+ */
+@Composable
+private fun RenameDialog(
+    initialName: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name: String by remember(initialName) { mutableStateOf(initialName) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("重命名") },
+        text = {
+            XOutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                placeholder = { Text("文件名称") },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(
+                enabled = name.isNotBlank() && name.trim() != initialName,
+                onClick = { onConfirm(name) }
+            ) {
+                Text("确定")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消")
+            }
+        }
+    )
+}
+
+
+/**
  * 文件列表标题。
  */
 @Composable
@@ -459,7 +510,7 @@ private fun FileHeader() {
         val style = MaterialTheme.typography.labelMedium
         Spacer(Modifier.width(Dimens.Icon.Small + Dimens.Layout.Space))
         Text("名称", style = style, modifier = Modifier.weight(1F))
-        Text("大小", style = style, modifier = Modifier.width(75.dp))
+        Text("大小", style = style, modifier = Modifier.width(100.dp))
         Text("修改时间", style = style, modifier = Modifier.width(140.dp))
     }
 }
@@ -475,6 +526,7 @@ private fun FileListItem(
     onClick: () -> Unit,
     onDoubleClick: () -> Unit,
     onCreateFolder: () -> Unit,
+    onRename: () -> Unit,
     onDelete: () -> Unit
 ) {
     val icon: ImageVector = when (file.getType()) {
@@ -529,27 +581,21 @@ private fun FileListItem(
 
                 DropdownMenuItem(
                     text = { Text("复制名称") },
-                    leadingIcon = {MenuIcon(Icons.Copy)  },
-                    enabled = false,
+                    leadingIcon = { MenuIcon(Icons.Copy) },
                     modifier = itemModifier,
                     onClick = {
                         expanded = false
+                        // TODO
                     }
                 )
 
                 DropdownMenuItem(
                     text = { Text("复制路径") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Copy,
-                            contentDescription = null,
-                            modifier = Modifier.size(Dimens.Icon.Normal)
-                        )
-                    },
-                    enabled = false,
+                    leadingIcon = { MenuIcon(Icons.Copy) },
                     modifier = itemModifier,
                     onClick = {
                         expanded = false
+                        // TODO
                     }
                 )
 
@@ -557,23 +603,17 @@ private fun FileListItem(
 
                 DropdownMenuItem(
                     text = { Text("重命名") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Edit,
-                            contentDescription = null,
-                            modifier = Modifier.size(Dimens.Icon.Normal)
-                        )
-                    },
-                    enabled = false,
+                    leadingIcon = { MenuIcon(Icons.Edit) },
                     modifier = itemModifier,
                     onClick = {
                         expanded = false
-                        // 执行重命名
+                        onRename()
                     }
                 )
+
                 DropdownMenuItem(
                     text = { Text("删除") },
-                    leadingIcon = {MenuIcon(Icons.Delete)  },
+                    leadingIcon = { MenuIcon(Icons.Delete) },
                     modifier = itemModifier,
                     onClick = {
                         expanded = false
@@ -585,43 +625,17 @@ private fun FileListItem(
 
                 DropdownMenuItem(
                     text = { Text("新建目录") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Folder,
-                            contentDescription = null,
-                            modifier = Modifier.size(Dimens.Icon.Normal)
-                        )
-                    },
+                    leadingIcon = { MenuIcon(Icons.NewFolder) },
                     modifier = itemModifier,
                     onClick = {
                         expanded = false
                         onCreateFolder()
                     }
                 )
+
                 DropdownMenuItem(
-                    text = { Text("下载") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Download,
-                            contentDescription = null,
-                            modifier = Modifier.size(Dimens.Icon.Normal)
-                        )
-                    },
-                    modifier = itemModifier,
-                    onClick = {
-                        expanded = false
-                        // TODO
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("下载（指定目录）") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Save,
-                            contentDescription = null,
-                            modifier = Modifier.size(Dimens.Icon.Normal)
-                        )
-                    },
+                    text = { Text("保存") },
+                    leadingIcon = { MenuIcon(Icons.Save) },
                     modifier = itemModifier,
                     onClick = {
                         expanded = false
@@ -630,14 +644,28 @@ private fun FileListItem(
                 )
 
                 DropdownMenuItem(
-                    text = { Text("上传") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Upload,
-                            contentDescription = null,
-                            modifier = Modifier.size(Dimens.Icon.Normal)
-                        )
-                    },
+                    text = { Text("另存为") },
+                    leadingIcon = { MenuIcon(Icons.SaveAs) },
+                    modifier = itemModifier,
+                    onClick = {
+                        expanded = false
+                        // TODO
+                    }
+                )
+
+                DropdownMenuItem(
+                    text = { Text("上传文件") },
+                    leadingIcon = { MenuIcon(Icons.Upload) },
+                    modifier = itemModifier,
+                    onClick = {
+                        expanded = false
+                        // TODO
+                    }
+                )
+
+                DropdownMenuItem(
+                    text = { Text("上传目录") },
+                    leadingIcon = { MenuIcon(Icons.Upload) },
                     modifier = itemModifier,
                     onClick = {
                         expanded = false
@@ -696,7 +724,7 @@ private fun FileListItem(
             }
 
             // 文件大小
-            Text(text = size, modifier = Modifier.width(75.dp))
+            Text(text = size, modifier = Modifier.width(100.dp))
 
             // 修改时间
             Text(text = file.dateTime, modifier = Modifier.width(140.dp))
@@ -730,7 +758,9 @@ private fun FileUploader(
             Spacer(Modifier.width(Dimens.Layout.Space))
             XOutlinedTextField(
                 value = localPathInput,
-                onValueChange = { viewModel.setUploaderLocalPath(it) },
+                onValueChange = {
+                    // viewModel.setUploaderLocalPath(it)
+                },
                 modifier = Modifier.weight(1F)
             )
             Spacer(Modifier.width(Dimens.Layout.Space))
@@ -752,12 +782,16 @@ private fun FileUploader(
             Spacer(Modifier.width(Dimens.Layout.Space))
             XOutlinedTextField(
                 value = remotePathInput,
-                onValueChange = { viewModel.setUploaderRemotePath(it) },
+                onValueChange = {
+                    // viewModel.setUploaderRemotePath(it)
+                },
                 modifier = Modifier.weight(1F),
             )
             Spacer(Modifier.width(Dimens.Layout.Space))
             XOutlineButton(
-                onClick = { viewModel.pushFileByUploader() }
+                onClick = {
+                    // viewModel.pushFileByUploader()
+                }
             ) { Text("上传") }
         }
     }
@@ -767,7 +801,7 @@ private fun FileUploader(
         FileSelectWindow(
             title = "选择本地文件",
             onConfirm = { path ->
-                viewModel.setUploaderLocalPath(path.absolutePath)
+                // viewModel.setUploaderLocalPath(path.absolutePath)
             },
             onDismiss = { fileSelectDialogState = false },
         )
@@ -777,7 +811,7 @@ private fun FileUploader(
         DirectorySelectWindow(
             title = "选择本地目录",
             onConfirm = { path ->
-                viewModel.setUploaderLocalPath(path.absolutePath)
+                // viewModel.setUploaderLocalPath(path.absolutePath)
             },
             onDismiss = { directorySelectDialogState = false },
         )

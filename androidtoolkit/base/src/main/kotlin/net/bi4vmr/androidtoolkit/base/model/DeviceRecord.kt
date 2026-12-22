@@ -1,7 +1,10 @@
+@file:OptIn(ExperimentalUuidApi::class)
+
 package net.bi4vmr.androidtoolkit.base.model
 
-import net.bi4vmr.tool.java.common.base.id.IDUtil
 import java.time.ZonedDateTime
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /**
  * 实体类：远程设备。
@@ -12,9 +15,9 @@ import java.time.ZonedDateTime
 data class DeviceRecord(
 
     /**
-     * ID.
+     * ID。
      */
-    val id: String = IDUtil.GUIDv7(),
+    val id: String = Uuid.generateV7().toString(),
 
     /**
      * 目标地址。

@@ -14,8 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import net.bi4vmr.androidtoolkit.ui.common.Dimens
-import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
+import net.bi4vmr.androidtoolkit.res.Dimens
+import net.bi4vmr.androidtoolkit.res.icon.Icons
 
 /**
  * 组件：通用占位符。

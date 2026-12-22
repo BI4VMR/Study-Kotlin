@@ -9,24 +9,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.bi4vmr.androidtoolkit.core.LogicManager
-import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.component.ToastManager
-import net.bi4vmr.androidtoolkit.ui.component.ToastType
 import net.bi4vmr.tool.java.common.base.file.FilePathUtil
-import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
-import java.io.File
 
 /**
  * ViewModel：文件管理页面。
@@ -47,31 +39,59 @@ class FilesPageViewModel(
     private val toastManager: ToastManager = globalStateManager.toastManager
 
     /**
-     * 目录加载状态。
-     */
-    sealed interface ListState {
-
-        /** 正在加载。 */
-        data object Loading : ListState
-
-        /** 加载失败（路径无效或无权限）。 */
-        data class Error(val path: String) : ListState
-
-        /** 加载成功。 */
-        data class Success(val files: List<FileNode>) : ListState
-    }
-
-    /**
-     * Flow：当前浏览的路径（内部）。
+     * Flow：内容列表状态（内部）。
      *
-     * @see[currentPathFlow]
+     * @see[listStateFlow]
      */
-    private val _currentPathFlow: MutableStateFlow<String> = MutableStateFlow(ROOT)
+    private val _listStateFlow: MutableStateFlow<ListState> = MutableStateFlow(ListState.LOADING)
 
     /**
-     * Flow：当前浏览的路径。
+     * Flow：内容列表状态。
      */
-    val currentPathFlow: StateFlow<String> = _currentPathFlow
+    val listStateFlow: StateFlow<ListState> = _listStateFlow
+
+    /**
+     * Flow：当前目录（内部）。
+     *
+     * @see[currentFolderFlow]
+     */
+    private val _currentFolderFlow: MutableStateFlow<String> = MutableStateFlow(ROOT)
+
+    /**
+     * Flow：当前目录。
+     */
+    val currentFolderFlow: StateFlow<String> = _currentFolderFlow
+
+    /**
+     * Flow：内容列表刷新触发器。
+     */
+    private val folderContentRefreshTrigger = MutableStateFlow(0)
+
+    /**
+     * Flow：当前目录的内容列表。
+     */
+    val folderContentFlow: StateFlow<List<FileNode>> =
+        combine(
+            logicManager.selectedDeviceFlow,
+            currentFolderFlow,
+            folderContentRefreshTrigger
+        ) { device, path, _ -> device to path }
+            .flatMapLatest { (device, path) ->
+                flow {
+                    if (device == null) {
+                        emit(emptyList())
+                        return@flow
+                    }
+
+                    val files = logicManager.getSelectedExecutor().listFiles(device.getSN(), path)
+                    emit(files)
+                }
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList()
+            )
 
     /**
      * 双端队列：路径记录 - 后退动作。
@@ -84,6 +104,18 @@ class FilesPageViewModel(
     private val forwardStack: ArrayDeque<String> = ArrayDeque()
 
     /**
+     * Flow：导航功能状态（内部）。
+     *
+     * @see[navigationStateFlow]
+     */
+    private val _navigationStateFlow: MutableStateFlow<NavigationState> = MutableStateFlow(NavigationState.INIT)
+
+    /**
+     * Flow：导航功能状态。
+     */
+    val navigationStateFlow: StateFlow<NavigationState> = _navigationStateFlow
+
+    /**
      * Flow：用户选中的节点（内部）。
      *
      * @see[selectedNodeFlow]
@@ -94,37 +126,6 @@ class FilesPageViewModel(
      * Flow：用户选中的节点。
      */
     val selectedNodeFlow: StateFlow<FileNode?> = _selectedNodeFlow
-
-    private val _canGoBackFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
-    val canGoBackFlow: StateFlow<Boolean> = _canGoBackFlow
-
-    private val _canGoForwardFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
-    val canGoForwardFlow: StateFlow<Boolean> = _canGoForwardFlow
-
-    // 刷新触发器
-    private val refreshTrigger = MutableStateFlow(0)
-
-    /**
-     * Flow : 当前目录的文件列表。
-     */
-    val listStateFlow: StateFlow<ListState> =
-        combine(logicManager.selectedDeviceFlow, _currentPathFlow, refreshTrigger) { device, path, _ ->
-            device to path
-        }.flatMapLatest { (device, path) ->
-            flow {
-                if (device == null) {
-                    emit(ListState.Loading)
-                    return@flow
-                }
-                emit(ListState.Loading)
-                val files = logicManager.selectedExecutorFlow.value.listFiles(device.getSN(), path)
-                emit(ListState.Success(files))
-            }
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = ListState.Error("")
-        )
 
     /**
      * Flow：文件上传面板 - 本地路径输入框。
@@ -158,182 +159,101 @@ class FilesPageViewModel(
             _uploaderRemotePathInputFlow.value = logicManager.getPathPushRemote()
         }
 
-        // 切换设备后回到根目录并清空历史
-        logicManager.selectedDeviceFlow
-            .map { it?.getSN() }
-            .distinctUntilChanged()
-            .onEach {
+        // 切换设备后重置文件浏览器
+        viewModelScope.launch {
+            logicManager.selectedDeviceFlow.collect {
+                _currentFolderFlow.value = ROOT
                 backStack.clear()
                 forwardStack.clear()
-                _currentPathFlow.value = ROOT
-                updateHistoryState()
+                updateNavigationState()
             }
-            .launchIn(viewModelScope)
+        }
     }
 
 
     /**
-     * 跳转到指定路径。
-     *
-     * @param[path] 目标路径，支持 `.` 与 `..` 。相对路径基于当前目录解析。
+     * 刷新当前目录内容列表。
      */
-    fun navigateTo(path: String) {
-        if (path == _currentPathFlow.value) {
-            refresh()
+    fun refreshFolderContent() {
+        folderContentRefreshTrigger.update { it + 1 }
+    }
+
+    /**
+     * 跳转至指定目录。
+     *
+     * @param[path] 目标路径。
+     */
+    fun goToPath(path: String) {
+        if (path == _currentFolderFlow.value) {
+            refreshFolderContent()
             return
         }
-        backStack.addLast(_currentPathFlow.value)
+
+        _currentFolderFlow.value = path
+        backStack.addLast(path)
         forwardStack.clear()
-        _currentPathFlow.value = path
-        updateHistoryState()
+        updateNavigationState()
     }
 
     /**
-     * 进入上级目录。
+     * 进入父级目录。
      */
     fun goUp() {
-        if (_currentPathFlow.value != ROOT) {
-            navigateTo("..")
-        }
+        val parent = FilePathUtil.getParent(_currentFolderFlow.value) ?: ROOT
+        goToPath(parent)
     }
 
+    /**
+     * 进入初始目录。
+     */
     fun goHome() {
-        if (currentPathFlow.value != ROOT) {
-            navigateTo(ROOT)
+        if (_currentFolderFlow.value != ROOT) {
+            goToPath(ROOT)
         }
     }
 
+    /**
+     * 后退。
+     */
     fun goBack() {
         val prev = backStack.removeLastOrNull() ?: return
-        forwardStack.addLast(_currentPathFlow.value)
-        _currentPathFlow.value = prev
-        updateHistoryState()
+
+        forwardStack.addLast(_currentFolderFlow.value)
+        _currentFolderFlow.value = prev
+
+        updateNavigationState()
     }
 
+    /**
+     * 前进。
+     */
     fun goForward() {
         val next = forwardStack.removeLastOrNull() ?: return
-        backStack.addLast(_currentPathFlow.value)
-        _currentPathFlow.value = next
-        updateHistoryState()
+
+        backStack.addLast(_currentFolderFlow.value)
+        _currentFolderFlow.value = next
+
+        updateNavigationState()
     }
 
-    fun refresh() {
-        refreshTrigger.update { it + 1 }
-    }
-
+    /**
+     * 选中文件节点。
+     *
+     * @param[node] 文件节点。空值表示清除选中状态。
+     */
     fun selectNode(node: FileNode?) {
         _selectedNodeFlow.value = node
     }
 
-    fun pullFileNode(node: FileNode, local: String = "") =
-        logicManager.pullFileNode(node, local)
 
     /**
-     * 在当前目录下创建文件夹。
-     *
-     * @param[name] 文件夹名称。
-     * @return `true` 表示创建成功；`false` 表示创建失败。
+     * 更新导航相关功能状态。
      */
-    suspend fun createFolder(name: String): Boolean {
-        val folderName = name.trim()
-        if (folderName.isBlank() || folderName.contains('/')) {
-            toastManager.show("文件夹名称无效！", ToastType.ERROR)
-            return false
-        }
-
-        val device = logicManager.getSelectedDevice() ?: run {
-            toastManager.show("未选择设备！", ToastType.ERROR)
-            return false
-        }
-        val parent = _currentPathFlow.value.trimEnd('/')
-        val path = "$parent/$folderName"
-
-        return try {
-            val success = logicManager.getSelectedExecutor().createFolder(device.getSN(), path)
-            if (success) {
-                toastManager.show("创建成功：$path", ToastType.SUCCESS)
-                refresh()
-            } else {
-                toastManager.show("创建失败：$path", ToastType.ERROR)
-            }
-            success
-        } catch (e: Exception) {
-            toastManager.show("创建失败：${e.message ?: "未知错误"}", ToastType.ERROR)
-            false
-        }
-    }
-
-    /**
-     * 删除文件或目录。
-     *
-     * @param[node] 目标节点。
-     * @return `true` 表示删除成功；`false` 表示删除失败。
-     */
-    suspend fun deleteFile(node: FileNode): Boolean {
-        val device = logicManager.getSelectedDevice() ?: run {
-            toastManager.show("未选择设备！", ToastType.ERROR)
-            return false
-        }
-
-        return try {
-            val success = logicManager.getSelectedExecutor().deleteFile(device.getSN(), node.path)
-            if (success) {
-                if (_selectedNodeFlow.value?.path == node.path) {
-                    _selectedNodeFlow.value = null
-                }
-                toastManager.show("删除成功：${node.name}", ToastType.SUCCESS)
-                refresh()
-            } else {
-                toastManager.show("删除失败：${node.name}", ToastType.ERROR)
-            }
-            success
-        } catch (e: Exception) {
-            toastManager.show("删除失败：${e.message ?: "未知错误"}", ToastType.ERROR)
-            false
-        }
-    }
-
-    fun setUploaderLocalPath(path: String) {
-        _uploaderLocalPathInputFlow.value = path
-    }
-
-    fun setUploaderRemotePath(path: String) {
-        _uploaderRemotePathInputFlow.value = path
-    }
-
-    fun pushFileByUploader() {
-        val localPath = uploaderLocalPathInputFlow.value
-        val remotePath = uploaderRemotePathInputFlow.value
-        if (localPath.isBlank() || !File(localPath).canRead()) {
-            toastManager.show("本地路径无效或不可读！")
-            return
-        }
-
-        if (remotePath.isBlank() || !remotePath.startsWith('/')) {
-            toastManager.show("远程路径无效！")
-            return
-        }
-
-        logicManager.savePathPushLocal(localPath)
-        logicManager.savePathPushRemote(remotePath)
-
-        val device = logicManager.getSelectedDevice() ?: return
-        logicManager.pushFile(localPath, remotePath)
-    }
-
-    suspend fun openSymbolLink(link: FileNode): TaskInfo? {
-        val device = logicManager.getSelectedDevice() ?: return null
-        val target = logicManager.getSelectedExecutor().resolveSymbolLink(device.getSN(), link)
-        if (target.getType() == FileNodeType.DIRECTORY) {
-            navigateTo(target.path)
-            return null
-        }
-        return null
-        // return pullFile(target)
-    }
-
-    private fun updateHistoryState() {
-        _canGoBackFlow.value = backStack.isNotEmpty()
-        _canGoForwardFlow.value = forwardStack.isNotEmpty()
+    private fun updateNavigationState() {
+        _navigationStateFlow.value = NavigationState(
+            canBack = backStack.isNotEmpty(),
+            canForward = forwardStack.isNotEmpty(),
+            canUp = currentFolderFlow.value != ROOT
+        )
     }
 }

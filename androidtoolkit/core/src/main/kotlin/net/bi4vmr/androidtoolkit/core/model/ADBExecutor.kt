@@ -324,9 +324,9 @@ interface ADBExecutor {
      * @param[sn] 设备序列号。
      * @param[path] 目标路径。
      * @param[recursive] 若父目录不存在，是否递归创建它们。默认开启递归创建。
-     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
      */
-    suspend fun createFolder(sn: String, path: String, recursive: Boolean = true): Boolean
+    suspend fun createFolder(sn: String, path: String, recursive: Boolean = true)
 
     /**
      * 删除文件或目录。
@@ -334,9 +334,33 @@ interface ADBExecutor {
      * @param[sn] 设备序列号。
      * @param[path] 目标路径。
      * @param[recursive] 若目标是目录，是否递归删除所有内容。默认开启递归删除。
-     * @return `true` 表示操作成功；`false` 表示操作失败。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
      */
-    suspend fun deleteFile(sn: String, path: String, recursive: Boolean = true): Boolean
+    suspend fun deleteFile(sn: String, path: String, recursive: Boolean = true)
+
+    /**
+     * 移动文件或目录。
+     *
+     * 将设备上的源路径移动到目标路径。遵循 GNU `mv` 命令的语法，若目标文件已存在，将被覆盖；若目标路径是目录，源节点将被移动到该目录下。
+     *
+     * @param[sn] 设备序列号。
+     * @param[src] 源路径。
+     * @param[dst] 目标路径。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
+     */
+    suspend fun moveFile(sn: String, src: String, dst: String)
+
+    /**
+     * 重命名文件或目录。
+     *
+     * 简化方法，仅修改文件名，不改变目录路径。其他行为详见 [moveFile] 方法。
+     *
+     * @param[sn] 设备序列号。
+     * @param[path] 原路径。
+     * @param[newName] 新名称（仅文件名，不包含目录路径）。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
+     */
+    suspend fun renameFile(sn: String, path: String, newName: String)
 
     suspend fun pushFile(
         sn: String,

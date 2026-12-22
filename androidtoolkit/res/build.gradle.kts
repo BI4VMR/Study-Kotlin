@@ -12,6 +12,6 @@ compose.resources {
 }
 
 dependencies {
-    implementation(libKotlin.compose.runtime)
+    api(libKotlin.compose.ui)
     implementation(libKotlin.compose.resources)
 }

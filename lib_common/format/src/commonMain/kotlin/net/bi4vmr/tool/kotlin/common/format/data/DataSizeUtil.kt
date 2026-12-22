@@ -41,4 +41,62 @@ object DataSizeUtil {
             separator = separator
         )
     }
+
+    /**
+     * 格式化字节数。
+     *
+     * 简化方法，输入类型为整型。其他行为详见 [formatBytes]。
+     *
+     * @param[input] 原始数值。
+     * @param[target] 目标格式。默认使用 [DataUnit.IEC]。
+     * @param[decimals] 保留小数位数。默认保留两位小数。
+     * @param[dropTrailingZeros] 是否移除末尾的 `0`。默认实施移除。
+     * @param[separator] 数值与单位之间的分隔符。默认为一个空格。
+     * @return 格式化后的文本。
+     * @exception[IllegalArgumentException] 参数不满足要求，例如：小数位数为负数。
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun formatBytes(
+        input: Int,
+        target: DataUnit = DataUnit.IEC,
+        decimals: Int = 2,
+        dropTrailingZeros: Boolean = true,
+        separator: String = " "
+    ): String = formatBytes(
+        input = input.toDouble(),
+        target = target,
+        decimals = decimals,
+        dropTrailingZeros = dropTrailingZeros,
+        separator = separator
+    )
+
+    /**
+     * 格式化字节数。
+     *
+     * 简化方法，输入类型为长整型。其他行为详见 [formatBytes]。
+     *
+     * @param[input] 原始数值。
+     * @param[target] 目标格式。默认使用 [DataUnit.IEC]。
+     * @param[decimals] 保留小数位数。默认保留两位小数。
+     * @param[dropTrailingZeros] 是否移除末尾的 `0`。默认实施移除。
+     * @param[separator] 数值与单位之间的分隔符。默认为一个空格。
+     * @return 格式化后的文本。
+     * @exception[IllegalArgumentException] 参数不满足要求，例如：小数位数为负数。
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun formatBytes(
+        input: Long,
+        target: DataUnit = DataUnit.IEC,
+        decimals: Int = 2,
+        dropTrailingZeros: Boolean = true,
+        separator: String = " "
+    ): String = formatBytes(
+        input = input.toDouble(),
+        target = target,
+        decimals = decimals,
+        dropTrailingZeros = dropTrailingZeros,
+        separator = separator
+    )
 }

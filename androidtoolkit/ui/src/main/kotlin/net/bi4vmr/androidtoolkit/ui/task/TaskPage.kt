@@ -32,8 +32,8 @@ import net.bi4vmr.androidtoolkit.core.task.TransferDirection
 import net.bi4vmr.androidtoolkit.core.task.isFinished
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
-import net.bi4vmr.androidtoolkit.ui.common.Dimens
-import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
+import net.bi4vmr.androidtoolkit.res.Dimens
+import net.bi4vmr.androidtoolkit.res.icon.Icons
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
 import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
 

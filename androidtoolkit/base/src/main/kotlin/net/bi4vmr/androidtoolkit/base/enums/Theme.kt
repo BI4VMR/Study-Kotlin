@@ -26,10 +26,9 @@ enum class Theme(
          * 根据编码获取枚举。
          *
          * @param[input] 编码。
-         * @return 枚举，若无匹配项则返回 [AUTO] 。
+         * @return 枚举，若无匹配项则返回 [AUTO]。
          */
-        fun fromCode(input: Int): Theme {
-            return entries.firstOrNull { it.code == input } ?: AUTO
-        }
+        fun fromCode(input: Int): Theme =
+            entries.firstOrNull { it.code == input } ?: AUTO
     }
 }

@@ -175,11 +175,21 @@ class RemoteExecutor(
         TODO("Not yet implemented")
     }
 
-    override suspend fun createFolder(sn: String, path: String, recursive: Boolean): Boolean =
+    override suspend fun createFolder(sn: String, path: String, recursive: Boolean) {
         client.createFolder(sn, path, recursive)
+    }
 
-    override suspend fun deleteFile(sn: String, path: String, recursive: Boolean): Boolean =
+    override suspend fun deleteFile(sn: String, path: String, recursive: Boolean) {
         client.deleteFile(sn, path, recursive)
+    }
+
+    override suspend fun moveFile(sn: String, src: String, dst: String) {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun renameFile(sn: String, path: String, newName: String) {
+        TODO("Not yet implemented")
+    }
 
     override suspend fun pushFile(
         sn: String,

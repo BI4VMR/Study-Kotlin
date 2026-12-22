@@ -131,8 +131,8 @@ class ADBCoreService(
 
     fun createFolder(sn: String, path: String, recursive: Boolean): BaseResponse<Boolean> {
         return try {
-            val success = ADBCLIUtil.createFolder(sn, path, recursive)
-            BaseResponse(data = success)
+            ADBCLIUtil.createFolder(sn, path, recursive)
+            BaseResponse(data = true)
         } catch (e: ADBException) {
             BaseResponse(code = e.code, message = e.message ?: ADBErrors.UNKNOWN.message)
         } catch (e: Exception) {
@@ -142,8 +142,8 @@ class ADBCoreService(
 
     fun deleteFile(sn: String, path: String, recursive: Boolean): BaseResponse<Boolean> {
         return try {
-            val success = ADBCLIUtil.deleteFile(sn, path, recursive)
-            BaseResponse(data = success)
+            ADBCLIUtil.deleteFile(sn, path, recursive)
+            BaseResponse(data = true)
         } catch (e: ADBException) {
             BaseResponse(code = e.code, message = e.message ?: ADBErrors.UNKNOWN.message)
         } catch (e: Exception) {

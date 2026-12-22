@@ -182,14 +182,24 @@ object LocalExecutor : ADBExecutor {
         return@withContext ADBCLIUtil.resolveSymbolLink(sn, link)
     }
 
-    override suspend fun createFolder(sn: String, path: String, recursive: Boolean): Boolean =
+    override suspend fun createFolder(sn: String, path: String, recursive: Boolean) =
         withContext(Dispatchers.IO) {
             ADBController.requireDevice(sn).createFolder(path, recursive)
         }
 
-    override suspend fun deleteFile(sn: String, path: String, recursive: Boolean): Boolean =
+    override suspend fun deleteFile(sn: String, path: String, recursive: Boolean) =
         withContext(Dispatchers.IO) {
             ADBController.requireDevice(sn).deleteFile(path, recursive)
+        }
+
+    override suspend fun moveFile(sn: String, src: String, dst: String) =
+        withContext(Dispatchers.IO) {
+            ADBController.requireDevice(sn).moveFile(src, dst)
+        }
+
+    override suspend fun renameFile(sn: String, path: String, newName: String) =
+        withContext(Dispatchers.IO) {
+            ADBController.requireDevice(sn).renameFile(path, newName)
         }
 
     override suspend fun pushFile(

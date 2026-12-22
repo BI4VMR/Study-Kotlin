@@ -2,7 +2,7 @@ package net.bi4vmr.androidtoolkit.ui.common
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import net.bi4vmr.androidtoolkit.res.*
-import net.bi4vmr.androidtoolkit.ui.common.icon.Icons
+import net.bi4vmr.androidtoolkit.res.icon.Icons
 import org.jetbrains.compose.resources.StringResource
 
 /**

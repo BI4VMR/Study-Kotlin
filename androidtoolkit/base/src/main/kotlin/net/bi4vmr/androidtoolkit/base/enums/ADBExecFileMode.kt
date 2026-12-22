@@ -29,10 +29,16 @@ enum class ADBExecFileMode(
      */
     USER(3);
 
+
     companion object {
 
-        fun fromCode(code: Int): ADBExecFileMode {
-            return entries.firstOrNull { it.code == code } ?: INTERNAL
-        }
+        /**
+         * 根据编码获取枚举。
+         *
+         * @param[input] 编码。
+         * @return 枚举，若无匹配项则返回 [INTERNAL]。
+         */
+        fun fromCode(input: Int): ADBExecFileMode =
+            entries.firstOrNull { it.code == input } ?: INTERNAL
     }
 }

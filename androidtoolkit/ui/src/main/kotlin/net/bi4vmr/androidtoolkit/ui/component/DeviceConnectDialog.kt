@@ -19,7 +19,7 @@ import net.bi4vmr.androidtoolkit.res.error_port_not_a_number
 import net.bi4vmr.androidtoolkit.res.error_port_out_of_range
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.ui.*
-import net.bi4vmr.androidtoolkit.ui.common.Dimens
+import net.bi4vmr.androidtoolkit.res.Dimens
 import net.bi4vmr.tool.kotlin.external.adb.ADBController
 import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlinedTextField
 import org.jetbrains.compose.resources.StringResource
