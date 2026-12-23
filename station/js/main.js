@@ -1,6 +1,6 @@
 /* ==========================================================================
-   CD ComputaBio — Homepage clone
-   Vanilla JS interactions: tabs + scrollspy, search, carousels, form, modals
+   南京赛维柯生物 — 产品服务手册站点
+   Vanilla JS interactions: tabs + scrollspy, search, marquee, form, modals
    ========================================================================== */
 (function () {
   'use strict';
@@ -139,7 +139,7 @@
       cancelAnim = null;
     }
 
-    function animateScrollTo(targetY, targetId) {
+    function animateScrollTo(targetY) {
       const max = getMaxScroll();
       const target = Math.max(0, Math.min(targetY, max));
       const start = window.scrollY || window.pageYOffset || 0;
@@ -175,8 +175,6 @@
           cancelAnim = null;
           window.scrollTo(0, target);
           isLocked = false;
-          // The target of a tab click should always be highlighted, even if the
-          // page bottom prevented it from reaching the top of the viewport.
           const current = spySection();
           if (current !== activeId) setActiveTab(current, { center: true });
           updateScrollState();
@@ -255,8 +253,8 @@
       const id = href.slice(1);
       if (!sections.some((item) => item.id === id)) return;
       e.preventDefault();
-      if (typeof closeModal === 'function') closeModal();
-      if (typeof closeSearch === 'function') closeSearch();
+      if (modalOpen) closeModal();
+      if (searchOpen) closeSearch();
       goToSection(id, { fromUser: true });
     });
 
@@ -317,8 +315,8 @@
       const q = query.trim().toLowerCase();
       let html = '';
       if (!q) {
-        html += '<p class="search-results-title">Jump to a section</p>';
-        searchIndex.slice(0, 6).forEach((item) => {
+        html += '<p class="search-results-title">快速跳转至板块</p>';
+        searchIndex.forEach((item) => {
           html += `<button type="button" class="search-result" role="option" data-search-target="${item.id}">
             <span><strong>${escapeHtml(item.label)} — ${escapeHtml(item.title)}</strong><span>${escapeHtml(snippet(item.kicker || item.desc, 92))}</span></span>
             <svg class="icon"><use href="#i-arrow-right"/></svg>
@@ -343,11 +341,11 @@
       });
       matches.sort((a, b) => b.score - a.score || a.item.order - b.item.order);
       if (!matches.length) {
-        searchResults.innerHTML = `<p class="search-empty">No section matches “${escapeHtml(query.trim())}”. Try “docking”, “pipeline”, “publication”, “ADMET” or “contact”.</p>`;
+        searchResults.innerHTML = `<p class="search-empty">未找到与“${escapeHtml(query.trim())}”匹配的板块，试试“分子对接”“分子动力学”“化合物库”“抗体”或“联系”。</p>`;
         return;
       }
-      html += `<p class="search-results-title">${matches.length} matching section${matches.length === 1 ? '' : 's'}</p>`;
-      matches.slice(0, 7).forEach(({ item }) => {
+      html += `<p class="search-results-title">${matches.length} 个匹配板块</p>`;
+      matches.slice(0, 8).forEach(({ item }) => {
         html += `<button type="button" class="search-result" role="option" data-search-target="${item.id}">
           <span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.label)} · ${escapeHtml(snippet(item.desc || item.kicker, 104))}</span></span>
           <svg class="icon"><use href="#i-arrow-right"/></svg>
@@ -384,7 +382,7 @@
         if (!searchInput || !searchInput.value.trim()) { if (searchInput) searchInput.focus(); return; }
         const first = searchResults ? searchResults.querySelector('.search-result') : null;
         if (first) first.click();
-        else showToast('No matching section found. Try a different keyword.');
+        else showToast('未找到匹配的板块，请尝试其他关键词。');
       });
     }
     if (searchResults) {
@@ -404,7 +402,7 @@
     });
 
     /* ----------------------------------------------------------------------
-       Client logo marquee: clone the group so the loop is seamless
+       Partner logo marquee: clone the group so the loop is seamless
        ---------------------------------------------------------------------- */
     const logoTrack = $('#logoTrack');
     if (logoTrack) {
@@ -419,284 +417,7 @@
     }
 
     /* ----------------------------------------------------------------------
-       Publications paged carousel
-       ---------------------------------------------------------------------- */
-    const pubTrack = $('#pubTrack');
-    const pubPrev = $('#pubPrev');
-    const pubNext = $('#pubNext');
-    const pubDots = $('#pubDots');
-    const pubPage = $('#pubPage');
-
-    if (pubTrack) {
-      const pubCards = $$('.pub-card', pubTrack);
-      let perPage = getPubPerPage();
-      let page = 0;
-      let totalPages = Math.max(1, Math.ceil(pubCards.length / perPage));
-      let switchTimer = null;
-
-      function getPubPerPage() {
-        if (window.matchMedia('(max-width: 640px)').matches) return 1;
-        if (window.matchMedia('(max-width: 980px)').matches) return 2;
-        return 3;
-      }
-
-      function buildPubDots() {
-        if (!pubDots) return;
-        pubDots.innerHTML = '';
-        for (let i = 0; i < totalPages; i++) {
-          const dot = document.createElement('button');
-          dot.type = 'button';
-          dot.className = 'pub-dot';
-          dot.dataset.page = String(i);
-          dot.setAttribute('aria-label', `Go to publications page ${i + 1}`);
-          pubDots.appendChild(dot);
-        }
-      }
-
-      function updatePubControls() {
-        if (pubPrev) pubPrev.disabled = page <= 0;
-        if (pubNext) pubNext.disabled = page >= totalPages - 1;
-        if (pubPage) pubPage.textContent = `${page + 1} / ${totalPages}`;
-        if (pubDots) {
-          $$('.pub-dot', pubDots).forEach((dot, i) => {
-            dot.classList.toggle('is-active', i === page);
-            dot.setAttribute('aria-current', i === page ? 'true' : 'false');
-          });
-        }
-      }
-
-      function applyPubPage() {
-        pubCards.forEach((card, i) => {
-          card.hidden = Math.floor(i / perPage) !== page;
-        });
-      }
-
-      function showPubPage(next, instant) {
-        const clamped = Math.max(0, Math.min(totalPages - 1, next));
-        if (!instant && clamped === page) return;
-        page = clamped;
-        updatePubControls();
-        clearTimeout(switchTimer);
-        if (instant || prefersReduced) {
-          pubTrack.classList.remove('is-switching');
-          applyPubPage();
-          return;
-        }
-        pubTrack.classList.add('is-switching');
-        switchTimer = setTimeout(() => {
-          applyPubPage();
-          requestAnimationFrame(() => pubTrack.classList.remove('is-switching'));
-        }, 175);
-      }
-
-      if (pubPrev) pubPrev.addEventListener('click', () => showPubPage(page - 1));
-      if (pubNext) pubNext.addEventListener('click', () => showPubPage(page + 1));
-      if (pubDots) {
-        pubDots.addEventListener('click', (e) => {
-          const dot = e.target.closest('.pub-dot');
-          if (dot) showPubPage(Number(dot.dataset.page));
-        });
-      }
-      pubTrack.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowLeft') { e.preventDefault(); showPubPage(page - 1); }
-        else if (e.key === 'ArrowRight') { e.preventDefault(); showPubPage(page + 1); }
-      });
-
-      let lastPerPage = perPage;
-      window.addEventListener('resize', () => {
-        const nextPer = getPubPerPage();
-        if (nextPer === lastPerPage) return;
-        const firstIndex = page * perPage;
-        lastPerPage = nextPer;
-        perPage = nextPer;
-        totalPages = Math.max(1, Math.ceil(pubCards.length / perPage));
-        page = Math.min(totalPages - 1, Math.floor(firstIndex / perPage));
-        buildPubDots();
-        updatePubControls();
-        clearTimeout(switchTimer);
-        pubTrack.classList.remove('is-switching');
-        applyPubPage();
-      });
-
-      buildPubDots();
-      updatePubControls();
-      applyPubPage();
-    }
-
-    /* ----------------------------------------------------------------------
-       Spotlights slider (autoplay + arrows + drag/swipe)
-       ---------------------------------------------------------------------- */
-    const spotViewport = $('#spotViewport');
-    const spotTrack = $('#spotTrack');
-    const spotPrev = $('#spotPrev');
-    const spotNext = $('#spotNext');
-
-    if (spotViewport && spotTrack) {
-      const spotCards = Array.from(spotTrack.children);
-      let spotIndex = 0;
-      let step = 0;
-      let maxShift = 0;
-      let maxIndex = 0;
-      let currentShift = 0;
-      let autoTimer = null;
-      let hovering = false;
-      let focusing = false;
-      let draggingNow = false;
-      let suppressClick = false;
-
-      let pointerId = null;
-      let dragStartX = 0;
-      let dragStartY = 0;
-      let dragMode = null;
-      let dragMoved = false;
-
-      function measureSpot() {
-        if (!spotCards.length) return;
-        const first = spotCards[0];
-        const second = spotCards[1];
-        step = second ? second.offsetLeft - first.offsetLeft : first.offsetWidth;
-        maxShift = Math.max(0, spotTrack.scrollWidth - spotViewport.clientWidth);
-        maxIndex = step > 0 ? Math.max(0, Math.ceil(maxShift / step - 0.001)) : 0;
-        if (spotIndex > maxIndex) spotIndex = maxIndex;
-      }
-
-      function renderSpot(animate) {
-        measureSpot();
-        const shift = maxIndex === 0 ? 0 : Math.min(spotIndex * step, maxShift);
-        currentShift = shift;
-        if (animate === false) {
-          spotTrack.style.transition = 'none';
-        } else {
-          spotTrack.style.transition = '';
-        }
-        spotTrack.style.transform = `translate3d(${-shift}px, 0, 0)`;
-        if (animate === false) {
-          requestAnimationFrame(() => { spotTrack.style.transition = ''; });
-        }
-        spotViewport.setAttribute('aria-label', `Spotlight brochures carousel, position ${spotIndex + 1} of ${maxIndex + 1}`);
-      }
-
-      function setSpot(next, animate) {
-        const count = maxIndex + 1;
-        spotIndex = ((next % count) + count) % count;
-        renderSpot(animate !== false);
-      }
-
-      function isSpotPaused() {
-        return hovering || focusing || draggingNow || document.hidden || document.body.classList.contains('modal-open');
-      }
-
-      function stopAuto() {
-        if (autoTimer) clearInterval(autoTimer);
-        autoTimer = null;
-      }
-
-      function startAuto() {
-        stopAuto();
-        if (prefersReduced) return;
-        autoTimer = setInterval(() => {
-          if (isSpotPaused()) return;
-          setSpot(spotIndex + 1, true);
-        }, 5000);
-      }
-
-      function restartAuto() {
-        stopAuto();
-        startAuto();
-      }
-
-      if (spotPrev) spotPrev.addEventListener('click', () => { setSpot(spotIndex - 1, true); restartAuto(); });
-      if (spotNext) spotNext.addEventListener('click', () => { setSpot(spotIndex + 1, true); restartAuto(); });
-
-      spotViewport.addEventListener('mouseenter', () => { hovering = true; });
-      spotViewport.addEventListener('mouseleave', () => { hovering = false; });
-      spotViewport.addEventListener('focusin', () => { focusing = true; });
-      spotViewport.addEventListener('focusout', (e) => {
-        if (!spotViewport.contains(e.relatedTarget)) focusing = false;
-      });
-      spotViewport.addEventListener('keydown', (e) => {
-        if (e.target !== spotViewport) return;
-        if (e.key === 'ArrowLeft') { e.preventDefault(); setSpot(spotIndex - 1, true); restartAuto(); }
-        else if (e.key === 'ArrowRight') { e.preventDefault(); setSpot(spotIndex + 1, true); restartAuto(); }
-      });
-      spotViewport.addEventListener('dragstart', (e) => e.preventDefault());
-
-      spotViewport.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        pointerId = e.pointerId;
-        dragStartX = e.clientX;
-        dragStartY = e.clientY;
-        dragMode = null;
-        dragMoved = false;
-        draggingNow = true;
-      });
-
-      spotViewport.addEventListener('pointermove', (e) => {
-        if (e.pointerId !== pointerId) return;
-        const dx = e.clientX - dragStartX;
-        const dy = e.clientY - dragStartY;
-        if (!dragMode) {
-          if (Math.abs(dx) > 7 || Math.abs(dy) > 7) {
-            dragMode = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-            if (dragMode === 'x') {
-              spotViewport.classList.add('is-dragging');
-              try { spotViewport.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
-            }
-          }
-        }
-        if (dragMode === 'x') {
-          dragMoved = true;
-          let shift = currentShift - dx;
-          if (shift < 0) shift = shift * 0.3;
-          if (shift > maxShift) shift = maxShift + (shift - maxShift) * 0.3;
-          spotTrack.style.transform = `translate3d(${-shift}px, 0, 0)`;
-        }
-      });
-
-      function endSpotDrag(e) {
-        if (e.pointerId !== pointerId) return;
-        const dx = e.clientX - dragStartX;
-        if (dragMode === 'x') {
-          spotViewport.classList.remove('is-dragging');
-          if (Math.abs(dx) > 48) {
-            setSpot(spotIndex + (dx < 0 ? 1 : -1), true);
-            restartAuto();
-          } else {
-            renderSpot(true);
-          }
-          suppressClick = dragMoved;
-          setTimeout(() => { suppressClick = false; }, 80);
-        }
-        pointerId = null;
-        dragMode = null;
-        draggingNow = false;
-      }
-      spotViewport.addEventListener('pointerup', endSpotDrag);
-      spotViewport.addEventListener('pointercancel', endSpotDrag);
-      spotViewport.addEventListener('click', (e) => {
-        if (suppressClick) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      }, true);
-
-      let spotResizeTimer = null;
-      window.addEventListener('resize', () => {
-        clearTimeout(spotResizeTimer);
-        spotResizeTimer = setTimeout(() => renderSpot(false), 90);
-      });
-
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) stopAuto();
-        else restartAuto();
-      });
-
-      renderSpot(false);
-      startAuto();
-    }
-
-    /* ----------------------------------------------------------------------
-       Quick quote widget + back-to-top already wired above
+       Quick inquiry widget
        ---------------------------------------------------------------------- */
     const quickQuote = $('#quickQuote');
     const quoteClose = $('#quoteClose');
@@ -725,14 +446,14 @@
 
     if (inquiryForm && formSuccess) {
       const rules = {
-        fullname: (v) => v.trim() ? '' : 'Please enter your name.',
-        phone: (v) => !v.trim() ? '' : (/^[+()\d\s.\-]{7,20}$/.test(v.trim()) ? '' : 'Please enter a valid phone number.'),
+        fullname: (v) => v.trim() ? '' : '请输入您的姓名。',
+        phone: (v) => !v.trim() ? '' : (/^[+()\d\s.\-]{7,20}$/.test(v.trim()) ? '' : '请输入有效的联系电话。'),
         email: (v) => {
-          if (!v.trim()) return 'Please enter your email address.';
-          return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Please enter a valid email address.';
+          if (!v.trim()) return '请输入您的邮箱地址。';
+          return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : '请输入有效的邮箱地址。';
         },
-        services: (v) => v.trim() ? '' : 'Please tell us which service interests you.',
-        org: (v) => v.trim() ? '' : 'Please enter your organization or company.'
+        services: (v) => v.trim() ? '' : '请填写您感兴趣的服务。',
+        org: (v) => v.trim() ? '' : '请输入您的单位或机构名称。'
       };
 
       function validateField(input) {
@@ -775,7 +496,7 @@
         if (!submitBtn || submitBtn.disabled) return;
         const originalLabel = submitBtn.textContent;
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Sending…';
+        submitBtn.textContent = '提交中…';
         setTimeout(() => {
           submitBtn.disabled = false;
           submitBtn.textContent = originalLabel;
@@ -788,7 +509,7 @@
           inquiryForm.hidden = true;
           formSuccess.hidden = false;
           if (sendAnother) sendAnother.focus({ preventScroll: true });
-          showToast('Thank you! Your message has been received.');
+          showToast('需求提交成功！项目经理将尽快与您联系。');
         }, 520);
       });
 
@@ -812,36 +533,11 @@
     let modalOpen = false;
     let lastFocused = null;
 
-    function openModal(key, dataset) {
+    function openModal(key) {
       if (!modal || !modalBody || !modalDialog) return;
-      const data = dataset || {};
-      const staticContent = (window.CD_MODAL_CONTENT || {})[key];
-      let content = staticContent || null;
-
-      if (key === 'brochure' || key === 'resource') {
-        const title = data.title || (key === 'brochure' ? 'Spotlight Brochure' : 'Free Resource');
-        const desc = data.desc || (key === 'brochure'
-          ? `Download the ${title} brochure to explore our workflow, computational platform, deliverables and a representative case snapshot.`
-          : 'Complete the short form and we will send this resource to your work email.');
-        const kicker = key === 'brochure' ? 'Spotlight Brochure' : 'Free Resource';
-        const btnLabel = key === 'brochure' ? 'Send Me the Brochure' : 'Get Free Access';
-        content = {
-          kicker,
-          title,
-          html: `
-            <p class="modal-text">${escapeHtml(desc)}</p>
-            <p class="modal-text">Enter your work email and we'll send the ${key === 'brochure' ? 'brochure' : 'resource pack'} straight to your inbox.</p>
-            <form class="modal-form" data-modal-form data-kind="${key}" novalidate>
-              <label class="sr-only" for="modalEmail">Work email</label>
-              <input type="email" id="modalEmail" name="email" placeholder="Your work email" autocomplete="email">
-              <button type="submit" class="btn btn-orange">${btnLabel}</button>
-            </form>
-            <p class="modal-note">We only use your email to deliver the requested resource. This is an interactive demo — no data leaves this page.</p>`
-        };
-      }
-
+      const content = (window.SAVIK_MODAL_CONTENT || {})[key];
       if (!content) return;
-      if (typeof closeSearch === 'function') closeSearch();
+      closeSearch();
       lastFocused = document.activeElement;
       modalBody.innerHTML = `<span class="modal-kicker">${escapeHtml(content.kicker)}</span>
         <h2 class="modal-title" id="modalTitle">${escapeHtml(content.title)}</h2>
@@ -873,43 +569,13 @@
       const trigger = e.target.closest('[data-modal]');
       if (!trigger) return;
       e.preventDefault();
-      openModal(trigger.dataset.modal, trigger.dataset);
+      openModal(trigger.dataset.modal);
     });
 
     if (modal) {
       modal.addEventListener('click', (e) => {
         if (e.target.closest('[data-modal-close]')) closeModal();
       });
-
-      if (modalBody) {
-        modalBody.addEventListener('submit', (e) => {
-          const form = e.target.closest('form[data-modal-form]');
-          if (!form) return;
-          e.preventDefault();
-          const input = form.querySelector('input[type="email"]');
-          if (!input) return;
-          const value = input.value.trim();
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
-            input.style.borderColor = '#d33';
-            showToast('Please enter a valid work email address.');
-            input.focus();
-            return;
-          }
-          input.style.borderColor = '';
-          const btn = form.querySelector('button[type="submit"]');
-          const kind = form.dataset.kind;
-          if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
-          setTimeout(() => {
-            closeModal();
-            showToast(kind === 'brochure'
-              ? 'Brochure request received — check your inbox shortly.'
-              : 'Access link sent — check your inbox shortly.');
-          }, 460);
-        });
-        modalBody.addEventListener('input', (e) => {
-          if (e.target.matches('input[type="email"]')) e.target.style.borderColor = '';
-        });
-      }
     }
 
     document.addEventListener('keydown', (e) => {
