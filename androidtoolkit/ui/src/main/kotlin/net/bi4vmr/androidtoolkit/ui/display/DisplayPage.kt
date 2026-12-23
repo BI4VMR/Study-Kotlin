@@ -50,8 +50,8 @@ import net.bi4vmr.androidtoolkit.ui.component.APPOutlinedButton
 import net.bi4vmr.androidtoolkit.ui.component.APPRecordButton
 import net.bi4vmr.androidtoolkit.ui.component.DeviceSelectPanel
 import net.bi4vmr.androidtoolkit.ui.component.InfoRow
-import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
-import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
+import net.bi4vmr.androidtoolkit.ui.component.StatePanel
+import net.bi4vmr.androidtoolkit.ui.component.StatePanelType
 import net.bi4vmr.androidtoolkit.ui.component.RecordButtonState
 import net.bi4vmr.androidtoolkit.ui.component.SegmentedTab
 import net.bi4vmr.androidtoolkit.ui.component.SegmentedTabRow
@@ -122,8 +122,8 @@ fun DisplayPage() {
 
             // 占位控件：未选中设备
             if (display == null) {
-                PlaceHolder(
-                    type = PlaceHolderType.Info,
+                StatePanel(
+                    type = StatePanelType.Info,
                     info = "请选择设备"
                 )
                 return@Row
@@ -173,8 +173,8 @@ private fun DisplaySelectPanel(
 
 
         if (displays.isEmpty()) {
-            PlaceHolder(
-                type = PlaceHolderType.Info,
+            StatePanel(
+                type = StatePanelType.Info,
                 info = "请选择设备"
             )
             return@Column

@@ -34,8 +34,8 @@ import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.res.Dimens
 import net.bi4vmr.androidtoolkit.res.icon.Icons
-import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
-import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
+import net.bi4vmr.androidtoolkit.ui.component.StatePanel
+import net.bi4vmr.androidtoolkit.ui.component.StatePanelType
 
 /**
  * 页面：后台任务。
@@ -56,7 +56,7 @@ fun TaskPage() {
         HorizontalDivider()
 
         if (tasks.isEmpty()) {
-            PlaceHolder(PlaceHolderType.Info, "暂无任务")
+            StatePanel(StatePanelType.Info, "暂无任务")
             return@Column
         }
 

@@ -5,10 +5,18 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -274,7 +282,7 @@ object XButtonDefaults {
     @Composable
     fun solid(
         shape: Shape = MaterialTheme.shapes.medium,
-        backgroundColor: Color = MaterialTheme.colorScheme.background,
+        backgroundColor: Color = MaterialTheme.colorScheme.primaryContainer,
         disableBackgroundColor: Color = backgroundColor.copy(alpha = 0.4F),
         borderColor: Color = Color.Transparent,
         disableBorderColor: Color = Color.Transparent,

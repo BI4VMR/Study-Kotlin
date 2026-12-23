@@ -17,9 +17,13 @@ import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
-import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil.moveFile
-import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil.run
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper.getExecutableName
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.TerminalUtil
@@ -870,10 +874,9 @@ object ADBCLIUtil {
     fun listFiles(sn: String, path: String = "/"): List<FileNode> {
         val result = runForResult(sn, "ls -al '$path'")
         // 如果部分文件访问失败，该命令会返回错误状态码，因此根据是否解析到有效条目判断是否执行成功，只要解析到至少一个条目则视为成功。
-        // TODO 兼容多种格式，解析.
-        val c = ADBOutputParser.parseListFileOutput(result.outputLines, path)
-        if (c.isNotEmpty()) {
-            return c
+        val files = ADBOutputParser.parseListFileOutput(result.outputLines, path)
+        if (files.isNotEmpty()) {
+            return files.map { it.copy(sn = sn) }
         } else {
             throw ADBException(message = result.errorText)
         }

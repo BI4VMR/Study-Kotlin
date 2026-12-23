@@ -1,15 +1,45 @@
 package net.bi4vmr.androidtoolkit.ui.files
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -17,7 +47,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -38,8 +72,8 @@ import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.component.DirectorySelectWindow
 import net.bi4vmr.androidtoolkit.ui.component.FileSelectWindow
-import net.bi4vmr.androidtoolkit.ui.component.PlaceHolder
-import net.bi4vmr.androidtoolkit.ui.component.PlaceHolderType
+import net.bi4vmr.androidtoolkit.ui.component.StatePanel
+import net.bi4vmr.androidtoolkit.ui.component.StatePanelType
 import net.bi4vmr.tool.kotlin.common.format.data.DataSizeUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
@@ -66,8 +100,8 @@ fun FilesPage() {
         val device = selectedDevice
         // 占位控件：未选中设备
         if (device == null) {
-            PlaceHolder(
-                type = PlaceHolderType.Info,
+            StatePanel(
+                type = StatePanelType.Info,
                 info = "请选择设备"
             )
             return@Column
@@ -84,6 +118,33 @@ fun FilesPage() {
             modifier = Modifier
                 .weight(1F)
                 .fillMaxWidth()
+        )
+    }
+
+
+    /* 窗口管理 */
+    // 文件下载确认
+    val filePullDialogState: FileNode? by viewModel.filePullDialogStateFlow.collectAsStateWithLifecycle()
+    val filePullDialogStateLocal = filePullDialogState
+    if (filePullDialogStateLocal != null) {
+        FilePullDialog(
+            node = filePullDialogStateLocal,
+            onConfirm = {
+                viewModel.pullNode(filePullDialogStateLocal)
+                viewModel.closeFilePullDialog()
+            },
+            onDismiss = { viewModel.closeFilePullDialog() }
+        )
+    }
+
+    // 符号链接操作选择
+    val linkResolveDialogState: FileNode? by viewModel.linkResolveDialogStateFlow.collectAsStateWithLifecycle()
+    val linkResolveDialogStateLocal = linkResolveDialogState
+    if (linkResolveDialogStateLocal != null) {
+        LinkResolveDialog(
+            node = linkResolveDialogStateLocal,
+            viewModel = viewModel,
+            onDismiss = { viewModel.closeLinkResolveDialog() }
         )
     }
 }
@@ -291,7 +352,6 @@ private fun FileList(
     modifier: Modifier = Modifier
 ) {
     val state: ListState by viewModel.listStateFlow.collectAsStateWithLifecycle()
-    val folderContent: List<FileNode> by viewModel.folderContentFlow.collectAsStateWithLifecycle()
 
     when (state) {
         ListState.LOADING -> {
@@ -310,11 +370,13 @@ private fun FileList(
         }
         ListState.ERROR -> {
             val info = viewModel.listErrorInfo?.message
-            PlaceHolder(PlaceHolderType.Error, "无法打开目录", info)
+            StatePanel(StatePanelType.Error, "无法打开目录", info)
         }
         ListState.SUCCESS -> {
+            val folderContent: List<FileNode> by viewModel.folderContentFlow.collectAsStateWithLifecycle()
+
             if (folderContent.isEmpty()) {
-                PlaceHolder(PlaceHolderType.Info, "目录为空")
+                StatePanel(StatePanelType.Info, "目录为空")
                 return
             }
 
@@ -327,29 +389,15 @@ private fun FileList(
                 FileHeader()
                 HorizontalDivider()
                 LazyColumn(Modifier.weight(1F).fillMaxWidth()) {
-                    items(folderContent) { file ->
+                    items(folderContent, key = { it.path }) { file ->
                         FileListItem(
                             file = file,
                             // 刷新后文件大小等属性可能发生变化，选中状态只关心文件路径是否一致。
                             selected = (file.path == selectedNode?.path),
+                            // 单击动作：选中当前节点
                             onClick = { viewModel.selectNode(file) },
-                            onDoubleClick = {
-                                when (file.getType()) {
-                                    FileNodeType.FILE -> {
-                                        // viewModel.pullFileNode(file)
-                                    }
-
-                                    FileNodeType.DIRECTORY -> {
-                                        viewModel.goToPath(file.path)
-                                    }
-
-                                    FileNodeType.LINK -> {
-                                        // scope.launch { viewModel.openSymbolLink(file) }
-                                    }
-                                    /* 其他类型：不支持任何操作 */
-                                    else -> Unit
-                                }
-                            },
+                            // 双击动作：进入目录或下载文件
+                            onDoubleClick = { viewModel.goToNode(file) },
                             onCreateFolder = { createFolderDialogState = true },
                             onRename = { pendingRenameNode = file },
                             onDelete = { pendingDeleteNode = file }
@@ -772,7 +820,7 @@ private fun FileUploader(
             XOutlinedTextField(
                 value = localPathInput,
                 onValueChange = {
-                    // viewModel.setUploaderLocalPath(it)
+                    viewModel.setUploaderLocalPath(it)
                 },
                 modifier = Modifier.weight(1F)
             )
@@ -796,14 +844,14 @@ private fun FileUploader(
             XOutlinedTextField(
                 value = remotePathInput,
                 onValueChange = {
-                    // viewModel.setUploaderRemotePath(it)
+                    viewModel.setUploaderRemotePath(it)
                 },
                 modifier = Modifier.weight(1F),
             )
             Spacer(Modifier.width(Dimens.Layout.Space))
             XOutlineButton(
                 onClick = {
-                    // viewModel.pushFileByUploader()
+                    viewModel.pushFileByUploader()
                 }
             ) { Text("上传") }
         }
@@ -814,7 +862,7 @@ private fun FileUploader(
         FileSelectWindow(
             title = "选择本地文件",
             onConfirm = { path ->
-                // viewModel.setUploaderLocalPath(path.absolutePath)
+                viewModel.setUploaderLocalPath(path.absolutePath)
             },
             onDismiss = { fileSelectDialogState = false },
         )
@@ -824,7 +872,7 @@ private fun FileUploader(
         DirectorySelectWindow(
             title = "选择本地目录",
             onConfirm = { path ->
-                // viewModel.setUploaderLocalPath(path.absolutePath)
+                viewModel.setUploaderLocalPath(path.absolutePath)
             },
             onDismiss = { directorySelectDialogState = false },
         )

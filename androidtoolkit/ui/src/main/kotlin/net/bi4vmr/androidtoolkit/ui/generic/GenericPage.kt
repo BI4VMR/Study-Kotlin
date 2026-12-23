@@ -79,8 +79,8 @@ private fun DeviceInfoPanel(
     val device = selectedDevice
     // 占位控件：未选中设备
     if (device == null) {
-        PlaceHolder(
-            type = PlaceHolderType.Info,
+        StatePanel(
+            type = StatePanelType.Info,
             info = "请选择设备",
             modifier = modifier
         )
@@ -89,8 +89,8 @@ private fun DeviceInfoPanel(
 
     // 占位控件：设备未就绪
     if (device.getState() != DeviceState.ONLINE) {
-        PlaceHolder(
-            type = PlaceHolderType.Warning,
+        StatePanel(
+            type = StatePanelType.Warning,
             info = "设备未就绪",
             detail = "当前状态：${device.getState().name}",
             modifier = modifier

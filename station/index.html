@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Computational Biology &amp; AI Drug Discovery CRO - CD ComputaBio</title>
+  <meta name="description" content="Accelerate drug discovery with CD ComputaBio's AI-powered computational biology services—from AI-driven target discovery and molecular simulation to validation-ready in silico workflows.">
+  <meta name="theme-color" content="#c86019">
+  <link rel="icon" href="assets/images/favicon.png" type="image/png">
+  <link rel="preload" as="image" href="assets/images/banner-1.webp" fetchpriority="high">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/quicksand-bold.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/opensans.woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/sections.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <script src="js/modal-data.js" defer></script>
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SVG icon sprite -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="13 5 20 12 13 19"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+    <symbol id="i-caret-up" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></symbol>
+    <symbol id="i-facebook" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-linkedin" viewBox="0 0 24 24"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1V21h-4v-5.5c0-1.31-.02-3-1.83-3-1.83 0-2.11 1.43-2.11 2.9V21h-4z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></symbol>
+    <symbol id="i-pill" viewBox="0 0 24 24"><path d="M10.5 20.5l10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z"/><path d="M8.5 8.5l7 7"/></symbol>
+    <symbol id="i-mrna" viewBox="0 0 24 24"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="M17 17c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="M11 7c1.798-1.998 2.518-3.995 2.807-5.993"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></symbol>
+    <symbol id="i-microscope" viewBox="0 0 24 24"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></symbol>
+    <symbol id="i-atom" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5z"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
+  </svg>
+
+  <!-- ============ FIXED HEADER + SECTION TABS ============ -->
+  <header class="site-header" id="siteHeader">
+    <div class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#home" data-scroll="home" aria-label="CD ComputaBio homepage">
+          <img src="assets/images/logo-w.svg" width="446" height="91" alt="CD ComputaBio">
+        </a>
+        <div class="topbar-actions">
+          <a class="topbar-cta" href="#contact" data-scroll="contact">Start a Project</a>
+          <button class="search-toggle" id="searchToggle" type="button" aria-label="Open site search" aria-expanded="false" aria-controls="searchPanel">
+            <svg class="icon icon-search"><use href="#i-search"/></svg>
+            <svg class="icon icon-close"><use href="#i-close"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="search-panel" id="searchPanel" hidden>
+        <form class="search-form" id="searchForm" role="search" autocomplete="off">
+          <label class="sr-only" for="searchInput">Search this page</label>
+          <svg class="icon search-form-icon"><use href="#i-search"/></svg>
+          <input type="search" id="searchInput" placeholder="Search sections, services or topics…" aria-label="Search this page">
+          <button type="submit" class="search-submit">Search</button>
+        </form>
+        <div class="search-results" id="searchResults" role="listbox" aria-label="Search results"></div>
+      </div>
+    </div>
+
+    <div class="tabbar" id="tabbar" aria-label="Section navigation">
+      <div class="tabbar-inner">
+        <button class="tab-arrow tab-arrow--prev" id="tabPrev" type="button" aria-label="Scroll tabs left">
+          <svg class="icon"><use href="#i-chevron-left"/></svg>
+        </button>
+        <nav class="tabs" id="sectionTabs" role="tablist" aria-label="Page sections">
+          <button class="tab is-active" id="tab-home" role="tab" type="button" data-target="home" aria-controls="home" aria-selected="true" tabindex="0">Home</button>
+          <button class="tab" id="tab-about" role="tab" type="button" data-target="about" aria-controls="about" aria-selected="false" tabindex="-1">About</button>
+          <button class="tab" id="tab-scenarios" role="tab" type="button" data-target="scenarios" aria-controls="scenarios" aria-selected="false" tabindex="-1">Scenarios</button>
+          <button class="tab" id="tab-pipeline" role="tab" type="button" data-target="pipeline" aria-controls="pipeline" aria-selected="false" tabindex="-1">Pipeline</button>
+          <button class="tab" id="tab-cases" role="tab" type="button" data-target="cases" aria-controls="cases" aria-selected="false" tabindex="-1">Cases</button>
+          <button class="tab" id="tab-publications" role="tab" type="button" data-target="publications" aria-controls="publications" aria-selected="false" tabindex="-1">Publications</button>
+          <button class="tab" id="tab-spotlights" role="tab" type="button" data-target="spotlights" aria-controls="spotlights" aria-selected="false" tabindex="-1">Spotlights</button>
+          <button class="tab" id="tab-why-us" role="tab" type="button" data-target="why-us" aria-controls="why-us" aria-selected="false" tabindex="-1">Why Us</button>
+          <button class="tab" id="tab-research" role="tab" type="button" data-target="research" aria-controls="research" aria-selected="false" tabindex="-1">Research Areas</button>
+          <button class="tab" id="tab-clients" role="tab" type="button" data-target="clients" aria-controls="clients" aria-selected="false" tabindex="-1">Clients</button>
+          <button class="tab" id="tab-news" role="tab" type="button" data-target="news" aria-controls="news" aria-selected="false" tabindex="-1">News</button>
+          <button class="tab" id="tab-contact" role="tab" type="button" data-target="contact" aria-controls="contact" aria-selected="false" tabindex="-1">Contact</button>
+        </nav>
+        <button class="tab-arrow tab-arrow--next" id="tabNext" type="button" aria-label="Scroll tabs right">
+          <svg class="icon"><use href="#i-chevron-right"/></svg>
+        </button>
+      </div>
+      <div class="tab-progress" id="tabProgress" aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="home" data-section aria-labelledby="heroTitle">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="hero-glow hero-glow--one" aria-hidden="true"></div>
+      <div class="hero-glow hero-glow--two" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <span class="hero-badge hero-anim" style="--delay:.05s"><i></i> AI-to-Experiment Drug Discovery CRO</span>
+        <h1 class="hero-anim" id="heroTitle" style="--delay:.16s">Turn Computational Insight into <br class="hero-br">Preclinical Confidence</h1>
+        <p class="hero-lead hero-anim" style="--delay:.28s">Integrated R&amp;D Solutions CD ComputaBio combines the power of computational modeling with biological validation. We provide seamless, end-to-end support for your pharmaceutical, NHP, or diagnostic innovations—from initial concept to pre-clinical testing.</p>
+        <div class="hero-actions hero-anim" style="--delay:.4s">
+          <a href="#contact" class="btn btn-navy btn-pill" data-scroll="contact">Contact Us</a>
+          <a href="#scenarios" class="btn btn-outline btn-pill" data-scroll="scenarios">Explore Our Services <svg class="icon icon-sm"><use href="#i-arrow-right"/></svg></a>
+        </div>
+        <div class="hero-trust hero-anim" style="--delay:.52s">
+          <div class="hero-trust-item"><strong>10+</strong><span>Years of R&amp;D expertise</span></div>
+          <div class="hero-trust-item"><strong>1,000+</strong><span>Research projects delivered</span></div>
+          <div class="hero-trust-item"><strong>50+</strong><span>Scientific publications</span></div>
+        </div>
+      </div>
+      <div class="hero-scroll" aria-hidden="true"><span>Scroll to explore</span><i></i></div>
+    </section>
+
+    <!-- ============ TICKER ============ -->
+    <div class="ticker" aria-label="Our computational capabilities">
+      <div class="ticker-track">
+        <div class="ticker-group">
+          <span class="ticker-item"><b>#</b> Molecular Docking</span>
+          <span class="ticker-item"><b>#</b> Molecular Dynamics</span>
+          <span class="ticker-item"><b>#</b> Drug Design</span>
+          <span class="ticker-item"><b>#</b> Virtual Screening</span>
+          <span class="ticker-item"><b>#</b> Bioinformatics</span>
+          <span class="ticker-item"><b>#</b> Protein Engineering</span>
+          <span class="ticker-item"><b>#</b> Antibody Discovery</span>
+          <span class="ticker-item"><b>#</b> PROTAC</span>
+          <span class="ticker-item"><b>#</b> ADC Design</span>
+          <span class="ticker-item"><b>#</b> QSAR</span>
+        </div>
+        <div class="ticker-group" aria-hidden="true">
+          <span class="ticker-item"><b>#</b> Molecular Docking</span>
+          <span class="ticker-item"><b>#</b> Molecular Dynamics</span>
+          <span class="ticker-item"><b>#</b> Drug Design</span>
+          <span class="ticker-item"><b>#</b> Virtual Screening</span>
+          <span class="ticker-item"><b>#</b> Bioinformatics</span>
+          <span class="ticker-item"><b>#</b> Protein Engineering</span>
+          <span class="ticker-item"><b>#</b> Antibody Discovery</span>
+          <span class="ticker-item"><b>#</b> PROTAC</span>
+          <span class="ticker-item"><b>#</b> ADC Design</span>
+          <span class="ticker-item"><b>#</b> QSAR</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="section about" id="about" data-section aria-labelledby="aboutTitle">
+      <div class="container">
+        <div class="about-head reveal">
+          <h2 class="title-underline" id="aboutTitle">Dedicated to Computational Biology</h2>
+        </div>
+        <div class="about-grid">
+          <div class="about-copy reveal">
+            <p>CD ComputaBio is a reliable partner for pharmaceutical companies and research institutions worldwide. We leverage the latest High-Performance Computing (HPC) and Artificial Intelligence (AI) to provide comprehensive computational biology services.</p>
+            <ul class="check-list">
+              <li><strong>Expert Team:</strong> Scientists with extensive experience in pharmaceutical R&amp;D and academic research.</li>
+              <li><strong>Advanced Platform:</strong> State-of-the-art hardware and a comprehensive suite of commercial and open-source software.</li>
+              <li><strong>Custom Solutions:</strong> Tailored strategies designed to meet the specific needs of your project.</li>
+            </ul>
+            <button type="button" class="btn btn-navy" data-modal="about">Learn More About Us</button>
+          </div>
+          <div class="about-media reveal" style="--d:.12s">
+            <div class="image-frame">
+              <img src="assets/images/home-1.webp" width="800" height="542" loading="lazy" decoding="async" alt="3D protein structure model showing helices and loops">
+            </div>
+            <div class="about-float about-float--top"><span class="pulse-dot"></span> HPC + AI Platform</div>
+            <div class="about-float about-float--bottom"><strong>End-to-End</strong><span>In silico to in vivo</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Client logo marquee -->
+    <div class="logo-strip" aria-label="Selected clients and research partners">
+      <div class="logo-track" id="logoTrack">
+        <div class="logo-group">
+          <div class="logo-slide"><img src="assets/images/home-20.webp" width="600" height="180" loading="lazy" alt="EyePoint Pharmaceuticals"></div>
+          <div class="logo-slide"><img src="assets/images/home-21.webp" width="600" height="180" loading="lazy" alt="Pohl Boskamp"></div>
+          <div class="logo-slide"><img src="assets/images/home-22.webp" width="600" height="180" loading="lazy" alt="Weizmann Institute of Science"></div>
+          <div class="logo-slide"><img src="assets/images/home-23.webp" width="600" height="180" loading="lazy" alt="Chong Kun Dang Pharm"></div>
+          <div class="logo-slide"><img src="assets/images/home-24.webp" width="600" height="180" loading="lazy" alt="MDI Biological Laboratory"></div>
+          <div class="logo-slide"><img src="assets/images/home-25.webp" width="600" height="180" loading="lazy" alt="The University of Texas MD Anderson Cancer Center"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ APPLICATION SCENARIOS ============ -->
+    <section class="section section--grey" id="scenarios" data-section aria-labelledby="scenariosTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">APPLICATION FIELDS</span>
+          <h2 id="scenariosTitle">Application Scenarios</h2>
+          <p>We leverage high-performance computing and AI to empower researchers across a wide spectrum of drug discovery and molecular engineering disciplines.</p>
+        </div>
+        <div class="scenario-grid">
+          <button type="button" class="angled-card angled-card--pdf reveal" data-modal="resource" data-title="Drug Discovery Case Study" data-desc="Molecular dynamics analysis of glycosylated peptide–BSA interactions. Discover how our integrated computational workflow accelerates lead generation and candidate confidence." style="--d:.02s">
+            <span class="pdf-cover" aria-hidden="true">
+              <img src="assets/images/home-cover-1-1.webp" width="200" height="133" loading="lazy" alt="">
+              <span class="pdf-badge"><svg class="icon"><use href="#i-download"/></svg></span>
+            </span>
+            <span class="icon-box"><svg class="icon"><use href="#i-pill"/></svg></span>
+            <h3>Drug Discovery</h3>
+            <p>Accelerate lead generation through AI-driven virtual screening of billions of compounds and precision molecular docking.</p>
+          </button>
+
+          <div class="angled-card reveal" style="--d:.08s">
+            <span class="icon-box"><svg class="icon"><use href="#i-flask"/></svg></span>
+            <h3>Lead Optimization</h3>
+            <p>Enhance binding affinity and ADMET properties using multi-parameter structural refinement and bioactivity predictions.</p>
+          </div>
+
+          <div class="angled-card reveal" style="--d:.14s">
+            <span class="icon-box"><svg class="icon"><use href="#i-mrna"/></svg></span>
+            <h3>mRNA Therapeutics</h3>
+            <p>Optimize mRNA sequence stability and design lipid nanoparticle (LNP) delivery systems through structural modeling.</p>
+          </div>
+
+          <div class="angled-card reveal" style="--d:.06s">
+            <span class="icon-box"><svg class="icon"><use href="#i-activity"/></svg></span>
+            <h3>Multi-omics Analysis</h3>
+            <p>Integrate genomic, proteomic, and metabolomic data to uncover complex biological mechanisms and disease biomarkers.</p>
+          </div>
+
+          <div class="angled-card reveal" style="--d:.12s">
+            <span class="icon-box"><svg class="icon"><use href="#i-microscope"/></svg></span>
+            <h3>Enzyme Engineering</h3>
+            <p>Redesign catalysts with enhanced activity and thermal stability for pharmaceutical and industrial applications.</p>
+          </div>
+
+          <div class="angled-card reveal" style="--d:.18s">
+            <span class="icon-box"><svg class="icon"><use href="#i-atom"/></svg></span>
+            <h3>Chemical Reaction &amp; Materials</h3>
+            <p>Predict reaction kinetics and functional material properties through advanced quantum mechanics and molecular simulations.</p>
+          </div>
+        </div>
+        <p class="text-center reveal">
+          <a href="#contact" class="btn btn-navy" data-scroll="contact">Plan Your Research</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ PIPELINE ============ -->
+    <section class="section section--warm" id="pipeline" data-section aria-labelledby="pipelineTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">COMPUTATIONAL DRUG DISCOVERY</span>
+          <h2 id="pipelineTitle">From Target Discovery to Candidate Selection</h2>
+          <p>Integrated computational strategies support evidence-based decisions across the drug discovery pipeline.</p>
+        </div>
+        <div class="pipeline-wrap reveal">
+          <div class="pipeline-left">
+            <div class="flow-header">End-to-End Computational Discovery</div>
+            <div class="stage-row" role="list" aria-label="Drug discovery stages">
+              <div class="stage-item" role="listitem">Target Discovery</div>
+              <div class="stage-item" role="listitem">Hit Identification</div>
+              <div class="stage-item" role="listitem">Hit-to-Lead</div>
+              <div class="stage-item" role="listitem">Lead Optimization</div>
+              <div class="stage-item" role="listitem">Candidate Selection</div>
+            </div>
+            <div class="content-grid">
+              <div class="col-cell"><a href="#scenarios" data-scroll="scenarios">Multi-Omics Integration</a></div>
+              <div class="col-cell">Binding-Site Analysis</div>
+              <div class="col-cell">Hit Expansion &amp; QSAR</div>
+              <div class="col-cell">Potency &amp; Selectivity Optimization</div>
+              <div class="col-cell">Developability Assessment</div>
+
+              <div class="col-cell"><a href="#scenarios" data-scroll="scenarios">Target Identification &amp; Validation</a></div>
+              <div class="col-cell"><a href="#scenarios" data-scroll="scenarios">Virtual Screening</a></div>
+              <div class="col-cell">Structure-Activity Analysis</div>
+              <div class="col-cell"><a href="#scenarios" data-scroll="scenarios">ADMET Prediction</a></div>
+              <div class="col-cell"><a href="#scenarios" data-scroll="scenarios">PK/PD &amp; PBPK Modeling</a></div>
+
+              <div class="col-cell">Pathway &amp; Network Analysis</div>
+              <div class="col-cell"><a href="#scenarios" data-scroll="scenarios">Molecular Docking</a></div>
+              <div class="col-cell"><a href="#scenarios" data-scroll="scenarios">Molecular Dynamics</a></div>
+              <div class="col-cell is-empty" aria-hidden="true"></div>
+              <div class="col-cell">Safety Risk Assessment</div>
+
+              <div class="col-cell is-empty" aria-hidden="true"></div>
+              <div class="col-cell"><a href="#scenarios" data-scroll="scenarios">De Novo Hit Generation</a></div>
+              <div class="col-cell">Free-Energy Calculation</div>
+              <div class="col-cell is-empty" aria-hidden="true"></div>
+              <div class="col-cell">Candidate Prioritization</div>
+
+              <div class="col-cell"><a href="#scenarios" data-scroll="scenarios">Protein Structure Modeling</a></div>
+              <div class="col-cell is-empty" aria-hidden="true"></div>
+              <div class="col-cell is-empty" aria-hidden="true"></div>
+              <div class="col-cell is-empty" aria-hidden="true"></div>
+              <div class="col-cell is-empty" aria-hidden="true"></div>
+            </div>
+            <p class="pipeline-hint" aria-hidden="true">Swipe horizontally to explore the full pipeline <svg class="icon"><use href="#i-arrow-right"/></svg></p>
+          </div>
+          <aside class="pipeline-card">
+            <div class="pipeline-visual">
+              <img src="assets/images/home-26.webp" width="600" height="600" loading="lazy" decoding="async" alt="Small molecule binding pose inside an electron density map">
+            </div>
+            <p>Integrated insight for<br>confident candidate decisions</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SUCCESS CASES ============ -->
+    <section class="section cases" id="cases" data-section aria-labelledby="casesTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">R&amp;D INSIGHTS</span>
+          <h2 id="casesTitle">Success Case Studies</h2>
+          <p>Explore how our computational platform solves real-world drug discovery and molecular engineering challenges.</p>
+        </div>
+        <div class="cases-grid">
+          <article class="case-card reveal" style="--d:.05s">
+            <div class="case-img">
+              <img src="assets/images/home-81.webp" width="600" height="400" loading="lazy" decoding="async" alt="Enzyme inhibitor binding site and molecular surface visualization">
+            </div>
+            <div class="case-content">
+              <span class="case-tag">DRUG DISCOVERY</span>
+              <h3>Accelerating Drug Discovery: <em>In Silico</em> Identification and Stability Validation of Enzyme Inhibitors</h3>
+              <p>This study demonstrates a high-efficiency workflow combining virtual screening and MD simulations to identify novel Enzyme inhibitors with superior binding stability. These findings provide a powerful computational framework for the rational design of potent enzyme antagonists, offering promising therapeutic leads for the treatment of Alzheimer's disease and type 2 diabetes.</p>
+              <button type="button" class="case-link" data-modal="case-1">Case details coming soon <svg class="icon"><use href="#i-arrow-right"/></svg></button>
+            </div>
+          </article>
+
+          <article class="case-card reveal" style="--d:.12s">
+            <div class="case-img">
+              <img src="assets/images/home-9.webp" width="600" height="400" loading="lazy" decoding="async" alt="Single-walled carbon nanotube interaction with protein domains and RMSD plot">
+            </div>
+            <div class="case-content">
+              <span class="case-tag">NANOTECHNOLOGY</span>
+              <h3><em>In Silico</em> Study on the Interaction Mechanism of Single-Walled Carbon Nanotubes (SWCNTs) with Biomolecules</h3>
+              <p>We utilized 100ns MD simulations, MM/GBSA calculations, and Residue Interaction Network (RIN) analysis to reveal how SWCNTs embed into specific protein subdomains through strong hydrophobic interactions, significantly perturbing structural stability.</p>
+              <button type="button" class="case-link" data-modal="case-2">Read Case Study <svg class="icon"><use href="#i-arrow-right"/></svg></button>
+            </div>
+          </article>
+        </div>
+        <p class="text-center reveal">
+          <a href="#contact" class="btn btn-navy" data-scroll="contact">Leverage Our Technology</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ PUBLICATIONS ============ -->
+    <section class="section section--grey publications" id="publications" data-section aria-labelledby="pubTitle">
+      <div class="container">
+        <div class="section-head pub-head reveal">
+          <span class="eyebrow">CUSTOMER SUCCESS &amp; PUBLICATIONS</span>
+          <h2 class="pub-title" id="pubTitle">Computational Insight. Published Impact.</h2>
+          <p>Explore customer research and scientific publications connected to CD ComputaBio—from molecular modeling support to citations of our computational resources.</p>
+        </div>
+
+        <div class="pub-grid reveal" id="pubTrack" tabindex="0" role="region" aria-label="Publication carousel">
+          <article class="pub-card">
+            <img class="pub-image" src="assets/images/vegfr-inhibitor-molecular-modeling.webp" width="600" height="400" loading="lazy" decoding="async" alt="Kinase inhibitor binding pocket with molecular docking poses">
+            <div class="pub-body">
+              <span class="pub-tag">CUSTOMER PUBLICATION</span>
+              <p class="pub-area">MOLECULAR DOCKING &amp; DYNAMICS</p>
+              <h3>Modeling Kinase–Inhibitor Interactions</h3>
+              <dl>
+                <div class="pub-oval"><dt>Research question</dt><dd>Explore inhibitor binding to angiogenesis-related receptors.</dd></div>
+                <div class="pub-oval"><dt>Computational approach</dt><dd>Docking, receptor modeling and molecular dynamics analysis.</dd></div>
+                <div class="pub-oval"><dt>Research outcome</dt><dd>Computational insight complemented the study’s experimental assessment.</dd></div>
+              </dl>
+              <div class="pub-evidence">
+                <div class="pub-citation"><b>Evidence:</b> Bakri, S. J., et al. · PLOS ONE · 2024</div>
+                <a class="pub-link" href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0304782" target="_blank" rel="noopener noreferrer">Read Publication</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="pub-card">
+            <img class="pub-image" src="assets/images/sars-cov-2-nsp12-polymerase-variants.webp" width="600" height="400" loading="lazy" decoding="async" alt="Viral polymerase variants structural and dynamic analysis">
+            <div class="pub-body">
+              <span class="pub-tag">PUBLICATION MENTION</span>
+              <p class="pub-area">PROTEIN STRUCTURE &amp; DYNAMICS</p>
+              <h3>Interpreting Viral Polymerase Variants</h3>
+              <dl>
+                <div class="pub-oval"><dt>Research question</dt><dd>Understand how NSP12 substitutions affect polymerase complexes.</dd></div>
+                <div class="pub-oval"><dt>Computational approach</dt><dd>Structural analysis and molecular dynamics in the published study.</dd></div>
+                <div class="pub-oval"><dt>Research outcome</dt><dd>The authors linked variant behavior to altered complex stability.</dd></div>
+              </dl>
+              <div class="pub-evidence">
+                <div class="pub-citation"><b>Evidence:</b> Kim, S.-M., et al. · Cell Reports · 2023</div>
+                <a class="pub-link" href="https://www.cell.com/cell-reports/fulltext/S2211-1247(23)01088-4" target="_blank" rel="noopener noreferrer">Read Publication</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="pub-card">
+            <img class="pub-image" src="assets/images/glycodelin-glycosylation-molecular-dynamics.webp" width="600" height="400" loading="lazy" decoding="async" alt="Principal component analysis plots of glycodelin molecular dynamics">
+            <div class="pub-body">
+              <span class="pub-tag">RESOURCE CITATION</span>
+              <p class="pub-area">MOLECULAR DYNAMICS ANALYSIS</p>
+              <h3>Comparing Glycodelin Structural Stability</h3>
+              <dl>
+                <div class="pub-oval"><dt>Research question</dt><dd>Compare stability and compactness across glycodelin forms.</dd></div>
+                <div class="pub-oval"><dt>Computational approach</dt><dd>Trajectory analysis using RMSD, RMSF, Rg and other measures.</dd></div>
+                <div class="pub-oval"><dt>Research outcome</dt><dd>The study reported greater stability in glycosylated forms.</dd></div>
+              </dl>
+              <div class="pub-evidence">
+                <div class="pub-citation"><b>Evidence:</b> Shoaib, M., et al. · Khyber Medical University Journal · 2025</div>
+                <a class="pub-link" href="https://www.kmuj.kmu.edu.pk/article/view/23776" target="_blank" rel="noopener noreferrer">Read Publication</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="pub-card">
+            <img class="pub-image" src="assets/images/remimazolam-acute-lung-injury-pi3k-akt.webp" width="600" height="400" loading="lazy" decoding="async" alt="Remimazolam acute lung injury pathway graphical abstract">
+            <div class="pub-body">
+              <span class="pub-tag">SCIENTIFIC PUBLICATION</span>
+              <p class="pub-area">DISEASE MECHANISMS</p>
+              <h3>Investigating Remimazolam in Acute Lung Injury</h3>
+              <dl>
+                <div class="pub-oval"><dt>Research question</dt><dd>Investigate cellular apoptosis in acute lung injury.</dd></div>
+                <div class="pub-oval"><dt>Computational approach</dt><dd>See the publication for the complete experimental and computational methods.</dd></div>
+                <div class="pub-oval"><dt>Research outcome</dt><dd>The publication reports inhibition of apoptosis associated with PI3K/AKT activation.</dd></div>
+              </dl>
+              <div class="pub-evidence">
+                <div class="pub-citation"><b>Evidence:</b> Li, R., et al. · International Immunopharmacology · 2025</div>
+                <a class="pub-link" href="https://www.sciencedirect.com/science/article/pii/S1567576924024718" target="_blank" rel="noopener noreferrer">Read Publication</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="pub-card">
+            <img class="pub-image" src="assets/images/neem-phytochemicals-colorectal-cancer.webp" width="600" height="400" loading="lazy" decoding="async" alt="Neem phytochemical network pharmacology illustration">
+            <div class="pub-body">
+              <span class="pub-tag">SCIENTIFIC PUBLICATION</span>
+              <p class="pub-area">NETWORK PHARMACOLOGY &amp; DOCKING</p>
+              <h3>Connecting Neem Phytochemicals to Cancer Targets</h3>
+              <dl>
+                <div class="pub-oval"><dt>Research question</dt><dd>Investigate phytochemical mechanisms in colorectal cancer.</dd></div>
+                <div class="pub-oval"><dt>Computational approach</dt><dd>Network pharmacology, molecular docking and ADMET assessment.</dd></div>
+                <div class="pub-oval"><dt>Research outcome</dt><dd>The study identified candidate target interactions for further investigation.</dd></div>
+              </dl>
+              <div class="pub-evidence">
+                <div class="pub-citation"><b>Evidence:</b> Soofiyan, J. A., et al. · Scientific Reports · 2026</div>
+                <a class="pub-link" href="https://www.nature.com/articles/s41598-026-73201-7" target="_blank" rel="noopener noreferrer">Read Publication</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="pub-card">
+            <img class="pub-image" src="assets/images/quinazoline-sulfamerazine-molecular-docking.webp" width="600" height="400" loading="lazy" decoding="async" alt="Quinazoline sulfamerazine molecular docking visualization">
+            <div class="pub-body">
+              <span class="pub-tag">SCIENTIFIC PUBLICATION</span>
+              <p class="pub-area">STRUCTURE–ACTIVITY RELATIONSHIPS &amp; DOCKING</p>
+              <h3>Examining Quinazoline–Target Interactions</h3>
+              <dl>
+                <div class="pub-oval"><dt>Research question</dt><dd>Investigate candidate 3CLpro, cPLA2 and sPLA2 inhibitors.</dd></div>
+                <div class="pub-oval"><dt>Computational approach</dt><dd>Compound synthesis, activity evaluation and molecular docking.</dd></div>
+                <div class="pub-oval"><dt>Research outcome</dt><dd>The study identified promising compounds for further investigation.</dd></div>
+              </dl>
+              <div class="pub-evidence">
+                <div class="pub-citation"><b>Evidence:</b> Hussein, M. A., et al. · Molecules · 2023</div>
+                <a class="pub-link" href="https://pubmed.ncbi.nlm.nih.gov/37630304/" target="_blank" rel="noopener noreferrer">Read Publication</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="pub-card">
+            <img class="pub-image" src="assets/images/moringa-mage-a-virtual-screening-qsar.webp" width="600" height="400" loading="lazy" decoding="async" alt="Moringa virtual screening and QSAR analysis graphic">
+            <div class="pub-body">
+              <span class="pub-tag">SCIENTIFIC PUBLICATION</span>
+              <p class="pub-area">VIRTUAL SCREENING &amp; QSAR</p>
+              <h3>Screening Moringa Compounds Against MAGE-A</h3>
+              <dl>
+                <div class="pub-oval"><dt>Research question</dt><dd>Explore candidate compounds addressing MAGE-A targets.</dd></div>
+                <div class="pub-oval"><dt>Computational approach</dt><dd>Virtual screening, QSAR and pharmacological property assessment.</dd></div>
+                <div class="pub-oval"><dt>Research outcome</dt><dd>The study nominated a computational lead for further evaluation.</dd></div>
+              </dl>
+              <div class="pub-evidence">
+                <div class="pub-citation"><b>Evidence:</b> Bhat, S. S., et al. · Cancers · 2022</div>
+                <a class="pub-link" href="https://pubmed.ncbi.nlm.nih.gov/36291836/" target="_blank" rel="noopener noreferrer">Read Publication</a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="pub-controls reveal">
+          <button type="button" class="pub-nav" id="pubPrev" aria-label="Previous publications">
+            <svg class="icon"><use href="#i-chevron-left"/></svg> Previous
+          </button>
+          <div class="pub-dots" id="pubDots" aria-label="Publication pages"></div>
+          <span class="pub-page" id="pubPage" aria-live="polite">1 / 3</span>
+          <button type="button" class="pub-nav" id="pubNext" aria-label="Next publications">
+            Next <svg class="icon"><use href="#i-chevron-right"/></svg>
+          </button>
+        </div>
+
+        <details class="pub-all reveal">
+          <summary>Explore All Publications &amp; Scientific Resources</summary>
+          <ul class="pub-list">
+            <li><span>PLOS ONE · 2024</span><a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0304782" target="_blank" rel="noopener noreferrer">Vorolanib, sunitinib, and axitinib: A comparative study of vascular endothelial growth factor receptor inhibitors and their anti-angiogenic effects</a></li>
+            <li><span>International Immunopharmacology · 2025</span><a href="https://www.sciencedirect.com/science/article/pii/S1567576924024718" target="_blank" rel="noopener noreferrer">Remimazolam inhibits apoptosis of endothelial and epithelial cells by activating the PI3K/AKT pathway in acute lung injury</a></li>
+            <li><span>Scientific Reports · 2026</span><a href="https://www.nature.com/articles/s41598-026-73201-7" target="_blank" rel="noopener noreferrer">Profiling essential oils from leaf extract of Azadirachta indica inducing apoptosis in colorectal cancer cells and evaluating systems biology for drug discovery</a></li>
+            <li><span>Cell Reports · 2023</span><a href="https://www.cell.com/cell-reports/fulltext/S2211-1247(23)01088-4" target="_blank" rel="noopener noreferrer">SARS-CoV-2 variants with NSP12 P323L/G671S mutations display enhanced virus replication in ferret upper airways and higher transmissibility</a></li>
+            <li><span>Khyber Medical University Journal · 2025</span><a href="https://www.kmuj.kmu.edu.pk/article/view/23776" target="_blank" rel="noopener noreferrer">Structural dynamics of glycosylated isoforms of Glycodelin: a comparative study through molecular dynamics simulation</a></li>
+            <li><span>Molecules · 2023</span><a href="https://pubmed.ncbi.nlm.nih.gov/37630304/" target="_blank" rel="noopener noreferrer">Structure Activity Relationship and Molecular Docking of Some Quinazolines Bearing Sulfamerazine Moiety as New 3CLpro, cPLA2, sPLA2 Inhibitors</a></li>
+            <li><span>Cancers · 2022</span><a href="https://pubmed.ncbi.nlm.nih.gov/36291836/" target="_blank" rel="noopener noreferrer">Virtual Screening and Quantitative Structure-Activity Relationship of Moringa oleifera with Melanoma Antigen A (MAGE-A) Genes against the Therapeutics of Non-Small Cell Lung Cancers (NSCLCs)</a></li>
+          </ul>
+        </details>
+
+        <div class="pub-cta reveal">
+          <p>Bring computational clarity to your next research question.</p>
+          <a href="#contact" class="btn btn-orange" data-scroll="contact">Discuss Your Project</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SPOTLIGHTS ============ -->
+    <section class="section section--warm spotlights" id="spotlights" data-section aria-labelledby="spotTitle">
+      <div class="container">
+        <div class="spot-head reveal">
+          <div>
+            <h2 class="title-underline spot-title" id="spotTitle">Spotlights</h2>
+          </div>
+          <div class="spot-controls">
+            <button type="button" class="round-btn" id="spotPrev" aria-label="Previous spotlights"><svg class="icon"><use href="#i-chevron-left"/></svg></button>
+            <button type="button" class="round-btn" id="spotNext" aria-label="Next spotlights"><svg class="icon"><use href="#i-chevron-right"/></svg></button>
+          </div>
+        </div>
+
+        <div class="spot-viewport reveal" id="spotViewport" tabindex="0" role="region" aria-label="Spotlight brochures carousel">
+          <div class="spot-track" id="spotTrack">
+            <article class="spot-card">
+              <h3 class="spot-card-head">Antibody Drug Design</h3>
+              <div class="spot-img"><img src="assets/images/home-10.webp" width="600" height="400" loading="lazy" decoding="async" alt="Antibody drug design illustration"></div>
+              <div class="spot-body">
+                <p>Advanced computational engineering to improve antibody affinity, stability, and therapeutic specificity.</p>
+                <button type="button" class="spot-btn" data-modal="brochure" data-title="Antibody Drug Design"><svg class="icon"><use href="#i-download"/></svg> Download Our Brochure</button>
+              </div>
+            </article>
+
+            <article class="spot-card">
+              <h3 class="spot-card-head">Network Pharmacology Analysis</h3>
+              <div class="spot-img"><img src="assets/images/home-11.webp" width="600" height="400" loading="lazy" decoding="async" alt="Network pharmacology protein interaction illustration"></div>
+              <div class="spot-body">
+                <p>Deciphering complex drug-target-disease networks to uncover multi-target mechanisms and synergistic effects.</p>
+                <button type="button" class="spot-btn" data-modal="brochure" data-title="Network Pharmacology Analysis"><svg class="icon"><use href="#i-download"/></svg> Download Our Brochure</button>
+              </div>
+            </article>
+
+            <article class="spot-card">
+              <h3 class="spot-card-head">Peptide Design</h3>
+              <div class="spot-img"><img src="assets/images/home-12.webp" width="600" height="400" loading="lazy" decoding="async" alt="Peptide design and computational chemistry visualization"></div>
+              <div class="spot-body">
+                <p>Rational design and optimization of therapeutic peptides with enhanced metabolic stability and binding potency.</p>
+                <button type="button" class="spot-btn" data-modal="brochure" data-title="Peptide Design"><svg class="icon"><use href="#i-download"/></svg> Download Our Brochure</button>
+              </div>
+            </article>
+
+            <article class="spot-card">
+              <h3 class="spot-card-head">ADMET Prediction</h3>
+              <div class="spot-img"><img src="assets/images/home-13.webp" width="600" height="400" loading="lazy" decoding="async" alt="Small molecule in a protein binding pocket for ADMET prediction"></div>
+              <div class="spot-body">
+                <p>In silico assessment of Absorption, Distribution, Metabolism, Excretion, and Toxicity to de-risk drug development.</p>
+                <button type="button" class="spot-btn" data-modal="brochure" data-title="ADMET Prediction"><svg class="icon"><use href="#i-download"/></svg> Download Our Brochure</button>
+              </div>
+            </article>
+
+            <article class="spot-card">
+              <h3 class="spot-card-head">DFT Calculations</h3>
+              <div class="spot-img"><img src="assets/images/home-14.webp" width="600" height="400" loading="lazy" decoding="async" alt="Density functional theory molecular orbital visualization"></div>
+              <div class="spot-body">
+                <p>Applying Density Functional Theory to explore chemical bonding, electronic structures, and material properties.</p>
+                <button type="button" class="spot-btn" data-modal="brochure" data-title="DFT Calculations"><svg class="icon"><use href="#i-download"/></svg> Download Our Brochure</button>
+              </div>
+            </article>
+
+            <article class="spot-card">
+              <h3 class="spot-card-head">Protein Interaction Prediction</h3>
+              <div class="spot-img"><img src="assets/images/home-15.webp" width="600" height="400" loading="lazy" decoding="async" alt="Protein-protein interaction surface model"></div>
+              <div class="spot-body">
+                <p>Characterizing protein-protein and protein-ligand interfaces to understand fundamental biological pathways.</p>
+                <button type="button" class="spot-btn" data-modal="brochure" data-title="Protein Interaction Prediction"><svg class="icon"><use href="#i-download"/></svg> Download Our Brochure</button>
+              </div>
+            </article>
+
+            <article class="spot-card">
+              <h3 class="spot-card-head">Protein Structure Prediction</h3>
+              <div class="spot-img"><img src="assets/images/home-16.webp" width="600" height="400" loading="lazy" decoding="async" alt="Predicted protein structure ribbon model"></div>
+              <div class="spot-body">
+                <p>High-precision modeling of 3D protein structures using homology modeling and advanced folding algorithms.</p>
+                <button type="button" class="spot-btn" data-modal="brochure" data-title="Protein Structure Prediction"><svg class="icon"><use href="#i-download"/></svg> Download Our Brochure</button>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <p class="text-center reveal">
+          <a href="#contact" class="btn btn-navy" data-scroll="contact">Speak to an Expert</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ WHY CHOOSE US ============ -->
+    <section class="section why" id="why-us" data-section aria-labelledby="whyTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2 id="whyTitle">Why Choose CD ComputaBio?</h2>
+          <p>Bridging the gap between computation and clinical success with precision, efficiency, and scientific excellence.</p>
+        </div>
+        <div class="why-grid">
+          <article class="why-card reveal" style="--d:.04s">
+            <div class="why-inner">
+              <span class="why-blob" aria-hidden="true"></span>
+              <span class="why-icon"><svg class="icon"><use href="#i-flask"/></svg></span>
+              <h3>Interdisciplinary Expertise</h3>
+              <p>Our team integrates Ph.D. scientists across chemistry, biology, and computer science. We don't just run software; we provide biological insights and interpret data to drive your drug discovery forward.</p>
+            </div>
+          </article>
+          <article class="why-card reveal" style="--d:.1s">
+            <div class="why-inner">
+              <span class="why-blob" aria-hidden="true"></span>
+              <span class="why-icon"><svg class="icon"><use href="#i-cpu"/></svg></span>
+              <h3>High-Performance Infrastructure</h3>
+              <p>Backed by extensive GPU/CPU clusters and industry-standard algorithms, we accelerate complex simulations and handle massive datasets to meet the most demanding R&amp;D timelines.</p>
+            </div>
+          </article>
+          <article class="why-card reveal" style="--d:.06s">
+            <div class="why-inner">
+              <span class="why-blob" aria-hidden="true"></span>
+              <span class="why-icon"><svg class="icon"><use href="#i-shield"/></svg></span>
+              <h3>Data Security &amp; Confidentiality</h3>
+              <p>We adhere to strict IP protection protocols and encrypted data transfer standards. Your proprietary information and research data are handled with the highest level of confidentiality.</p>
+            </div>
+          </article>
+          <article class="why-card reveal" style="--d:.12s">
+            <div class="why-inner">
+              <span class="why-blob" aria-hidden="true"></span>
+              <span class="why-icon"><svg class="icon"><use href="#i-wallet"/></svg></span>
+              <h3>Scalable &amp; Cost-Effective</h3>
+              <p>From academic studies to industrial pipelines, we offer flexible service models designed to maximize your budget, providing premium computational solutions at competitive rates.</p>
+            </div>
+          </article>
+        </div>
+        <p class="text-center reveal">
+          <a href="#contact" class="btn btn-navy" data-scroll="contact">Start Your Project Plan</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ RESEARCH AREAS ============ -->
+    <section class="section research" id="research" data-section aria-labelledby="researchTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2 id="researchTitle">Supported Research Areas</h2>
+          <p>We provide computational solutions for a wide range of therapeutic areas and biological fields.</p>
+        </div>
+        <div class="pill-wrap" id="pillWrap">
+          <span class="pill" style="--i:0">Oncology</span>
+          <span class="pill" style="--i:1">Immunology</span>
+          <span class="pill" style="--i:2">Neurology</span>
+          <span class="pill" style="--i:3">Infectious Diseases</span>
+          <span class="pill" style="--i:4">Cardiovascular Diseases</span>
+          <span class="pill" style="--i:5">Metabolic Disorders</span>
+          <span class="pill" style="--i:6">Rare Diseases</span>
+          <span class="pill" style="--i:7">Epigenetics</span>
+          <span class="pill" style="--i:8">Autoimmune Diseases</span>
+          <span class="pill" style="--i:9">Respiratory Diseases</span>
+          <span class="pill" style="--i:10">Gastroenterology</span>
+          <span class="pill" style="--i:11">Hematology</span>
+          <span class="pill" style="--i:12">Ophthalmology</span>
+          <span class="pill" style="--i:13">Dermatology</span>
+          <span class="pill" style="--i:14">Inflammation</span>
+          <span class="pill" style="--i:15">Fibrosis</span>
+          <span class="pill" style="--i:16">Gene Therapy</span>
+          <span class="pill" style="--i:17">RNA Therapeutics</span>
+          <span class="pill" style="--i:18">Regenerative Medicine</span>
+          <span class="pill" style="--i:19">Aging &amp; Longevity</span>
+          <span class="pill" style="--i:20">Pain Management</span>
+          <span class="pill" style="--i:21">Vaccine Development</span>
+          <span class="pill" style="--i:22">Synthetic Biology</span>
+          <span class="pill" style="--i:23">Stem Cell Research</span>
+          <span class="pill" style="--i:24">Microbiology</span>
+          <span class="pill" style="--i:25">Nanomedicine</span>
+          <span class="pill" style="--i:26">Systems Biology</span>
+          <span class="pill" style="--i:27">Biophysics</span>
+          <span class="pill" style="--i:28">Materials Science</span>
+          <span class="pill" style="--i:29">Chemistry</span>
+        </div>
+        <p class="text-center reveal">
+          <a href="#contact" class="btn btn-navy" data-scroll="contact">Get a Timeline &amp; Quote</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ CLIENTS ============ -->
+    <section class="section clients" id="clients" data-section aria-labelledby="clientsTitle">
+      <div class="clients-bg" aria-hidden="true"></div>
+      <div class="container">
+        <div class="section-head reveal">
+          <h2 id="clientsTitle">Voices of Our Clients</h2>
+          <p>Trusted by leading pharmaceutical companies and research institutions worldwide.</p>
+        </div>
+        <div class="reviews-grid">
+          <div class="testimonial reveal" style="--d:.04s">
+            <div class="review-bubble">
+              <p>“CD ComputaBio's molecular docking services provided us with critical insights that accelerated our drug discovery timeline significantly. Their team's expertise in interpreting the data was invaluable.”</p>
+            </div>
+            <div class="review-author">
+              <span class="avatar"><svg class="icon"><use href="#i-user"/></svg></span>
+              <h3>Dr. Sarah Mitchell</h3>
+              <span class="role">Senior Scientist</span>
+            </div>
+          </div>
+          <div class="testimonial reveal" style="--d:.1s">
+            <div class="review-bubble">
+              <p>“The accuracy of their molecular dynamics simulations is impressive. They delivered the results ahead of schedule, allowing us to proceed with our experimental validation much sooner than expected.”</p>
+            </div>
+            <div class="review-author">
+              <span class="avatar"><svg class="icon"><use href="#i-user"/></svg></span>
+              <h3>Prof. James Chen</h3>
+              <span class="role">Dept. of Chemistry</span>
+            </div>
+          </div>
+          <div class="testimonial reveal" style="--d:.16s">
+            <div class="review-bubble">
+              <p>“Professional, reliable, and highly knowledgeable. I highly recommend CD ComputaBio for anyone needing high-quality computational biology services.”</p>
+            </div>
+            <div class="review-author">
+              <span class="avatar"><svg class="icon"><use href="#i-user"/></svg></span>
+              <h3>Emily Thorne</h3>
+              <span class="role">Project Lead</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ NEWS ============ -->
+    <section class="section section--grey news" id="news" data-section aria-labelledby="newsTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2 id="newsTitle">News and Events</h2>
+          <p>Explore latest news &amp; updates.</p>
+        </div>
+        <div class="news-grid">
+          <article class="news-card reveal" style="--d:.04s">
+            <button type="button" class="news-link" data-modal="news-1">
+              <span class="news-date">September 5, 2025</span>
+              <span class="news-title">CD ComputaBio and AtomBeat Announce Strategic Partnership to Revolutionize Virtual Drug Design and Peptide Discovery</span>
+              <span class="news-more">Read News Update <span class="news-arrow"><svg class="icon"><use href="#i-arrow-up-right"/></svg></span></span>
+            </button>
+          </article>
+          <article class="news-card reveal" style="--d:.1s">
+            <button type="button" class="news-link" data-modal="news-2">
+              <span class="news-date">October 3, 2025</span>
+              <span class="news-title">CD ComputaBio and Insilicom Forge Strategic Alliance to Advance Preclinical Drug Development through Knowledge-Graph AI</span>
+              <span class="news-more">Read News Update <span class="news-arrow"><svg class="icon"><use href="#i-arrow-up-right"/></svg></span></span>
+            </button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CONTACT ============ -->
+    <section class="section contact" id="contact" data-section aria-labelledby="contactTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2 id="contactTitle">Send Us A Message</h2>
+          <p>Ready to start your project? Fill out the form below, and we will get back to you shortly.</p>
+        </div>
+        <div class="inquiry-card reveal">
+          <div class="inquiry-grid">
+            <div class="inquiry-form-wrap">
+              <form id="inquiryForm" class="inquiry-form" novalidate>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="fullname"><span class="req">*</span> Name:</label>
+                    <input type="text" id="fullname" name="fullname" placeholder="Name" autocomplete="name" required aria-describedby="err-fullname">
+                    <span class="field-error" id="err-fullname" role="alert"></span>
+                  </div>
+                  <div class="field">
+                    <label for="phone">Phone:</label>
+                    <input type="tel" id="phone" name="phone" placeholder="Phone" autocomplete="tel" aria-describedby="err-phone">
+                    <span class="field-error" id="err-phone" role="alert"></span>
+                  </div>
+                  <div class="field">
+                    <label for="email"><span class="req">*</span> Email:</label>
+                    <input type="email" id="email" name="email" placeholder="Email" autocomplete="email" required aria-describedby="err-email">
+                    <span class="field-error" id="err-email" role="alert"></span>
+                  </div>
+                  <div class="field">
+                    <label for="services"><span class="req">*</span> Services of Interest:</label>
+                    <input type="text" id="services" name="services" placeholder="Services of Interest" required aria-describedby="err-services">
+                    <span class="field-error" id="err-services" role="alert"></span>
+                  </div>
+                  <div class="field field--full">
+                    <label for="org"><span class="req">*</span> Organization/Company:</label>
+                    <input type="text" id="org" name="org" placeholder="Organization/Company" autocomplete="organization" required aria-describedby="err-org">
+                    <span class="field-error" id="err-org" role="alert"></span>
+                  </div>
+                  <div class="field field--full">
+                    <label for="description">Project Description:</label>
+                    <textarea id="description" name="description" rows="5" placeholder="Project Description"></textarea>
+                  </div>
+                  <div class="field field--full field--submit">
+                    <button type="submit" class="btn btn-navy submit-btn">Submit</button>
+                  </div>
+                </div>
+              </form>
+
+              <div class="form-success" id="formSuccess" hidden>
+                <span class="success-icon"><svg class="icon"><use href="#i-check"/></svg></span>
+                <h3>Message sent successfully!</h3>
+                <p>Thank you for reaching out. Our scientific team will review your project and get back to you within one business day.</p>
+                <button type="button" class="btn btn-navy" id="sendAnother">Send Another Message</button>
+              </div>
+            </div>
+
+            <div class="inquiry-resources">
+              <button type="button" class="resource-card" data-modal="resource" data-title="Project Feasibility Assessment" data-desc="A complimentary review framework to help you scope computational work, define milestones, and evaluate feasibility before you commit budget.">
+                <span class="resource-cover">
+                  <img src="assets/images/form-pdf-cover-1.webp" width="400" height="267" loading="lazy" decoding="async" alt="Project Feasibility Assessment report cover">
+                  <span class="resource-dl"><svg class="icon"><use href="#i-download"/></svg></span>
+                </span>
+                <span class="resource-meta">
+                  <span class="pdf-badge">Free</span>
+                  <span class="resource-title">Project Feasibility Assessment</span>
+                </span>
+              </button>
+
+              <button type="button" class="resource-card" data-modal="resource" data-title="Project Sample" data-desc="See a representative molecular dynamics project sample, including workflow setup, trajectory analysis, and the structure of our final scientific report.">
+                <span class="resource-cover">
+                  <img src="assets/images/form-pdf-cover-2.webp" width="400" height="267" loading="lazy" decoding="async" alt="Project Sample report cover">
+                  <span class="resource-dl"><svg class="icon"><use href="#i-download"/></svg></span>
+                </span>
+                <span class="resource-meta">
+                  <span class="pdf-badge">Free</span>
+                  <span class="resource-title">Project Sample</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer">
+    <div class="container footer-top">
+      <div class="footer-brand-row">
+        <a href="#home" class="footer-logo" data-scroll="home" aria-label="CD ComputaBio homepage">
+          <img src="assets/images/logo.svg" width="446" height="91" loading="lazy" alt="CD ComputaBio">
+        </a>
+        <div class="footer-contact">
+          <a class="contact-box contact-box--phone" href="tel:+16316336938">
+            <span class="contact-icon"><svg class="icon"><use href="#i-phone"/></svg></span>
+            <span class="contact-text"><strong>Give us a free call</strong><span>1-631-633-6938</span></span>
+          </a>
+          <a class="contact-box contact-box--email" href="mailto:info@computabio.com">
+            <span class="contact-icon"><svg class="icon"><use href="#i-mail"/></svg></span>
+            <span class="contact-text"><strong>Send us an email</strong><span>info@computabio.com</span></span>
+          </a>
+        </div>
+      </div>
+
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <div class="footer-col">
+          <h3>Menu Links</h3>
+          <ul>
+            <li><a href="#home" data-scroll="home">Home</a></li>
+            <li><a href="#about" data-scroll="about">About Us</a></li>
+            <li><a href="#scenarios" data-scroll="scenarios">Application Scenarios</a></li>
+            <li><a href="#pipeline" data-scroll="pipeline">Discovery Pipeline</a></li>
+            <li><a href="#publications" data-scroll="publications">Publications</a></li>
+            <li><a href="#spotlights" data-scroll="spotlights">Spotlights</a></li>
+            <li><a href="#contact" data-scroll="contact">Contact Us</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Our Services</h3>
+          <ul>
+            <li><a href="#scenarios" data-scroll="scenarios">Protein Structure Modeling Service</a></li>
+            <li><a href="#scenarios" data-scroll="scenarios">Protein Sequence Analysis Service</a></li>
+            <li><a href="#scenarios" data-scroll="scenarios">Drug Design Services</a></li>
+            <li><a href="#pipeline" data-scroll="pipeline">Quantum Chemistry Service</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Our Services</h3>
+          <ul>
+            <li><a href="#pipeline" data-scroll="pipeline"><em>In Silico</em> Protein-Protein Interactions Prediction Service</a></li>
+            <li><a href="#scenarios" data-scroll="scenarios">Molecular Docking Service</a></li>
+            <li><a href="#publications" data-scroll="publications">Bioinformatics Services</a></li>
+            <li><a href="#research" data-scroll="research">Disease Research Services</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Our Solutions</h3>
+          <ul>
+            <li><a href="#scenarios" data-scroll="scenarios">Antibody Drug Discovery Service</a></li>
+            <li><a href="#scenarios" data-scroll="scenarios">Drug Design Service</a></li>
+            <li><a href="#pipeline" data-scroll="pipeline">Virtual Screening Service</a></li>
+            <li><a href="#spotlights" data-scroll="spotlights">ADMET Prediction</a></li>
+          </ul>
+        </div>
+      </nav>
+    </div>
+
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner">
+        <p>Copyright © <span id="year">2026</span> CD ComputaBio. All Rights Reserved.</p>
+        <ul class="socials" aria-label="Social media">
+          <li><a href="https://www.facebook.com/computabio" target="_blank" rel="noopener noreferrer" aria-label="CD ComputaBio on Facebook"><svg class="icon"><use href="#i-facebook"/></svg></a></li>
+          <li><a href="https://x.com/computabio" target="_blank" rel="noopener noreferrer" aria-label="CD ComputaBio on X"><svg class="icon"><use href="#i-x"/></svg></a></li>
+          <li><a href="https://www.linkedin.com/company/cd-computabio/" target="_blank" rel="noopener noreferrer" aria-label="CD ComputaBio on LinkedIn"><svg class="icon"><use href="#i-linkedin"/></svg></a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating quick inquiry -->
+  <aside class="quick-quote" id="quickQuote" aria-label="Quick inquiry">
+    <button type="button" class="quote-close" id="quoteClose" aria-label="Close quick inquiry"><svg class="icon"><use href="#i-close"/></svg></button>
+    <div class="quote-left">Need help getting the data you need?</div>
+    <div class="quote-right">
+      <p>Talk to our technical team about your project!</p>
+      <a href="#contact" class="quote-btn" data-scroll="contact">I Want To Talk</a>
+    </div>
+  </aside>
+  <button type="button" class="quote-fab" id="quoteFab" aria-label="Open quick inquiry"><svg class="icon"><use href="#i-chat"/></svg></button>
+
+  <!-- Back to top -->
+  <button type="button" class="backtop" id="backTop" aria-label="Back to top">
+    <svg class="icon"><use href="#i-caret-up"/></svg>
+    <span>Top</span>
+  </button>
+
+  <!-- Modal -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-backdrop" data-modal-close></div>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+      <button type="button" class="modal-close" data-modal-close aria-label="Close dialog"><svg class="icon"><use href="#i-close"/></svg></button>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+</body>
+</html>

@@ -18,25 +18,25 @@ import net.bi4vmr.androidtoolkit.res.Dimens
 import net.bi4vmr.androidtoolkit.res.icon.Icons
 
 /**
- * 组件：通用占位符。
+ * 组件：状态面板。
  */
 @Composable
-fun PlaceHolder(
-    type: PlaceHolderType,
+fun StatePanel(
+    type: StatePanelType,
     info: String,
     detail: String? = null,
     modifier: Modifier = Modifier,
     extras: @Composable BoxScope.() -> Unit = {}
 ) {
     val icon = when (type) {
-        PlaceHolderType.Info -> Icons.Info
-        PlaceHolderType.Warning -> Icons.Warning
-        PlaceHolderType.Error -> Icons.Error
+        StatePanelType.Info -> Icons.Info
+        StatePanelType.Warning -> Icons.Warning
+        StatePanelType.Error -> Icons.Error
     }
     val color = when (type) {
-        PlaceHolderType.Info -> MaterialTheme.colorScheme.onSurfaceVariant
-        PlaceHolderType.Warning -> Color.Yellow
-        PlaceHolderType.Error -> MaterialTheme.colorScheme.onError
+        StatePanelType.Info -> MaterialTheme.colorScheme.onSurfaceVariant
+        StatePanelType.Warning -> Color.Yellow
+        StatePanelType.Error -> MaterialTheme.colorScheme.onError
     }
 
     Column(
@@ -66,6 +66,9 @@ fun PlaceHolder(
 }
 
 
-enum class PlaceHolderType {
+/**
+ * 状态面板类型。
+ */
+enum class StatePanelType {
     Info, Warning, Error;
 }

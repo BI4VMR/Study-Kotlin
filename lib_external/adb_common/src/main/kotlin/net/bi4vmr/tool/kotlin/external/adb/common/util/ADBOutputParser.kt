@@ -2,7 +2,13 @@ package net.bi4vmr.tool.kotlin.external.adb.common.util
 
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 
 /**
  * ADB 输出解析器。
@@ -176,7 +182,7 @@ object ADBOutputParser {
      *
      * 固定 10 个字符，部分实现可能追加 `+`（ACL）、`.`（SELinux）或 `@`（扩展属性）后缀。
      */
-    private val listFilePermissionsRegex = """^[dlcbsp-][rwxsStT-]{9}[.+@]?$""".toRegex()
+    private val listFilePermissionsRegex = """^[-dlcbsp][rwxsStT-]{9}[.+@]?$""".toRegex()
 
     /**
      * `ls -l` 命令输出中软链接名称与目标路径的分隔符。
@@ -828,6 +834,8 @@ object ADBOutputParser {
     /**
      * 解析 `ls -al` 命令输出。
      *
+     * TODO Android 设备一般支持 `-ll` 选项将时间显示为完整格式，若不支持则尝试使用 ISO 标准格式解析时间。
+     *
      * 命令输出示例：
      *
      * ```text
@@ -838,6 +846,8 @@ object ADBOutputParser {
      * drwxr-xr-x  2 root root 4096 2025-12-09 16:50 acct
      * lrwxrwxrwx  1 root root   11 2025-12-09 16:50 bin -> /system/bin
      * -rw-r--r--  1 root root   12 2025-12-09 16:50 my file.txt
+     * crw-r-----  1 root root  485,   0 1970-01-01 00:00:00.000000000 +0800 /dev/urandom
+     * brw-rw----  1 root root    8,   0 1970-01-01 00:00:00.000000000 +0800 /dev/sda
      * ```
      *
      * @param[input] 命令输出内容。
@@ -880,8 +890,7 @@ object ADBOutputParser {
                 ""
             }
 
-            // 过滤当前目录与上级目录的别名。
-            if (name.isEmpty() || name == "." || name == "..") return@forEach
+            if (name.isEmpty()) return@forEach
 
             results.add(
                 FileNode(

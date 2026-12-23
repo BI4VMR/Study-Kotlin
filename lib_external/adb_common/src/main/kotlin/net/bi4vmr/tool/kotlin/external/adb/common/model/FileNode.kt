@@ -66,7 +66,15 @@ data class FileNode(
      * 仅在类型为 [FileNodeType.LINK] 时有效，若解析失败或不是链接则为空字符串。
      */
     @get:JvmName("getLinkTarget")
-    val linkTarget: String = ""
+    val linkTarget: String = "",
+
+    /**
+     * 所属设备的序列号。
+     *
+     * 创建实例时由工具内部完成填写，外部读取时必然为有效值。
+     */
+    @get:JvmName("getSN")
+    val sn: String = ""
 ) {
 
     /**
