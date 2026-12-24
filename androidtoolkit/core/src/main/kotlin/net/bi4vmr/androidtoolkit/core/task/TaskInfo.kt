@@ -46,6 +46,7 @@ sealed interface TaskInfo {
      * 不同类型任务可以显示各自的进度提示，例如：`已完成 1/10`、`已下载 100 MB` 等。
      */
     val progressHint: StateFlow<String>
+        get() = MutableStateFlow("")
 
     /**
      * 进度提示（辅助）。
@@ -59,6 +60,7 @@ sealed interface TaskInfo {
      * 错误提示。
      */
     val errorHint: StateFlow<String>
+        get() = MutableStateFlow("")
 
 
     /**

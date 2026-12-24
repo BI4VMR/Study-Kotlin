@@ -75,6 +75,7 @@ import net.bi4vmr.androidtoolkit.ui.component.FileSelectWindow
 import net.bi4vmr.androidtoolkit.ui.component.StatePanel
 import net.bi4vmr.androidtoolkit.ui.component.StatePanelType
 import net.bi4vmr.tool.kotlin.common.format.data.DataSizeUtil
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.FileNodeType
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
 import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
@@ -90,35 +91,77 @@ import kotlin.math.roundToInt
 fun FilesPage() {
     val globalStateManager: GlobalStateManager = LocalGlobalStateManager.current
     val logicManager: LogicManager = globalStateManager.logicManager
-
     val viewModel: FilesPageViewModel = viewModel { FilesPageViewModel(globalStateManager) }
 
     val selectedDevice: ADBDevice? by logicManager.selectedDeviceFlow.collectAsStateWithLifecycle()
+    var selectedToolbar: ToolbarTab? by remember { mutableStateOf(null) }
 
-
+    /* 根容器 */
     Column(modifier = Modifier.fillMaxWidth()) {
         val device = selectedDevice
-        // 占位控件：未选中设备
         if (device == null) {
+            /* 状态面板：未选中设备 */
             StatePanel(
                 type = StatePanelType.Info,
-                info = "请选择设备"
+                info = "请选择设备",
+                modifier = Modifier
+                    .weight(1F)
+                    .fillMaxWidth()
             )
-            return@Column
-        }
+        } else if (device.getState() != DeviceState.ONLINE) {
+            /* 状态面板：设备未就绪 */
+            StatePanel(
+                type = StatePanelType.Warning,
+                info = "设备未就绪",
+                detail = "当前状态：${device.getState().name}",
+                modifier = Modifier
+                    .weight(1F)
+                    .fillMaxWidth()
+            )
+        } else {
+            /* 设备就绪：显示页面内容 */
+            // 导航栏
+            NavigationBar(viewModel)
 
-        // 导航栏
-        NavigationBar(viewModel)
+            HorizontalDivider()
+
+            // 文件列表
+            FileList(
+                viewModel = viewModel,
+                modifier = Modifier
+                    .weight(1F)
+                    .fillMaxWidth()
+            )
+        }
 
         HorizontalDivider()
 
-        // 文件列表
-        FileList(
-            viewModel = viewModel,
-            modifier = Modifier
-                .weight(1F)
-                .fillMaxWidth()
-        )
+        // 底部工具面板
+        when (selectedToolbar) {
+            ToolbarTab.UPLOAD -> FileUploader(viewModel)
+            else -> Unit
+        }
+
+        Row {
+            XOutlineButton(
+                onClick = { }
+            ) {
+                Text("设备选择器")
+            }
+
+            XOutlineButton(
+                onClick = {
+                    selectedToolbar = if (selectedToolbar == ToolbarTab.UPLOAD) {
+                        // 当前已经打开该面板，再次点击 Tab 将其关闭。
+                        null
+                    } else {
+                        ToolbarTab.UPLOAD
+                    }
+                }
+            ) {
+                Text("文件上传工具")
+            }
+        }
     }
 
 
@@ -404,30 +447,6 @@ private fun FileList(
                         )
                     }
                 }
-
-                HorizontalDivider()
-
-
-                /* 底部工具面板 */
-                var uploaderShow by remember { mutableStateOf(false) }
-
-                if (uploaderShow) {
-                    FileUploader(viewModel)
-                }
-
-                Row {
-                    XOutlineButton(
-                        onClick = { }
-                    ) {
-                        Text("设备选择器")
-                    }
-
-                    XOutlineButton(
-                        onClick = { uploaderShow = !uploaderShow }
-                    ) {
-                        Text("文件上传工具")
-                    }
-                }
             }
 
             if (createFolderDialogState) {
@@ -618,11 +637,11 @@ private fun FileListItem(
 
     Box {
         // 零尺寸锚点，放在鼠标点击处，菜单将紧贴该点弹出。
-        Box(
-            Modifier
-                .offset { IntOffset(menuPosition.x.roundToInt(), menuPosition.y.roundToInt()) }
-                .size(0.dp)
-        ) {
+        // Box(
+        //     Modifier
+        //         .offset { IntOffset(menuPosition.x.roundToInt(), menuPosition.y.roundToInt()) }
+        //         .size(0.dp)
+        // ) {
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false }
@@ -734,7 +753,7 @@ private fun FileListItem(
                     }
                 )
             }
-        }
+        // }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,

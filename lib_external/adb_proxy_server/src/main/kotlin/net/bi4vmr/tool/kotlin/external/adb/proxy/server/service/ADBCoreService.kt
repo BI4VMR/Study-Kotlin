@@ -2,10 +2,12 @@ package net.bi4vmr.tool.kotlin.external.adb.proxy.server.service
 
 import net.bi4vmr.tool.java.common.base.file.FilePathUtil
 import net.bi4vmr.tool.java.common.base.general.TextUtil
+import net.bi4vmr.tool.java.common.base.system.CLIResult
 import net.bi4vmr.tool.java.common.base.system.CLIUtil
 import net.bi4vmr.tool.kotlin.external.adb.ADBController
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ADBErrors
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil
 import net.bi4vmr.tool.kotlin.external.adb.ktx.ADBObserver
 import net.bi4vmr.tool.kotlin.external.adb.model.LocalDevice
@@ -81,8 +83,11 @@ class ADBCoreService(
     fun runForStatus(sn: String, command: String): Int =
         ADBCLIUtil.runForStatus(sn, command)
 
-    fun runForLines(sn: String, command: String): List<String> =
-        ADBCLIUtil.runForLines(sn, command)
+    fun runForLines(sn: String, command: String, redirectError: Boolean): List<String> =
+        ADBCLIUtil.runForLines(sn, command, redirectError)
+
+    fun runForResult(sn: String, command: String, redirectError: Boolean): CLIResult =
+        ADBCLIUtil.runForResult(sn, command, redirectError)
 
     fun getDeviceName(sn: String): BaseResponse<String> {
         return try {
@@ -124,6 +129,13 @@ class ADBCoreService(
         }
     }
 
+
+    /*
+     * ----- 图形界面 -----
+     */
+
+    fun getDisplays(sn: String): List<DisplayInfo> =
+        ADBCLIUtil.getDisplays(sn)
 
     /*
      * ----- 文件系统 -----

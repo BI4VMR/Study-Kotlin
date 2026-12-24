@@ -1,19 +1,36 @@
 package net.bi4vmr.androidtoolkit.ui
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.bi4vmr.androidtoolkit.core.LogicManager
 import net.bi4vmr.androidtoolkit.core.task.FolderTransferTask
 import net.bi4vmr.androidtoolkit.core.task.TaskInfo
+import net.bi4vmr.androidtoolkit.res.Dimens
 import net.bi4vmr.androidtoolkit.ui.about.AboutPage
 import net.bi4vmr.androidtoolkit.ui.apps.AppsPage
-import net.bi4vmr.androidtoolkit.res.Dimens
 import net.bi4vmr.androidtoolkit.ui.common.Pages
+import net.bi4vmr.androidtoolkit.ui.component.ProxyClientPairDialog
 import net.bi4vmr.androidtoolkit.ui.component.ToastHost
 import net.bi4vmr.androidtoolkit.ui.display.ADBCastWindow
 import net.bi4vmr.androidtoolkit.ui.display.CastRecord
@@ -88,15 +105,19 @@ fun App() {
                 ToastHost(globalStateManager.toastManager)
             }
 
+
+            /* ----- 嵌入式窗口 ----- */
+
             /* 前台任务窗口 */
             val foregroundTask: TaskInfo? by logicManager.foregroundTaskFlow.collectAsStateWithLifecycle()
             foregroundTask?.let { task ->
                 when (task) {
+                    // 目录传输任务
                     is FolderTransferTask -> FolderTransferDialog(
                         task = task,
                         onDismiss = { logicManager.clearForegroundTask() }
                     )
-
+                    // 通用任务
                     else -> TaskDialog(task = task, onDismiss = { logicManager.clearForegroundTask() })
                 }
             }
@@ -104,28 +125,11 @@ fun App() {
             /* 配对申请确认：多个申请按顺序逐个展示 */
             val pendingPairings by globalStateManager.logicManager.pendingPairingsFlow.collectAsState()
             val pending = pendingPairings.firstOrNull()
-            pending?.let { p ->
-                AlertDialog(
-                    onDismissRequest = { p.reject() },
-                    title = { Text("配对申请") },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("设备名称：${p.getClientName()}", style = MaterialTheme.typography.bodySmall)
-                            Text(
-                                text = "客户端证书指纹：${p.getClientFingerprint()}",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Text("配对码：${p.getSASCode()}", style = MaterialTheme.typography.headlineMedium)
-                            Text("请核对客户端显示的配对码，仅在两端完全一致时批准；不一致说明通信可能被劫持。")
-                        }
-                    },
-                    confirmButton = { TextButton(onClick = { p.approve() }) { Text("批准") } },
-                    dismissButton = { TextButton(onClick = { p.reject() }) { Text("拒绝") } }
-                )
-            }
+            pending?.let { p -> ProxyClientPairDialog(request = p) }
 
 
-            /* 全局窗口管理 */
+            /* ----- 独立窗口 ----- */
+
             globalStateManager.windowManager.windows.forEach { record ->
                 key(record.id) {
                     if (record is CastRecord) {

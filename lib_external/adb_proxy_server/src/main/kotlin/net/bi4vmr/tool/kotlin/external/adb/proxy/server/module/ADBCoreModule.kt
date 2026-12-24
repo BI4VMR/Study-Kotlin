@@ -26,8 +26,11 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
 import net.bi4vmr.tool.kotlin.external.adb.ADBController
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBDeviceListener
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.ADBErrors
+import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.RPCException
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBExecutableHelper
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.constants.APIs
@@ -125,7 +128,43 @@ class ADBCoreModule : ADBProxyModule {
                 }
 
                 /* 业务逻辑 */
-                val lines = withContext(Dispatchers.IO) { service.runForLines(params.sn, params.command) }
+                val lines = withContext(Dispatchers.IO) {
+                    service.runForLines(
+                        params.sn,
+                        params.command,
+                        params.redirectError
+                    )
+                }
+
+                /* 返回数据 */
+                val response = BaseResponse(data = lines)
+                call.respond(response)
+            }
+
+            post(APIs.ADB_EXEC_RESULT) {
+                /* 参数校验 */
+                val params: ADBExecRequest = try {
+                    call.receive()
+                } catch (e: Exception) {
+                    logger.error("${APIs.ADB_EXEC_RESULT} - Failed to parse request body. Reason:[${e.message}]", e)
+                    call.respondText("Invalid request body!", status = HttpStatusCode.BadRequest)
+                    return@post
+                }
+
+                logger.debug("${APIs.ADB_EXEC_RESULT} - Request body received. Content:{}", params)
+                if (params.sn.isBlank()) {
+                    call.respondText("Parameter [sn] is required!", status = HttpStatusCode.BadRequest)
+                    return@post
+                }
+
+                /* 业务逻辑 */
+                val lines = withContext(Dispatchers.IO) {
+                    service.runForResult(
+                        params.sn,
+                        params.command,
+                        params.redirectError
+                    )
+                }
 
                 /* 返回数据 */
                 val response = BaseResponse(data = lines)
@@ -173,22 +212,39 @@ class ADBCoreModule : ADBProxyModule {
             }
 
             post(APIs.ADB_DISPLAYS) {
-                val params: ADBExecRequest = try {
+                /* 参数校验 */
+                val params: ADBDeviceRequest = try {
                     call.receive()
                 } catch (e: Exception) {
+                    logger.error("${APIs.ADB_DISPLAYS} - Failed to parse request body. Reason:[${e.message}]", e)
                     call.respondText("Invalid request body.", status = HttpStatusCode.BadRequest)
                     return@post
                 }
 
+                logger.debug("${APIs.ADB_DISPLAYS} - Request body received. Content:{}", params)
                 if (params.sn.isBlank()) {
                     call.respondText("Parameter [sn] is required.", status = HttpStatusCode.BadRequest)
                     return@post
                 }
 
-                val list = ADBCLIUtil.getDisplays(params.sn)
+                /* 业务逻辑 */
+                var response: BaseResponse<List<DisplayInfo>>
+                try {
+                    withContext(Dispatchers.IO) {
+                        val list = service.getDisplays(params.sn)
+                        response = BaseResponse(data = list)
+                    }
+                } catch (e: ADBException) {
+                    response = BaseResponse(code = e.code, message = e.message ?: ADBErrors.UNKNOWN.message)
+                } catch (e: Exception) {
+                    response =
+                        BaseResponse(code = BaseResponse.CODE_FAILURE, message = e.message ?: ADBErrors.UNKNOWN.message)
+                }
+
+                /* 返回数据 */
                 val result = server.jsonTool.encodeToString(
-                    ListSerializer(DisplayInfoSerializer),
-                    list
+                    BaseResponse.serializer(ListSerializer(DisplayInfoSerializer)),
+                    response
                 )
                 call.respondText(result, ContentType.Application.Json)
             }

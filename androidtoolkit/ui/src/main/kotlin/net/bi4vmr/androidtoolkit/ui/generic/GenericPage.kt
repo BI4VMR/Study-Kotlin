@@ -1,11 +1,35 @@
 package net.bi4vmr.androidtoolkit.ui.generic
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -14,15 +38,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import net.bi4vmr.androidtoolkit.core.LogicManager
+import net.bi4vmr.androidtoolkit.res.Dimens
 import net.bi4vmr.androidtoolkit.res.Res
 import net.bi4vmr.androidtoolkit.res.button_close
 import net.bi4vmr.androidtoolkit.res.error_unknown
-import net.bi4vmr.androidtoolkit.core.LogicManager
+import net.bi4vmr.androidtoolkit.res.icon.Icons
 import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
-import net.bi4vmr.androidtoolkit.res.Dimens
-import net.bi4vmr.androidtoolkit.res.icon.Icons
-import net.bi4vmr.androidtoolkit.ui.component.*
+import net.bi4vmr.androidtoolkit.ui.component.APPOutlinedButton
+import net.bi4vmr.androidtoolkit.ui.component.DeviceSelectPanel
+import net.bi4vmr.androidtoolkit.ui.component.InfoRow
+import net.bi4vmr.androidtoolkit.ui.component.MultiLineInfoRow
+import net.bi4vmr.androidtoolkit.ui.component.StatePanel
+import net.bi4vmr.androidtoolkit.ui.component.StatePanelType
+import net.bi4vmr.androidtoolkit.ui.component.ToastManager
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.model.ADBDevice
@@ -77,7 +107,7 @@ private fun DeviceInfoPanel(
     val selectedDevice: ADBDevice? by logicManager.selectedDeviceFlow.collectAsStateWithLifecycle()
 
     val device = selectedDevice
-    // 占位控件：未选中设备
+    // 状态面板：未选中设备
     if (device == null) {
         StatePanel(
             type = StatePanelType.Info,
@@ -87,7 +117,7 @@ private fun DeviceInfoPanel(
         return
     }
 
-    // 占位控件：设备未就绪
+    // 状态面板：设备未就绪
     if (device.getState() != DeviceState.ONLINE) {
         StatePanel(
             type = StatePanelType.Warning,
@@ -97,7 +127,6 @@ private fun DeviceInfoPanel(
         )
         return
     }
-
 
     Column(
         modifier = modifier.padding(Dimens.Layout.Padding)
@@ -276,7 +305,7 @@ private fun ControlPanel(
 
             XOutlineButton(
                 onClick = {
-                    // TODO
+                    toastManager.show("截屏")
                 }
             ) { Text("截屏") }
 
@@ -284,7 +313,7 @@ private fun ControlPanel(
                 onClick = {
                     logicManager.selectedExecutorFlow.value.openShell(device.getSN())
                 }
-            ) { Text("打开 Shell") }
+            ) { Text("ADB Shell") }
 
             XOutlineButton(
                 onClick = {

@@ -67,7 +67,7 @@ import java.io.File
 import java.net.ConnectException
 
 /**
- * 业务逻辑入口。
+ * 业务逻辑访问点。
  *
  * @author bi4vmr@outlook.com
  * @since 1.0.0
@@ -104,27 +104,20 @@ object LogicManager {
      */
     val sslConfig: SSLConfig by lazy { getDefaultSSLConfig() }
 
-
     /**
      * 数据访问类：远程执行器。
      */
-    private val executorRecordDAO: ExecutorRecordDAO by lazy {
-        MainDB.executorRecordDAO
-    }
+    private val executorRecordDAO: ExecutorRecordDAO by lazy { MainDB.executorRecordDAO }
 
     /**
      * 数据访问类：远程设备。
      */
-    private val deviceRecordDAO: DeviceRecordDAO by lazy {
-        MainDB.deviceRecordDAO
-    }
+    private val deviceRecordDAO: DeviceRecordDAO by lazy { MainDB.deviceRecordDAO }
 
     /**
      * 数据访问类：已认证执行器。
      */
-    private val pairedPeerDAO: PairedPeerDAO by lazy {
-        MainDB.pairedPeerDAO
-    }
+    private val pairedPeerDAO: PairedPeerDAO by lazy { MainDB.pairedPeerDAO }
 
 
     private val _pendingPairingsFlow: MutableStateFlow<List<PairRequest>> = MutableStateFlow(emptyList())
@@ -282,6 +275,8 @@ object LogicManager {
 
     /**
      * Flow : 当前选中的 ADB 设备（内部）。
+     *
+     * @see[selectedDeviceFlow]
      */
     private val _selectedDeviceFlow: MutableStateFlow<ADBDevice?> = MutableStateFlow(null)
 
@@ -289,14 +284,6 @@ object LogicManager {
      * Flow : 当前选中的 ADB 设备。
      */
     val selectedDeviceFlow: StateFlow<ADBDevice?> = _selectedDeviceFlow
-
-    /**
-     * 用户主动选择的设备序列号。
-     *
-     * 仅记录用户主动进行的选择操作，系统自动选中列表首项等情况不应当写入本字段。
-     */
-    @Volatile
-    private var preferredSN: String? = null
 
     /**
      * Flow：前台任务（内部）。
@@ -325,7 +312,9 @@ object LogicManager {
     val tasksFlow: StateFlow<List<TaskInfo>> = _tasksFlow
 
 
-    /* ----- 配置项 ----- */
+    /*
+     * ----- 配置项 -----
+     */
 
     val darkModeFlow: Flow<DarkMode> = configManager.darkModeFlow
 
@@ -354,10 +343,16 @@ object LogicManager {
     val pathPushRemoteFlow: Flow<String> = configManager.pathPushRemoteFlow
 
 
-    /* ----- 生命周期 ----- */
+    /*
+     * ----- 生命周期 -----
+     */
 
     init {
         taskScope.launch {
+            /* 从配置文件恢复用户首选项 */
+            // preferredSN = getSavedPreferredSN()
+
+            /* 初始化本地 ADB 进程 */
             val adbExecMode = configManager.getADBExecFileMode()
             when (adbExecMode) {
                 ADBExecFileMode.INTERNAL -> {
@@ -397,8 +392,13 @@ object LogicManager {
         /* 设备列表变化时，优先恢复用户上次选择的设备，未找到则选中第一项。 */
         taskScope.launch {
             devicesFlow.collect { devices ->
-                _selectedDeviceFlow.value =
-                    devices.firstOrNull { it.getSN() == preferredSN } ?: devices.firstOrNull()
+                val preferredSN = getSavedPreferredSN()
+                if (preferredSN == null) {
+                    _selectedDeviceFlow.value = devices.firstOrNull()
+                } else {
+                    _selectedDeviceFlow.value =
+                        devices.firstOrNull { it.getSN() == preferredSN } ?: devices.firstOrNull()
+                }
             }
         }
     }
@@ -415,22 +415,15 @@ object LogicManager {
     }
 
 
-    /* ----- 业务方法 ----- */
+    /*
+     * ----- ADB 执行器管理 -----
+     */
 
     fun getSelectedExecutor(): ADBExecutor = _selectedExecutorFlow.value
 
     fun selectExecutor(executor: ADBExecutor) {
         _selectedExecutorFlow.value = executor
     }
-
-    fun selectDevice(device: ADBDevice?) {
-        if (device != null) {
-            preferredSN = device.getSN()
-        }
-        _selectedDeviceFlow.value = device
-    }
-
-    fun getSelectedDevice(): ADBDevice? = _selectedDeviceFlow.value
 
     /**
      * 添加远程执行器。
@@ -507,6 +500,30 @@ object LogicManager {
         executorRecordDAO.delete(executor.getID())
     }
 
+
+    /*
+     * ----- ADB 设备管理 -----
+     */
+
+    /**
+     * 选择 ADB 设备。
+     *
+     * 用户主动选择设备，自动选择首个设备等场景不应当调用本方法。
+     *
+     * @param[device] 目标设备。
+     */
+    fun selectDevice(device: ADBDevice) {
+        _selectedDeviceFlow.value = device
+        savePreferredSN(device.getSN())
+
+        // 如果是伪设备，则尝试连接。
+        if (device is DummyDevice) {
+            connectRemoteDevice(device.host, device.port)
+        }
+    }
+
+    fun getSelectedDevice(): ADBDevice? = _selectedDeviceFlow.value
+
     /**
      * 添加远程设备。
      *
@@ -568,92 +585,10 @@ object LogicManager {
         }
     }
 
-    fun startProxyServer() {
-        taskScope.launch {
-            adbProxyServer.apply {
-                name = configManager.getNodeName()
-                address = configManager.getProxyInterface()
-                port = configManager.getProxyPort()
-                if (configManager.getProxyTLS()) {
-                    sslConfig = this@LogicManager.sslConfig
-                }
-                pairRequestListener = this@LogicManager.pairRequestListener
-                pairedPeerStore = this@LogicManager.pairedClientStore
-            }
 
-            adbProxyServer.start()
-        }
-    }
-
-    fun stopProxyServer() = adbProxyServer.stop()
-
-    /* ----- 配置项 ----- */
-
-    fun saveDarkMode(mode: DarkMode) {
-        taskScope.launch {
-            configManager.setDarkMode(mode)
-        }
-    }
-
-    fun saveNodeName(name: String) {
-        taskScope.launch {
-            configManager.setNodeName(name)
-        }
-    }
-
-    suspend fun getOutputPath(): File = outputPathFlow.first()
-
-
-    /* ----- 任务管理 ----- */
-
-    /**
-     * 设置前台任务。
-     *
-     * @param[task] 任务。
+    /*
+     * ----- 文件系统 -----
      */
-    fun setForegroundTask(task: TaskInfo) {
-        _foregroundTaskFlow.value = task
-    }
-
-    /**
-     * 清除前台任务。
-     */
-    fun clearForegroundTask() {
-        _foregroundTaskFlow.value = null
-    }
-
-
-    private fun runTask(task: TaskInfo, block: suspend () -> Unit) {
-        _tasksFlow.update { it + task }
-        taskScope.launch {
-            logger.debug("Task start. Title:[${task.title}]")
-            task.updateState(TaskState.RUNNING)
-            runCatching {
-                block()
-            }
-                .onSuccess {
-                    task.updateState(TaskState.SUCCESS)
-                    logger.debug("Task end. Title:[${task.title}]")
-                }
-                .onFailure {
-                    if (it is CancellationException) {
-                        task.updateState(TaskState.CANCELED)
-                        logger.warn("Task canceled. Title:[${task.title}]")
-                        throw it
-                    }
-
-                    logger.warn("Task failed. Title:[${task.title}]", it)
-                    task.updateState(TaskState.FAILED)
-                    task.updateErrorHint(it.message ?: it.javaClass.simpleName)
-                }
-        }
-    }
-
-
-    /* ----- 文件系统 ----- */
-
-    suspend fun resolveSymbolLink(executor: ADBExecutor, sn: String, link: FileNode): FileNode =
-        executor.resolveSymbolLink(sn, link)
 
     /**
      * 新建文件上传任务（本地 -> 设备）。
@@ -729,6 +664,29 @@ object LogicManager {
     }
 
     /**
+     * 新建录屏任务。
+     *
+     * 每个屏幕同一时刻仅能存在一个未结束的录屏任务，若已存在则直接返回该任务。
+     *
+     * @return 任务实例。
+     */
+    @Synchronized
+    fun startScreenRecord(
+        executor: ADBExecutor,
+        sn: String,
+        displayID: String,
+        local: File
+    ) {
+        taskScope.launch {
+            val task = ScreenRecordTask(executor, sn, displayID)
+            setForegroundTask(task)
+            runTask(task) {
+                executor.screenrecord(sn, local, displayID, task)
+            }
+        }
+    }
+
+    /**
      * 获取指定屏幕当前未结束的录屏任务。
      */
     fun getScreenRecordTask(sn: String, displayID: String): ScreenRecordTask? =
@@ -747,35 +705,95 @@ object LogicManager {
             }
             .distinctUntilChanged()
 
-    /**
-     * 新建录屏任务。
-     *
-     * 每个屏幕同一时刻仅能存在一个未结束的录屏任务，若已存在则直接返回该任务。
-     *
-     * @return 任务实例。
-     */
-    @Synchronized
-    fun startScreenRecord(sn: String, displayID: String, local: File): ScreenRecordTask {
-        getScreenRecordTask(sn, displayID)?.let { return it }
 
-        val task = ScreenRecordTask(sn, displayID, local.absolutePath)
-        val executor = getSelectedExecutor()
+    /*
+     * ----- ADB 转发器 -----
+     */
+
+    fun startProxyServer() {
+        taskScope.launch {
+            adbProxyServer.apply {
+                name = configManager.getNodeName()
+                address = configManager.getProxyInterface()
+                port = configManager.getProxyPort()
+                if (configManager.getProxyTLS()) {
+                    sslConfig = this@LogicManager.sslConfig
+                }
+                pairRequestListener = this@LogicManager.pairRequestListener
+                pairedPeerStore = this@LogicManager.pairedClientStore
+            }
+
+            adbProxyServer.start()
+        }
+    }
+
+    fun stopProxyServer() = adbProxyServer.stop()
+
+
+    /*
+     * ----- 任务管理 -----
+     */
+
+    /**
+     * 设置前台任务。
+     *
+     * @param[task] 任务。
+     */
+    fun setForegroundTask(task: TaskInfo) {
+        _foregroundTaskFlow.value = task
+    }
+
+    /**
+     * 清除前台任务。
+     */
+    fun clearForegroundTask() {
+        _foregroundTaskFlow.value = null
+    }
+
+    private fun runTask(task: TaskInfo, block: suspend () -> Unit) {
         _tasksFlow.update { it + task }
-        task.job = taskScope.launch {
-            task.markRunning()
-            runCatching { executor.screenrecord(sn, local, displayID, task) }
-                .onSuccess { task.markSuccess() }
+        taskScope.launch {
+            logger.debug("Task start. Title:[${task.title}]")
+            task.updateState(TaskState.RUNNING)
+            runCatching {
+                block()
+            }
+                .onSuccess {
+                    task.updateState(TaskState.SUCCESS)
+                    logger.debug("Task end. Title:[${task.title}]")
+                }
                 .onFailure {
                     if (it is CancellationException) {
-                        task.markCancelled()
+                        task.updateState(TaskState.CANCELED)
+                        logger.warn("Task canceled. Title:[${task.title}]")
                         throw it
                     }
-                    logger.warn("Task failed: ${task.title}", it)
-                    task.markFailed(it.message ?: it.javaClass.simpleName)
+
+                    logger.warn("Task failed. Title:[${task.title}]", it)
+                    task.updateState(TaskState.FAILED)
+                    task.updateErrorHint(it.message ?: it.javaClass.simpleName)
                 }
         }
-        return task
     }
+
+
+    /*
+     * ----- 配置项 -----
+     */
+
+    fun saveDarkMode(mode: DarkMode) {
+        taskScope.launch {
+            configManager.setDarkMode(mode)
+        }
+    }
+
+    fun saveNodeName(name: String) {
+        taskScope.launch {
+            configManager.setNodeName(name)
+        }
+    }
+
+    suspend fun getOutputPath(): File = outputPathFlow.first()
 
     fun saveOutputPath(path: File) {
         taskScope.launch {
@@ -818,6 +836,19 @@ object LogicManager {
     fun saveProxyTLS(enable: Boolean) {
         taskScope.launch {
             configManager.setProxyTLS(enable)
+        }
+    }
+
+    private suspend fun getSavedPreferredSN(): String? = configManager.getPreferredSN()
+
+    /**
+     * 记录用户选择的设备。
+     *
+     * 仅记录用户主动进行的选择操作，系统自动选中列表首项等情况不应当写入本字段。
+     */
+    private fun savePreferredSN(sn: String?) {
+        taskScope.launch {
+            configManager.setPreferredSN(sn)
         }
     }
 

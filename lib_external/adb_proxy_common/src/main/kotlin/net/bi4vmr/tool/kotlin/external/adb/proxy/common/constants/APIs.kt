@@ -1,6 +1,8 @@
 package net.bi4vmr.tool.kotlin.external.adb.proxy.common.constants
 
+import net.bi4vmr.tool.java.common.base.system.CLIResult
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.enums.PairResult
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.ServerInfo
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBDeviceRequest
@@ -74,16 +76,32 @@ object APIs {
     const val ADB_EXEC_LINES: String = "/adb/exec/lines"
 
     /**
+     * 执行 ADB Shell 命令并获取结果。
+     *
+     * 请求方式为 HTTP POST，请求体为 [ADBExecRequest]。
+     *
+     * 返回 [BaseResponse] JSON 文本，数据载荷为 [CLIResult]。
+     */
+    const val ADB_EXEC_RESULT: String = "/adb/exec/result"
+
+    /**
      * 切换为 Root 权限。
      *
      * 请求方式为 HTTP POST ，请求体为 [ADBDeviceRequest] ；返回 [BaseResponse] 指明操作结果，无数据。
      */
     const val ADB_ROOT: String = "/adb/root"
 
+
+    /*
+     * ----- 图形界面 -----
+     */
+
     /**
      * 查询设备屏幕信息。
      *
-     * 请求方式为 HTTP POST ，请求体为 [net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBDeviceRequest] ；返回纯文本，内容为命令的输出文本。
+     * 请求方式为 HTTP POST，请求体为 [ADBDeviceRequest]。
+     *
+     * 返回 [BaseResponse] JSON 文本，数据载荷为 [DisplayInfo]。
      */
     const val ADB_DISPLAYS: String = "/adb/displays"
 

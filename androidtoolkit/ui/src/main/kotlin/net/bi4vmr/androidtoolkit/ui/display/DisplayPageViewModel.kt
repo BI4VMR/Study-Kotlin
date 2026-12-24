@@ -517,17 +517,17 @@ class DisplayPageViewModel(
     val recordStateFlow: StateFlow<RecordButtonState> =
         recordTaskFlow
             .flatMapLatest { task ->
-                if (task == null) {
+                // if (task == null) {
                     flowOf(RecordButtonState.Idle)
-                } else {
-                    combine(task.phase, task.duration) { phase, duration ->
-                        when (phase) {
-                            ScreenRecordTask.Phase.RECORDING -> RecordButtonState.Recording(duration)
-                            ScreenRecordTask.Phase.SAVING -> RecordButtonState.Saving
-                            ScreenRecordTask.Phase.FINISHED -> RecordButtonState.Idle
-                        }
-                    }
-                }
+                // } else {
+                //     combine(task.phase, task.duration) { phase, duration ->
+                //         when (phase) {
+                //             ScreenRecordTask.Phase.RECORDING -> RecordButtonState.Recording(duration)
+                //             ScreenRecordTask.Phase.SAVING -> RecordButtonState.Saving
+                //             ScreenRecordTask.Phase.FINISHED -> RecordButtonState.Idle
+                //         }
+                //     }
+                // }
             }
             .stateIn(
                 scope = viewModelScope,
@@ -546,11 +546,12 @@ class DisplayPageViewModel(
         val display = getSelectedDisplay() ?: return null
         val running = logicManager.getScreenRecordTask(display.sn, display.id)
         if (running != null) {
-            running.stop()
+            running.cancel()
             return null
         }
 
         val outputFile = File(logicManager.getOutputPath(), "R_${LocalDateTime.now()}.mp4")
-        return logicManager.startScreenRecord(display.sn, display.id, outputFile)
+        logicManager.startScreenRecord(logicManager.getSelectedExecutor(), display.sn, display.id, outputFile)
+        return null
     }
 }

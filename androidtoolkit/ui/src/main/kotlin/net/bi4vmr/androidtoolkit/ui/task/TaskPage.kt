@@ -12,14 +12,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.bi4vmr.androidtoolkit.core.LogicManager
@@ -30,12 +32,14 @@ import net.bi4vmr.androidtoolkit.core.task.TaskInfo
 import net.bi4vmr.androidtoolkit.core.task.TaskState
 import net.bi4vmr.androidtoolkit.core.task.TransferDirection
 import net.bi4vmr.androidtoolkit.core.task.isFinished
-import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
-import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.res.Dimens
 import net.bi4vmr.androidtoolkit.res.icon.Icons
+import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
+import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.androidtoolkit.ui.component.StatePanel
 import net.bi4vmr.androidtoolkit.ui.component.StatePanelType
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XLinearProgressIndicator
+import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
 
 /**
  * 页面：后台任务。
@@ -73,6 +77,10 @@ fun TaskPage() {
 @Composable
 private fun TaskListItem(task: TaskInfo, onClick: () -> Unit) {
     val state: TaskState by task.state.collectAsStateWithLifecycle()
+    val progress: Float by task.progress.collectAsStateWithLifecycle()
+    val progressHint: String by task.progressHint.collectAsStateWithLifecycle()
+    val progressAuxHint: String by task.progressAuxHint.collectAsStateWithLifecycle()
+    val errorHint: String by task.errorHint.collectAsStateWithLifecycle()
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -108,11 +116,61 @@ private fun TaskListItem(task: TaskInfo, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            // TaskProgress(task)
-        }
 
-        if (!state.isFinished()) {
-            IconButton(onClick = task::cancel) { Icon(Icons.Close, contentDescription = "取消") }
+            val barColor =
+                if (state == TaskState.FAILED) MaterialTheme.colorScheme.error else ProgressIndicatorDefaults.linearColor
+            if (progress in 0F..1F) {
+                /* 有进度任务 */
+                // 原版进度条在未更新进度时没有动画，因此任务是否运行都可以复用该控件。
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = barColor,
+                    // 清除默认的轨道末端圆点样式
+                    drawStopIndicator = {}
+                )
+            } else {
+                /* 无进度任务 */
+                val running = (state == TaskState.RUNNING)
+                XLinearProgressIndicator(
+                    running = running,
+                    trackColor = barColor,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = progressHint,
+                    modifier = Modifier.weight(1F)
+                )
+
+                Text(
+                    text = progressAuxHint,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1F)
+                )
+            }
+
+            /* 错误提示 */
+            if (errorHint.isNotBlank()) {
+                Text(
+                    text = errorHint,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            /* 控制按钮 */
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Layout.Space, Alignment.End),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (!state.isFinished()) {
+                    XOutlineButton(onClick = task::cancel) {
+                        Text("取消任务")
+                    }
+                }
+            }
         }
     }
 }

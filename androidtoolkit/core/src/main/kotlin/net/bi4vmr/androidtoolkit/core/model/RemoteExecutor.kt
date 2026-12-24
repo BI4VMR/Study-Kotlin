@@ -62,7 +62,7 @@ class RemoteExecutor(
 
     override fun getStateFlow(): StateFlow<ServiceState> = client.serviceStateFlow
 
-    override fun getExceptionFlow(): StateFlow<Exception?> = client.errorFlow
+    override fun getExceptionFlow(): StateFlow<Exception?> = client.serviceErrorFlow
 
     override fun getDevicesFlow(): StateFlow<List<ADBDevice>> = client.devicesFlow
 

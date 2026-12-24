@@ -77,12 +77,10 @@ import kotlin.time.Duration
 @Composable
 fun DisplayPage() {
     val globalStateManager: GlobalStateManager = LocalGlobalStateManager.current
-
     val viewModel: DisplayPageViewModel = viewModel { DisplayPageViewModel(globalStateManager) }
 
     val displays: List<DisplayInfo> by viewModel.displaysFlow.collectAsStateWithLifecycle()
     val selectedDisplay: DisplayInfo? by viewModel.selectedDisplayFlow.collectAsStateWithLifecycle()
-
 
     DisposableEffect(Unit) {
         onDispose {
@@ -92,7 +90,7 @@ fun DisplayPage() {
         }
     }
 
-
+    /* 根容器 */
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // 侧边栏占据整个面板的 40%，且最大不超过 350 dp。
         val panelWidth = (maxWidth * 0.4F).coerceIn(200.dp, 350.dp)
@@ -307,7 +305,7 @@ private fun DisplayDetailPanel(
                 state = recordState,
                 onClick = {
                     taskScope.launch {
-                        viewModel.toggleScreenRecord()?.let { shownRecordTask = it }
+                        viewModel.toggleScreenRecord()
                     }
                 }
             )

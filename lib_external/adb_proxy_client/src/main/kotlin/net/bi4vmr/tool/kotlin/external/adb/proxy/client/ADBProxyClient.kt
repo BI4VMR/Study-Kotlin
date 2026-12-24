@@ -1,27 +1,48 @@
 package net.bi4vmr.tool.kotlin.external.adb.proxy.client
 
-import io.ktor.client.*
-import io.ktor.client.call.*
-import io.ktor.client.engine.cio.*
-import io.ktor.client.plugins.contentnegotiation.*
-import io.ktor.client.plugins.logging.*
-import io.ktor.client.plugins.websocket.*
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
-import io.ktor.http.*
-import io.ktor.network.tls.*
-import io.ktor.serialization.kotlinx.json.*
-import io.ktor.websocket.*
-import kotlinx.coroutines.*
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
+import io.ktor.client.plugins.websocket.WebSockets
+import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.plugins.websocket.wss
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.URLBuilder
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import io.ktor.http.path
+import io.ktor.network.tls.addKeyStore
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.websocket.Frame
+import io.ktor.websocket.close
+import io.ktor.websocket.readBytes
+import io.ktor.websocket.readText
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
 import net.bi4vmr.tool.java.common.base.file.FilePathUtil
 import net.bi4vmr.tool.java.common.base.file.FileUtil
+import net.bi4vmr.tool.java.common.base.system.CLIResult
 import net.bi4vmr.tool.java.common.base.system.CLIUtil
 import net.bi4vmr.tool.java.common.base.system.SystemUtil
 import net.bi4vmr.tool.kotlin.external.adb.cast.enums.AudioCodec
@@ -30,10 +51,20 @@ import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListen
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFolderTransferListener
 import net.bi4vmr.tool.kotlin.external.adb.common.constants.Intents
 import net.bi4vmr.tool.kotlin.external.adb.common.constants.Propertys
-import net.bi4vmr.tool.kotlin.external.adb.common.enums.*
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.ADBErrors
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.AndroidVersion
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.PackageType
+import net.bi4vmr.tool.kotlin.external.adb.common.enums.ServiceState
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.ADBException
 import net.bi4vmr.tool.kotlin.external.adb.common.exceptions.RPCException
-import net.bi4vmr.tool.kotlin.external.adb.common.model.*
+import net.bi4vmr.tool.kotlin.external.adb.common.model.ActivityInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayDensity
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplayInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.DisplaySize
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
+import net.bi4vmr.tool.kotlin.external.adb.common.model.FocusInfo
+import net.bi4vmr.tool.kotlin.external.adb.common.model.WindowInfo
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBCLIUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.util.ADBOutputParser
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.constants.APIs
@@ -41,14 +72,24 @@ import net.bi4vmr.tool.kotlin.external.adb.proxy.common.constants.Constants
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.FileTransferEvent
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.RemoteDevice
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.ServerInfo
-import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.*
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBCastStartRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBDeviceRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBExecRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBFileOperationRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBFileTransferRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.ADBPropertyRequest
+import net.bi4vmr.tool.kotlin.external.adb.proxy.common.model.dto.BaseResponse
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.security.SSLConfig
 import net.bi4vmr.tool.kotlin.external.adb.proxy.common.serializer.DisplayInfoSerializer
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminal
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.TerminalUtil
 import net.bi4vmr.tool.kotlin.ui.interaction.terminal.Terminals
 import org.slf4j.LoggerFactory
-import java.io.*
+import java.io.DataInputStream
+import java.io.EOFException
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
 import java.net.ConnectException
 import java.net.ServerSocket
 import kotlin.coroutines.EmptyCoroutineContext
@@ -141,9 +182,10 @@ class ADBProxyClient(
      */
     private var taskScope: CoroutineScope = CoroutineScope(EmptyCoroutineContext)
 
-
     /**
      * Flow：远程连接状态（内部）。
+     *
+     * @see[serviceStateFlow]
      */
     private val _serviceStateFlow: MutableStateFlow<ServiceState> = MutableStateFlow(ServiceState.INIT)
 
@@ -156,16 +198,20 @@ class ADBProxyClient(
 
     /**
      * Flow：服务端错误（内部）。
+     *
+     * @see[serviceErrorFlow]
      */
     private val _serviceErrorFlow: MutableStateFlow<Exception?> = MutableStateFlow(null)
 
     /**
      * Flow：服务端错误。
      */
-    val errorFlow: StateFlow<Exception?> = _serviceErrorFlow
+    val serviceErrorFlow: StateFlow<Exception?> = _serviceErrorFlow
 
     /**
      * Flow：远程设备列表（内部）。
+     *
+     * @see[devicesFlow]
      */
     private val _devicesFlow: MutableStateFlow<List<RemoteDevice>> = MutableStateFlow(emptyList())
 
@@ -175,7 +221,9 @@ class ADBProxyClient(
     val devicesFlow: StateFlow<List<RemoteDevice>> = _devicesFlow
 
 
-    /* ----- 客户端管理 ----- */
+    /*
+     * ----- 生命周期 -----
+     */
 
     /**
      * 初始化。
@@ -347,7 +395,7 @@ class ADBProxyClient(
      * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保语句中仅有单引号或转义双引号，防止解析异常产生非预期的
      * 结果。
      * @return 状态码。
-     * @throws[ADBException] ADB 操作失败。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
      */
     suspend fun runForStatus(sn: String, command: String): Int {
         logger.debug("RunForStatus - Invoked. SN:[$sn] Command:[$command]")
@@ -389,7 +437,7 @@ class ADBProxyClient(
      * 结果。
      * @param[redirectError] 是否重定向错误输出。默认不重定向。
      * @return 命令输出文本，按行分隔。永不为空值，出错时将抛出异常。
-     * @throws[ADBException] ADB 操作失败。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
      */
     suspend fun runForLines(
         sn: String,
@@ -434,7 +482,7 @@ class ADBProxyClient(
      * 结果。
      * @param[redirectError] 是否重定向错误输出。默认不重定向。
      * @return 命令输出文本。永不为空值，出错时将抛出异常。
-     * @throws[ADBException] ADB 操作失败。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
      */
     suspend fun runForText(
         sn: String,
@@ -444,6 +492,51 @@ class ADBProxyClient(
         runForLines(sn, command, redirectError).joinToString("\n")
 
     /**
+     * 执行 ADB Shell 命令并获取结果。
+     *
+     * 阻塞调用线程，直到目标进程完成，返回状态码、标准输出文本、错误输出文本。
+     *
+     * @param[sn] 设备序列号。
+     * @param[command] 命令语句。在 Windows 平台上双引号具有特殊含义，我们应当确保语句中仅有单引号或转义双引号，防止解析异常产生非预期的
+     * 结果。
+     * @param[redirectError] 是否重定向错误输出。默认不重定向。
+     * @return 命令执行结果。永不为空值，出错时将抛出异常。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
+     */
+    suspend fun runForResult(
+        sn: String,
+        command: String,
+        redirectError: Boolean = false
+    ): CLIResult {
+        logger.debug("runForResult - Invoked. SN:[$sn] Command:[$command] RedirectError:[$redirectError]")
+        /* 构建请求参数 */
+        val url = buildURL(APIs.ADB_EXEC_RESULT)
+        val params = ADBExecRequest(sn, command)
+
+        /* 发起 HTTP 请求 */
+        val call = requireClient().post(url) {
+            contentType(ContentType.Application.Json)
+            setBody(params)
+        }
+
+        /* 检查 HTTP 响应 */
+        if (!call.status.isSuccess()) {
+            throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        }
+
+        /* 检查业务结果 */
+        val callResponse: BaseResponse<CLIResult> = call.body()
+        if (callResponse.isFailure()) {
+            throw ADBException(ADBErrors.UNKNOWN.code, callResponse.message)
+        }
+
+        // 该接口状态为成功时必须返回非空数据，否则视为通信异常。
+        val data = callResponse.data
+            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        return data
+    }
+
+    /**
      * 打开交互式 ADB Shell。
      *
      * 使用前需先通过 [shellBridgeProgram] 设置终端桥接程序路径，并确保当前系统已安装至少一款受 [TerminalUtil] 支持的终端程序。
@@ -451,8 +544,6 @@ class ADBProxyClient(
      * @param[sn] 设备序列号。
      * @param[terminal] 终端程序，可以传入 [Terminals] 内置枚举，也可以传入 [Terminal] 接口自定义实现。默认值为空，此时使用默认终端。
      * @param[newWindow] 是否在新窗口中打开。默认值为是。部分终端程序不支持标签页，即使该参数设为否也会在新窗口中打开。
-     * @param[keep] 初始命令执行完毕是否保持窗口。本工具用于打开 GUI 终端模拟器，通常都应当设为 `true` 以便用户查看结果；如果只需要执行
-     * 命令并在程序内部获取结果，应当使用无界面的 [CLIUtil.run] 系列方法。初始命令不存在时通常会进入交互式环境，窗口保持开启，此时该参数无效。
      * @throws[IllegalArgumentException] [shellBridgeProgram] 无效。
      * @throws[IllegalStateException] [TerminalUtil] 自动侦测终端程序失败，没有可用的终端程序。
      * @throws[IOException] 指定的终端程序不存在。
@@ -568,12 +659,10 @@ class ADBProxyClient(
             setBody(params)
         }
 
-
         /* 检查 HTTP 响应 */
         if (!call.status.isSuccess()) {
             throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
         }
-
 
         /* 检查业务结果 */
         val callResponse: BaseResponse<Unit> = call.body()
@@ -582,35 +671,6 @@ class ADBProxyClient(
 
         // 操作失败，抛出异常。
         throw ADBException(callResponse.code, callResponse.message)
-    }
-
-    /**
-     * 打开系统设置界面。
-     *
-     * @param[sn] 设备序列号。
-     * @throws[ADBException] 操作失败。
-     */
-    suspend fun openSettings(sn: String) {
-        val output = runForText(sn, "am start -a android.settings.SETTINGS", true)
-            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
-        if (output.contains("unable to resolve")) {
-            throw ADBException(ADBErrors.UNKNOWN.code, output)
-        }
-    }
-
-    /**
-     * 打开开发者模式界面。
-     *
-     * @param[sn] 设备序列号。
-     * @throws[ADBException] 操作失败。
-     */
-    suspend fun openDevelopmentSettings(sn: String) {
-        val output = runForText(sn, "am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS", true)
-            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
-        // 返回非空文本表示出现错误
-        if (output.contains("unable to resolve")) {
-            throw ADBException(ADBErrors.UNKNOWN.code, output)
-        }
     }
 
     /**
@@ -631,9 +691,9 @@ class ADBProxyClient(
     /**
      * 获取设备属性。
      *
+     * @param[sn] 设备序列号。
      * @param[key] 属性键名。
-     * @param[key] 属性键名。
-     * @return 属性值。若属性不存在则返回空值。
+     * @return 属性值。若属性不存在或内容为空则返回空值。
      */
     suspend fun getProperty(sn: String, key: String): String? {
         val response = requireClient().post(buildURL(APIs.ADB_PROPERTY)) {
@@ -651,12 +711,13 @@ class ADBProxyClient(
     /**
      * 获取设备属性。
      *
+     * @param[sn] 设备序列号。
      * @param[key] 属性键名。
-     * @param[key] 属性键名。
-     * @return 属性值。若属性不存在则返回空值。
+     * @param[default] 默认值。
+     * @return 属性值。若属性不存在或内容为空则返回空值。
      */
-    suspend fun getProperty(sn: String, key: String, defaultValue: String): String {
-        return getProperty(sn, key) ?: defaultValue
+    suspend fun getProperty(sn: String, key: String, default: String): String {
+        return getProperty(sn, key) ?: default
     }
 
     /**
@@ -775,28 +836,40 @@ class ADBProxyClient(
      * 获取显示屏列表。
      *
      * @param[sn] 设备序列号。
-     * @return 显示屏信息列表。若出现异常则返回空列表。
+     * @return 显示屏信息列表。
+     * @throws[ADBException] 操作失败。原因详见错误码与消息。
      */
     suspend fun getDisplays(sn: String): List<DisplayInfo> {
-        return try {
-            val response = requireClient().post(buildURL(APIs.ADB_DISPLAYS)) {
-                contentType(ContentType.Application.Json)
-                setBody(ADBDeviceRequest(sn = sn))
-            }
+        logger.debug("GetDisplays - Invoked. SN:[$sn]")
 
-            if (response.status.isSuccess()) {
-                jsonTool.decodeFromString(
-                    ListSerializer(DisplayInfoSerializer),
-                    response.bodyAsText()
-                )
-            } else {
-                logger.warn("Failed to get displays. Reason:[${response.bodyAsText()}]")
-                emptyList()
-            }
-        } catch (e: Exception) {
-            logger.warn("Failed to get displays. Reason:[${e.message}]")
-            emptyList()
+        /* 构建请求参数 */
+        val url = buildURL(APIs.ADB_DISPLAYS)
+        val params = ADBDeviceRequest(sn)
+
+        /* 发起 HTTP 请求 */
+        val call = requireClient().post(url) {
+            contentType(ContentType.Application.Json)
+            setBody(params)
         }
+
+        /* 检查 HTTP 响应 */
+        if (!call.status.isSuccess()) {
+            throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        }
+
+        /* 检查业务结果 */
+        val response: BaseResponse<List<DisplayInfo>> = jsonTool.decodeFromString(
+            BaseResponse.serializer(ListSerializer(DisplayInfoSerializer)),
+            call.bodyAsText()
+        )
+        if (response.isFailure()) {
+            throw ADBException(response.code, response.message)
+        }
+
+        // 该接口状态为成功时必须返回非空数据，否则视为通信异常。
+        val data = response.data
+            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        return data
     }
 
     /**
@@ -1004,6 +1077,35 @@ class ADBProxyClient(
                 """.trimIndent()
         val lines = runForLines(sn, cmd) ?: return FocusInfo()
         return ADBOutputParser.parseGlobalFocusInfo(lines)
+    }
+
+    /**
+     * 打开系统设置界面。
+     *
+     * @param[sn] 设备序列号。
+     * @throws[ADBException] 操作失败。
+     */
+    suspend fun openSettings(sn: String) {
+        val output = runForText(sn, "am start -a android.settings.SETTINGS", true)
+            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        if (output.contains("unable to resolve")) {
+            throw ADBException(ADBErrors.UNKNOWN.code, output)
+        }
+    }
+
+    /**
+     * 打开开发者模式界面。
+     *
+     * @param[sn] 设备序列号。
+     * @throws[ADBException] 操作失败。
+     */
+    suspend fun openDevelopmentSettings(sn: String) {
+        val output = runForText(sn, "am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS", true)
+            ?: throw ADBException(ADBErrors.RPC_FAILED.code, ADBErrors.RPC_FAILED.message)
+        // 返回非空文本表示出现错误
+        if (output.contains("unable to resolve")) {
+            throw ADBException(ADBErrors.UNKNOWN.code, output)
+        }
     }
 
 

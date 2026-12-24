@@ -1,15 +1,15 @@
 package net.bi4vmr.androidtoolkit.core.task
 
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import net.bi4vmr.androidtoolkit.core.model.ADBExecutor
+import net.bi4vmr.tool.kotlin.common.format.general.NumberUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBScreenRecordListener
-import java.util.UUID
 
 /**
  * 屏幕录制任务。
  *
- * 组合 ADB 录屏监听器与全局通用任务接口。每个屏幕（设备序列号 + 屏幕 ID）同一时刻仅能存在一个未结束的任务。
+ * 组合 ADB 屏幕录制监听器与全局通用任务接口，记录任务状态。
  *
  * @author bi4vmr@outlook.com
  * @since 1.0.0
@@ -17,58 +17,41 @@ import java.util.UUID
 class ScreenRecordTask(
 
     /**
+     * 执行器。
+     */
+    val executor: ADBExecutor,
+
+    /**
      * 设备序列号。
      */
     val sn: String,
 
     /**
-     * 屏幕 ID 。
+     * 屏幕 ID。
      */
-    val displayID: String,
-
-    /**
-     * 本地文件路径。
-     */
-    val localPath: String
+    val displayID: String
 ) : ADBScreenRecordListener(), TaskInfo {
-    override val progressHint: StateFlow<String>
-        get() = MutableStateFlow("")
-    override val errorHint: StateFlow<String>
-        get() = MutableStateFlow("")
-    /**
-     * 录制阶段。
-     */
-    enum class Phase {
 
-        /** 正在录制。 */
-        RECORDING,
+    override val title: String = "屏幕录制"
 
-        /** 录制已停止，正在保存文件。 */
-        SAVING,
-
-        /** 已结束。 */
-        FINISHED
-    }
-
-    override val id: String = UUID.randomUUID().toString()
-
-    override val title: String = "录屏：$sn [屏幕 $displayID]"
-
-    override val detail: String = "$sn:$displayID -> $localPath"
-
-    // 录制时长未知，进度固定为 NaN 。
-    override val progress: StateFlow<Float> = MutableStateFlow(Float.NaN)
+    override val detail: String = "${executor.getID()} | $sn | $displayID"
 
     private val _state: MutableStateFlow<TaskState> = MutableStateFlow(TaskState.INIT)
+
     override val state: StateFlow<TaskState> = _state
 
-    private val _phase: MutableStateFlow<Phase> = MutableStateFlow(Phase.RECORDING)
+    // 录制开始后需要用户手动终止，因此没有具体的进度。
+    override val progress: StateFlow<Float> = MutableStateFlow(Float.NaN)
 
-    /**
-     * 录制阶段。
-     */
-    val phase: StateFlow<Phase> = _phase
+    private val _progressAuxHint: MutableStateFlow<String> = MutableStateFlow("")
 
+    override val progressAuxHint: StateFlow<String> = _progressAuxHint
+
+    private val _errorHint: MutableStateFlow<String> = MutableStateFlow("")
+
+    override val errorHint: StateFlow<String> = _errorHint
+
+    // 已录制时长（秒）。
     private val _duration: MutableStateFlow<Int> = MutableStateFlow(0)
 
     /**
@@ -76,66 +59,37 @@ class ScreenRecordTask(
      */
     val duration: StateFlow<Int> = _duration
 
-    /**
-     * 执行任务的协程，由任务管理者设置。
-     */
-    @Volatile
-    internal var job: Job? = null
-
 
     override fun onStart() {
         _state.value = TaskState.RUNNING
+        updateProgressAuxHint()
     }
 
     override fun onProgress(duration: Int) {
         _duration.value = duration
-    }
-
-    override fun onEnd(stopByUser: Boolean) {
-        _phase.value = Phase.SAVING
+        updateProgressAuxHint()
     }
 
     override fun updateState(state: TaskState) {
-        TODO("Not yet implemented")
+        _state.value = state
     }
 
     override fun updateErrorHint(message: String) {
-        TODO("Not yet implemented")
+        _errorHint.value = message
     }
-    /**
-     * 停止录制并保存文件。
-     */
-    fun stop() {
+
+    override fun cancel() {
         if (_state.value.isFinished()) return
-        if (_phase.value == Phase.RECORDING) {
-            _phase.value = Phase.SAVING
-        }
+
         notifyStop()
     }
 
     /**
-     * 录屏任务的“取消”即停止录制，已录制的内容仍会被保存。
+     * 更新辅助进度文本。
+     *
+     * 格式：`<百分比>`。
      */
-    override fun cancel() = stop()
-
-    internal fun markRunning() {
-        if (_state.value == TaskState.INIT) {
-            _state.value = TaskState.RUNNING
-        }
-    }
-
-    internal fun markSuccess() {
-        _phase.value = Phase.FINISHED
-        _state.value = TaskState.SUCCESS
-    }
-
-    internal fun markFailed(message: String) {
-        _phase.value = Phase.FINISHED
-        _state.value = TaskState.FAILED
-    }
-
-    internal fun markCancelled() {
-        _phase.value = Phase.FINISHED
-        _state.value = TaskState.CANCELED
+    private fun updateProgressAuxHint() {
+        _progressAuxHint.value = NumberUtil.formatProgress(progress.value)
     }
 }

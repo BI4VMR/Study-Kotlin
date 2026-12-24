@@ -334,7 +334,7 @@ class FilesPageViewModel(
     suspend fun resolveSymbolLink(node: FileNode): FileNode {
         val executor = logicManager.getSelectedExecutor()
         val sn = logicManager.getSelectedDevice()?.getSN() ?: throw ADBException(message = "未选择设备")
-        return logicManager.resolveSymbolLink(executor, sn, node)
+        return executor.resolveSymbolLink(sn, node)
     }
 
     /**

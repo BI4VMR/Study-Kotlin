@@ -1,9 +1,9 @@
 package net.bi4vmr.androidtoolkit.ui.component
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
@@ -110,8 +109,8 @@ fun ToastHost(
                 .align(alignment)
                 .padding(8.dp)
                 .widthIn(max = 336.dp)
-                .heightIn(max = 480.dp)
-                .background(Color.Cyan),
+                .heightIn(max = 480.dp),
+            // .background(Color.Cyan),
             userScrollEnabled = false,
             // 预留空白，避免阴影被 LazyColumn 裁切
             contentPadding = PaddingValues(8.dp),
@@ -138,7 +137,7 @@ private fun ToastItem(msg: ToastMessage, fromStart: Boolean, modifier: Modifier,
     val visibleState = remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visibleState.value = true }
 
-    androidx.compose.animation.AnimatedVisibility(
+    AnimatedVisibility(
         visible = visibleState.value,
         modifier = modifier,
         enter = slideInHorizontally(tween(250)) { if (fromStart) -it else it } + fadeIn(tween(250))

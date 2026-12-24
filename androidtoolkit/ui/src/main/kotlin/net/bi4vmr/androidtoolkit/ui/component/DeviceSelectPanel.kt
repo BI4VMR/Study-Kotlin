@@ -41,15 +41,15 @@ import net.bi4vmr.androidtoolkit.core.model.ADBExecutor
 import net.bi4vmr.androidtoolkit.core.model.DummyDevice
 import net.bi4vmr.androidtoolkit.core.model.LocalExecutor
 import net.bi4vmr.androidtoolkit.core.model.RemoteExecutor
-import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
-import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
-import net.bi4vmr.androidtoolkit.res.Res
 import net.bi4vmr.androidtoolkit.res.Dimens
-import net.bi4vmr.androidtoolkit.res.icon.Icons
+import net.bi4vmr.androidtoolkit.res.Res
 import net.bi4vmr.androidtoolkit.res.deviceselectpanel_remote
 import net.bi4vmr.androidtoolkit.res.deviceselectpanel_title
 import net.bi4vmr.androidtoolkit.res.deviceselectpanel_unknown
+import net.bi4vmr.androidtoolkit.res.icon.Icons
 import net.bi4vmr.androidtoolkit.res.state_connecting
+import net.bi4vmr.androidtoolkit.ui.GlobalStateManager
+import net.bi4vmr.androidtoolkit.ui.LocalGlobalStateManager
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ConnectionType
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.DeviceState
 import net.bi4vmr.tool.kotlin.external.adb.common.enums.ServiceState
@@ -222,13 +222,7 @@ private fun DeviceList(
                             executor = executor,
                             device = device,
                             selected = isSelected,
-                            onClick = {
-                                if (device is DummyDevice) {
-                                    globalStateManager.logicManager.connectRemoteDevice(device.host, device.port)
-                                } else {
-                                    onSelect(device)
-                                }
-                            },
+                            onClick = { onSelect(device) },
                             onRemove = {
                                 val host = ADBOutputParser.getRemoteDeviceHost(it.getSN())
                                 val port = ADBOutputParser.getRemoteDevicePort(it.getSN())

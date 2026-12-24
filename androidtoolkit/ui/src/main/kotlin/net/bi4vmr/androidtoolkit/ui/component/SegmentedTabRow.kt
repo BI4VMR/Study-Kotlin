@@ -44,7 +44,7 @@ fun SegmentedTabRow(
     Row(
         modifier = modifier
             .clip(shape)
-            .border(1.dp, outline, shape)
+            .border(2.dp, outline, shape)
             .horizontalScroll(scrollState)
             .onPointerEvent(PointerEventType.Scroll) { event ->
                 val delta = event.changes.sumOf { it.scrollDelta.let { d -> (d.x + d.y).toDouble() } }.toFloat()

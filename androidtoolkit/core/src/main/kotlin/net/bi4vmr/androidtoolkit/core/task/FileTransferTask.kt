@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalUuidApi::class)
-
 package net.bi4vmr.androidtoolkit.core.task
 
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +12,6 @@ import net.bi4vmr.tool.kotlin.common.format.data.DataSizeUtil
 import net.bi4vmr.tool.kotlin.common.format.general.NumberUtil
 import net.bi4vmr.tool.kotlin.external.adb.common.callback.ADBFileTransferListener
 import org.jetbrains.compose.resources.getString
-import kotlin.uuid.ExperimentalUuidApi
 
 /**
  * 任务：文件传输。
