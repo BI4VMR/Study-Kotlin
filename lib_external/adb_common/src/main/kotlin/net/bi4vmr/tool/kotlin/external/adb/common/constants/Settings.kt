@@ -21,7 +21,7 @@ object Settings {
         const val DEV_SHOW_TOUCHES: String = "show_touches"
 
         /**
-         * 开发者模式：显示触摸座标。
+         * 开发者模式：显示触摸坐标。
          */
         const val DEV_SHOW_POINTER_LOCATION: String = "pointer_location"
     }
@@ -43,7 +43,7 @@ object Settings {
         const val DEV_SHOW_TOUCHES_ON: Int = 1
 
         /**
-         * 开发者模式：显示触摸座标 - 已启用。
+         * 开发者模式：显示触摸坐标 - 已启用。
          *
          * 其他值或空值均表示关闭。
          */

@@ -249,9 +249,11 @@ class FilesPageViewModel(
             return
         }
 
-        _currentFolderFlow.value = path
-        backStack.addLast(path)
+        backStack.addLast(_currentFolderFlow.value)
         forwardStack.clear()
+
+        _currentFolderFlow.value = path
+
         updateNavigationState()
     }
 

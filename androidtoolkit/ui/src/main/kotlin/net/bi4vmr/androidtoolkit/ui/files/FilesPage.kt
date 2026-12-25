@@ -26,8 +26,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -58,6 +55,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -82,7 +80,6 @@ import net.bi4vmr.tool.kotlin.external.adb.common.model.FileNode
 import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlineButton
 import net.bi4vmr.tool.kotlin.ui.compose.material3.extend.XOutlinedTextField
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 /**
  * 文件管理页面。
@@ -434,7 +431,7 @@ private fun FileList(
                 LazyColumn(Modifier.weight(1F).fillMaxWidth()) {
                     items(folderContent, key = { it.path }) { file ->
                         FileListItem(
-                            file = file,
+                            node = file,
                             // 刷新后文件大小等属性可能发生变化，选中状态只关心文件路径是否一致。
                             selected = (file.path == selectedNode?.path),
                             // 单击动作：选中当前节点
@@ -601,7 +598,7 @@ private fun FileHeader() {
  */
 @Composable
 private fun FileListItem(
-    file: FileNode,
+    node: FileNode,
     selected: Boolean,
     onClick: () -> Unit,
     onDoubleClick: () -> Unit,
@@ -609,7 +606,7 @@ private fun FileListItem(
     onRename: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val icon: ImageVector = when (file.getType()) {
+    val icon: ImageVector = when (node.getType()) {
         FileNodeType.FILE -> Icons.File
         FileNodeType.DIRECTORY -> Icons.Folder
         FileNodeType.LINK -> Icons.Link
@@ -617,11 +614,11 @@ private fun FileListItem(
     }
 
     val size: String =
-        if (file.getType() == FileNodeType.FILE) {
-            if (file.size >= 0L) {
+        if (node.getType() == FileNodeType.FILE) {
+            if (node.size >= 0L) {
                 runCatching {
                     DataSizeUtil.formatBytes(
-                        input = file.size.toDouble(),
+                        input = node.size.toDouble(),
                         dropTrailingZeros = true
                     )
                 }.getOrNull() ?: "? B"
@@ -632,148 +629,35 @@ private fun FileListItem(
             "-"
         }
 
-    var expanded by remember { mutableStateOf(false) }
-    var menuPosition by remember { mutableStateOf(Offset.Zero) }
+    // 右键菜单弹出状态
+    var menuPopState: Boolean by remember { mutableStateOf(false) }
+    // 右键菜单弹出位置
+    var menuPosition: IntOffset by remember { mutableStateOf(IntOffset.Zero) }
 
     Box {
-        // 零尺寸锚点，放在鼠标点击处，菜单将紧贴该点弹出。
-        // Box(
-        //     Modifier
-        //         .offset { IntOffset(menuPosition.x.roundToInt(), menuPosition.y.roundToInt()) }
-        //         .size(0.dp)
-        // ) {
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                val itemModifier = Modifier.height(36.dp)
-
-
-                @Composable
-                fun MenuIcon(image: ImageVector) {
-                    Icon(
-                        imageVector = image,
-                        contentDescription = null,
-                        modifier = Modifier.size(Dimens.Icon.Normal)
-                    )
-                }
-
-
-                DropdownMenuItem(
-                    text = { Text("复制名称") },
-                    leadingIcon = { MenuIcon(Icons.Copy) },
-                    modifier = itemModifier,
-                    onClick = {
-                        expanded = false
-                        // TODO
-                    }
-                )
-
-                DropdownMenuItem(
-                    text = { Text("复制路径") },
-                    leadingIcon = { MenuIcon(Icons.Copy) },
-                    modifier = itemModifier,
-                    onClick = {
-                        expanded = false
-                        // TODO
-                    }
-                )
-
-                HorizontalDivider()
-
-                DropdownMenuItem(
-                    text = { Text("重命名") },
-                    leadingIcon = { MenuIcon(Icons.Edit) },
-                    modifier = itemModifier,
-                    onClick = {
-                        expanded = false
-                        onRename()
-                    }
-                )
-
-                DropdownMenuItem(
-                    text = { Text("删除") },
-                    leadingIcon = { MenuIcon(Icons.Delete) },
-                    modifier = itemModifier,
-                    onClick = {
-                        expanded = false
-                        onDelete()
-                    }
-                )
-
-                HorizontalDivider()
-
-                DropdownMenuItem(
-                    text = { Text("新建目录") },
-                    leadingIcon = { MenuIcon(Icons.NewFolder) },
-                    modifier = itemModifier,
-                    onClick = {
-                        expanded = false
-                        onCreateFolder()
-                    }
-                )
-
-                DropdownMenuItem(
-                    text = { Text("保存") },
-                    leadingIcon = { MenuIcon(Icons.Save) },
-                    modifier = itemModifier,
-                    onClick = {
-                        expanded = false
-                        // TODO
-                    }
-                )
-
-                DropdownMenuItem(
-                    text = { Text("另存为") },
-                    leadingIcon = { MenuIcon(Icons.SaveAs) },
-                    modifier = itemModifier,
-                    onClick = {
-                        expanded = false
-                        // TODO
-                    }
-                )
-
-                DropdownMenuItem(
-                    text = { Text("上传文件") },
-                    leadingIcon = { MenuIcon(Icons.Upload) },
-                    modifier = itemModifier,
-                    onClick = {
-                        expanded = false
-                        // TODO
-                    }
-                )
-
-                DropdownMenuItem(
-                    text = { Text("上传目录") },
-                    leadingIcon = { MenuIcon(Icons.Upload) },
-                    modifier = itemModifier,
-                    onClick = {
-                        expanded = false
-                        // TODO
-                    }
-                )
-            }
-        // }
-
+        /* 表项内容 */
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                // 放在 padding 之前，使坐标相对于整行而非内容区。
+                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
+                .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick)
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent()
+                            // 处理鼠标右键按下事件
                             if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-                                menuPosition = event.changes.first().position
-                                expanded = true
+                                val position = event.changes.first().position
+                                val x = position.x.toInt()
+                                val y = position.y.toInt()
+                                menuPosition = IntOffset(x, y)
+                                menuPopState = true
                                 event.changes.forEach { it.consume() }
                             }
                         }
                     }
                 }
-                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick)
                 .padding(horizontal = Dimens.Layout.Padding, vertical = Dimens.Layout.PaddingSmallest)
         ) {
             Icon(
@@ -788,15 +672,15 @@ private fun FileListItem(
             // 名称列占据剩余空间
             Column(Modifier.weight(1F)) {
                 Text(
-                    text = file.name,
+                    text = node.name,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
                 // 如果是链接，显示链接目标。
-                if (file.getType() == FileNodeType.LINK) {
+                if (node.getType() == FileNodeType.LINK) {
                     Text(
-                        text = file.linkTarget,
+                        text = node.linkTarget,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -804,10 +688,29 @@ private fun FileListItem(
             }
 
             // 文件大小
-            Text(text = size, modifier = Modifier.width(100.dp))
+            Text(text = size, textAlign = TextAlign.End, modifier = Modifier.width(100.dp))
 
             // 修改时间
-            Text(text = file.dateTime, modifier = Modifier.width(140.dp))
+            Text(text = node.dateTime, modifier = Modifier.width(140.dp))
+        }
+
+
+        /*
+         * 上下文菜单锚点容器。
+         *
+         * DropdownMenu 的垂直位置将跟随父容器可用空间变化，使用偏移量属性难以控制弹窗在鼠标位置出现，因此以 Box 作为锚点，右键点击后
+         * 移动 Box 到鼠标位置，然后在此处弹出菜单。
+         */
+        Box(
+            Modifier
+                .size(0.dp)
+                .offset { menuPosition }
+        ) {
+            NodeContextMenu(
+                node = node,
+                menuPopState = menuPopState,
+                onDismissRequest = { menuPopState = false },
+            )
         }
     }
 }
